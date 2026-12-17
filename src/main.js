@@ -1090,7 +1090,9 @@ function maybeEliteTwist(enemy,variant){
  const chance=eliteChance({operationIndex:index,hordeWave:typeof hordeRun!=='undefined'&&hordeRun?hordeRun.wave:0,mission:runConfig.mission,daily:!!runConfig.daily,bootcamp:runConfig.operation==='bootcamp',boost:runConfig.weekly?weeklyEliteBoost(runConfig.weeklyMods):1});
  const twist=rollElite(variant,chance);if(!twist)return;
  applyTwist(enemy,twist);const halo=eliteHalo(THREE,twist);if(halo&&enemy.mesh){halo.scale.setScalar(1/1.22);enemy.mesh.add(halo);}
- if(time-lastEliteToast>6){lastEliteToast=time;toast(`ELITE · ${ELITE_TWISTS[twist].name.toUpperCase()} · ${ELITE_TWISTS[twist].text.toUpperCase()}`);}
+ // `time` is a let declared after start-up spawns run; reading it that early throws (TDZ).
+ let now=null;try{now=time;}catch{}
+ if(now!==null&&now-lastEliteToast>6){lastEliteToast=now;toast(`ELITE · ${ELITE_TWISTS[twist].name.toUpperCase()} · ${ELITE_TWISTS[twist].text.toUpperCase()}`);}
 }
 function eliteDeath(enemy){
  const {x,z}=enemy;
