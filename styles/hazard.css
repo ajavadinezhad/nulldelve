@@ -549,3 +549,13 @@ body:not(.touch-controls-enabled) .player-status .inventory-items #use-skill svg
  .game-menu .mission-deck .remix-toggle,.game-menu .mission-deck .threat-ladder{margin-top:4px!important}
 }
 @media (max-width:520px){.game-menu .deck-progress-bar{display:none}.game-menu .deck-progress strong{font-size:20px}.game-menu .deck-stars{font-size:14px;margin-left:6px}.game-menu[data-view="campaign-map"] .menu-navigation-title{font-size:min(34px,8vw)!important}}
+/* r80: scrolled menus keep their last row clear of the footer, and phone tap targets are at least 44px. */
+.game-menu .menu-content{scroll-padding-bottom:24px}
+.game-menu .menu-content>:last-child{margin-bottom:24px}
+@media (pointer:coarse){
+ .game-menu .preview-footer a,.game-menu .preview-footer button,.game-menu .privacy-link{min-height:44px;display:inline-flex;align-items:center;padding:0 10px}
+ .game-menu input[type=range]{height:44px}
+ .game-menu input[type=range]::-webkit-slider-thumb{width:28px;height:28px}
+ .game-menu input[type=range]::-moz-range-thumb{width:28px;height:28px}
+ .game-menu input[type=checkbox]{width:26px;height:26px}
+}

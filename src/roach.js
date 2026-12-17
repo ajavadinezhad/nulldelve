@@ -56,7 +56,11 @@ function segment(parent,start,end,r,material='leg'){
 const ringGeometry=new THREE.RingGeometry(.78,.94,28);
 const RING_COLORS={normal:0xff5a2e,runner:0x9dff3a,brute:0xc06bff,charger:0xff9a1f,sentinel:0x6fd3ff,screecher:0xff4fd8,leaper:0xffffff,spitter:0xe8ff3a,mender:0x5effd2,boss:0xff2020};
 const ringMaterials={};
-function ringMaterial(variant){return ringMaterials[variant]??=new THREE.MeshBasicMaterial({color:RING_COLORS[variant]??RING_COLORS.normal,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide});}
+/** Colourblind-safe ring palette (Okabe–Ito); switches the shared ring materials in place. */
+const RING_COLORBLIND={normal:0xe69f00,runner:0x56b4e9,brute:0xcc79a7,charger:0xd55e00,sentinel:0x0072b2,screecher:0xffffff,leaper:0xf0e442,spitter:0x009e73,mender:0x999999,boss:0xd55e00};
+let ringPalette='standard';
+export function setRingPalette(name){ringPalette=name==='colorblind'?'colorblind':'standard';for(const [variant,material] of Object.entries(ringMaterials))material.color.setHex((ringPalette==='colorblind'?RING_COLORBLIND:RING_COLORS)[variant]??RING_COLORS.normal);}
+function ringMaterial(variant){if(!ringMaterials[variant]){const m=new THREE.MeshBasicMaterial({color:(ringPalette==='colorblind'?RING_COLORBLIND:RING_COLORS)[variant]??RING_COLORS.normal,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide});ringMaterials[variant]=m;}return ringMaterials[variant];}
 /** Phones draw a lighter roach: no seam ridges, leg spurs, outer antenna joints or tail cerci (~40 parts → ~24). */
 let roachDetail='high';
 export function setRoachDetail(level){roachDetail=level==='low'?'low':'high';}
