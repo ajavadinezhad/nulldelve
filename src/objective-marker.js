@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import {OBJECTIVE_RULES} from './room-objectives.js?v=gapfix-r80';
+import {OBJECTIVE_RULES} from './room-objectives.js?v=gapfix-r81';
 /** World cues for the active room goal: a circle to hold, an exit, a console, or the elite's ring. */
 // Hazard look: the hold zone is a yellow dashed ring, the exit a white one.
 const COLORS={hold:0xffc400,escape:0xf6f4ee,protect:0x6fc6e8,hunt:0xf2c14e,gas:0xb7d96a,danger:0xee826a};

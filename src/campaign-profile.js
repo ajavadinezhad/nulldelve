@@ -1,11 +1,11 @@
 import {earnedKillXP} from './player-level.js';
-import {effectiveFieldStats} from './field-skills.js?v=gapfix-r80';
-import {cashReward} from './mission-salvage.js?v=gapfix-r80';
-import {attachmentOptions,applyWeaponAttachment} from './weapon-attachments.js?v=gapfix-r80';
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r80';
-import {PRIMARY_WEAPONS,RETIRED_WEAPONS} from './arsenal.js?v=gapfix-r80';
-import {createEconomy,isEnemyRewardVariant,upgradeSpend} from './economy.js?v=gapfix-r80';
-import {normalizeRankPicks,chooseRankPick,rankFromXP} from './rank.js?v=gapfix-r80';
+import {effectiveFieldStats} from './field-skills.js?v=gapfix-r81';
+import {cashReward} from './mission-salvage.js?v=gapfix-r81';
+import {attachmentOptions,applyWeaponAttachment} from './weapon-attachments.js?v=gapfix-r81';
+import {compatibleStorage} from './storage-compat.js?v=gapfix-r81';
+import {PRIMARY_WEAPONS,RETIRED_WEAPONS} from './arsenal.js?v=gapfix-r81';
+import {createEconomy,isEnemyRewardVariant,upgradeSpend} from './economy.js?v=gapfix-r81';
+import {normalizeRankPicks,chooseRankPick,rankFromXP} from './rank.js?v=gapfix-r81';
 export const CAMPAIGN_PROFILE_KEY='nulldelve.profile.v1';
 const PENDING_PREFIX='nulldelve.enemy-reward.pending.';
 const CASH_PENDING_PREFIX='nulldelve.cash-reward.pending.';

@@ -1,4 +1,4 @@
-import {EXPLORATION_ROOMS,carveExploration} from './exploration.js?v=gapfix-r80';
+import {EXPLORATION_ROOMS,carveExploration} from './exploration.js?v=gapfix-r81';
 import * as THREE from '../vendor/three.module.js';
 /** Communications annex keeps every earlier coordinate and door index stable. */
 export const SIGNAL_ROOMS=Object.freeze([

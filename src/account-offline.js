@@ -1,4 +1,4 @@
-import {normalizePlayerIdentity} from './player-identity.js?v=gapfix-r80';
+import {normalizePlayerIdentity} from './player-identity.js?v=gapfix-r81';
 /** Keeps a signed-in player in the game when the account service is unreachable.
  * The last good identity is cached per account so the entry gate can pass offline. */
 export const PROFILE_CACHE_KEY='nulldelve.profile.cache.v1';

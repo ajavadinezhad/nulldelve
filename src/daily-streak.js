@@ -6,7 +6,7 @@
  * session pays them into the real profile through the usual one-time cash ledger,
  * so a reward can never be paid twice.
  */
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r80';
+import {compatibleStorage} from './storage-compat.js?v=gapfix-r81';
 export const DAILY_STREAK_KEY='nulldelve.dailyStreak.v1';
 export const DAILY_REWARD=Object.freeze({coins:60,xp:40});
 export const STREAK_REWARD=Object.freeze({every:7,coins:150,xp:120});

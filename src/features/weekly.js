@@ -3,7 +3,7 @@
  * the same for everyone that week. Beating it once a week pays a chest.
  * Modifiers are listed before deploying, so there is nothing hidden to learn.
  */
-import {hashSeed,createRng} from '../enemy-squads.js?v=gapfix-r80';
+import {hashSeed,createRng} from '../enemy-squads.js?v=gapfix-r81';
 
 export const WEEKLY_MODIFIERS=Object.freeze({
  fast:Object.freeze({name:'Fast roaches',text:'Roaches move 25% faster.',enemy:{speed:1.25}}),

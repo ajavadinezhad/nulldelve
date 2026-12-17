@@ -1,4 +1,4 @@
-import {PACK_SUPPLIES} from './level-pack.js?v=gapfix-r80';
+import {PACK_SUPPLIES} from './level-pack.js?v=gapfix-r81';
 /** Two finite medical-security supply allotments on the hospital's required route. */
 /** `scale` (Daily Breach scarce ammo, rules.pickupScale) shrinks the allotment before the reserve caps apply. */
 export function grantHospitalAmmo(weapons,budget=64,{scale=1}={}){
