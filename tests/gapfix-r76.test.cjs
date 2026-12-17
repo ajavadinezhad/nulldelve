@@ -77,3 +77,13 @@ test('the local error log keeps a short, de-duplicated history for bug reports',
  const s=memory();recordError(s,{message:'boom',source:'http://x/src/main.js?v=1',line:3});recordError(s,{message:'boom',source:'http://x/src/main.js?v=1',line:3});
  const log=readErrorLog(s);assert.equal(log.length,1);assert.equal(log[0].count,2);assert.equal(log[0].source,'src/main.js');assert.match(errorReportText(s),/boom/);
 });
+
+test('gamepad: sticks map to move and aim with a dead zone; buttons fire actions once per press',()=>{
+ const {read,createGamepadInput,PAD}=require('../src/gamepad.js');
+ const pad=(axes,down=[])=>({connected:true,id:'pad',axes,buttons:Array.from({length:17},(_,i)=>({pressed:down.includes(i),value:down.includes(i)?1:0}))});
+ assert.equal(read([]),null);const s=read([pad([.1,0,1,0],[PAD.RT])]);assert.deepEqual(s.move,{x:0,z:0});assert.equal(s.aim.active,true);assert.equal(s.fire,true);
+ let pads=[pad([0,0,0,0],[PAD.A])];const actions=[],menu=[];const g=createGamepadInput({getPads:()=>pads,onAction:a=>actions.push(a),onMenu:m=>menu.push(m)});
+ g.poll(.016,{inRun:true});g.poll(.016,{inRun:true});assert.deepEqual(actions,['dodge']);
+ pads=[pad([0,0,0,0],[PAD.X])];g.poll(.016,{inRun:true});pads=[pad([0,0,0,0])];g.poll(.016,{inRun:true});assert.deepEqual(actions.slice(1),['interact','interactEnd']);
+ pads=[pad([0,0,0,0],[PAD.DOWN,PAD.A])];g.poll(.016,{inRun:false});assert.deepEqual(menu,['ArrowDown','press']);
+});

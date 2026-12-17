@@ -1,0 +1,26 @@
+/**
+ * Field weapons: guns found during a run.
+ *
+ * Some room chests drop a weapon case. Walking over it puts that gun in your second
+ * slot (Swap / 2 / Y on a pad), so you carry two primaries for the rest of the
+ * operation. Field weapons are a loan: they never replace your Armory gun.
+ * Includes the HAMMER launcher, whose shots explode where they land.
+ */
+import {primaryWeapon} from './arsenal.js?v=gapfix-r80';
+export const HAMMER=Object.freeze({id:'hammer',name:'HAMMER Launcher',capacity:4,reload:2.4,interval:.75,baseDamage:2,range:16,stagger:.35,pellets:1,spread:0,model:'marksman',explosive:Object.freeze({radius:2.2,damage:3}),reserve:16});
+export const FIELD_GUN_IDS=Object.freeze(['hammer','shotgun','lmg','marksman','lancet','smg','orison','mantis']);
+/** Stats for a field gun id (armory guns at no upgrades, or the HAMMER). */
+export function fieldGun(id){
+ if(id==='hammer')return {...HAMMER,explosive:{...HAMMER.explosive}};
+ const base=primaryWeapon(id);if(!base||base.id!==id)return null;
+ const reserve={smg:108,shotgun:18,marksman:30,lmg:120,orison:72,lancet:24,mantis:15}[id]??60;
+ return {...base,model:id,reserve};
+}
+const hash=text=>[...String(text)].reduce((h,c)=>(Math.imul(h,31)+c.charCodeAt(0))>>>0,2166136261);
+/** Whether a cleared room drops a weapon case (about one room in three, seeded), and which gun. */
+export function fieldGunDrop(seed,zoneId,{exclude=[],stage=1}={}){
+ const h=hash(`${seed}|gun|${zoneId}`);if(h%3!==0)return null;
+ // The HAMMER and heavier guns get likelier deeper in the campaign.
+ const pool=FIELD_GUN_IDS.filter(id=>!exclude.includes(id)&&(stage>=3||!['mantis','lmg'].includes(id)));
+ return pool.length?pool[(h>>>3)%pool.length]:null;
+}

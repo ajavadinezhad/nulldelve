@@ -1,0 +1,52 @@
+/* New features: Career screen, lobby Career chip and Horde slab, evolved perks, share button. */
+.lobby-career{display:flex;align-items:center;gap:6px;padding:0 14px;min-height:44px;background:var(--hz-panel,#1d1c1a);border:2px solid var(--hz-line,#3d3a34);color:var(--hz-white,#f6f4ee);font-family:var(--hz-display);font-size:22px;letter-spacing:.06em;cursor:pointer;position:relative;box-shadow:var(--hz-shadow-sm)}
+.lobby-career:hover,.lobby-career:focus-visible{border-color:var(--hz-yellow,#ffc400);outline:none}
+.lobby-career.has-pick{border-color:var(--hz-yellow,#ffc400)}
+.lobby-career .lobby-rank-pick{position:static;margin-left:4px}
+.lobby-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+.lobby-pair>*{min-width:0;margin:0!important}
+.lobby-horde.locked{opacity:.5;cursor:not-allowed}
+.lobby-horde .slab-label::before{content:'∞ ';color:var(--hz-yellow,#ffc400)}
+
+.career-screen{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--hz-black,#0b0b0a);color:var(--hz-white,#f6f4ee);font-family:var(--hz-body);padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));box-sizing:border-box}
+.career-screen[hidden]{display:none}
+.career-screen::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:var(--hz-tape)}
+.career-header{display:flex;align-items:center;gap:14px;margin-top:6px;border-bottom:3px solid var(--hz-yellow,#ffc400);padding-bottom:8px}
+.career-header h2{font-family:var(--hz-display);font-size:40px;margin:0;letter-spacing:.04em;font-weight:400}
+.career-back{font-family:var(--hz-display);font-size:20px;min-height:44px;padding:0 16px;background:var(--hz-panel);color:var(--hz-white);border:2px solid var(--hz-white);cursor:pointer}
+.career-badge{margin-left:auto;background:var(--hz-yellow);color:#000;font-family:var(--hz-display);font-size:18px;padding:4px 10px}
+.career-tabs{display:flex;gap:6px;margin:10px 0;overflow-x:auto;flex-shrink:0;scrollbar-width:none}
+.career-tab{font-family:var(--hz-display);font-size:20px;letter-spacing:.05em;min-height:44px;padding:0 14px;background:var(--hz-panel);color:var(--hz-muted);border:2px solid var(--hz-line);cursor:pointer;white-space:nowrap}
+.career-tab.active{background:var(--hz-yellow);color:#000;border-color:var(--hz-yellow)}
+.career-list{flex:1;overflow-y:auto;min-height:0;padding-bottom:12px}
+.career-head{font-family:var(--hz-display);font-weight:400;font-size:22px;color:var(--hz-yellow);margin:12px 0 6px;letter-spacing:.05em}
+.career-row{display:flex;align-items:center;gap:12px;background:var(--hz-panel);border:2px solid var(--hz-line);padding:10px 12px;margin-bottom:6px}
+.career-row.done:not(.claimed){border-color:var(--hz-yellow)}
+.career-row.claimed{opacity:.6}
+.career-row-body{flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.career-row-body b{font-size:18px;font-weight:600}
+.career-row-body small{grid-column:1/-1;color:var(--hz-muted);font-size:15px}
+.career-row-body .career-bar{grid-column:1}
+.career-count{color:var(--hz-muted);font-size:14px;white-space:nowrap}
+.career-unlock{color:var(--hz-green,#7bd88f)!important}
+.career-bar{display:block;height:6px;background:#000;border:1px solid var(--hz-line);overflow:hidden}
+.career-bar span{display:block;height:100%;background:var(--hz-yellow)}
+.career-claim{font-family:var(--hz-display);font-size:20px;min-height:44px;padding:0 14px;background:var(--hz-yellow);color:#000;border:0;cursor:pointer;box-shadow:var(--hz-shadow-sm);white-space:nowrap}
+.career-tag{font-family:var(--hz-display);font-size:16px;color:var(--hz-yellow);white-space:nowrap}
+.career-tag.muted{color:var(--hz-muted)}
+.career-note{color:var(--hz-muted);font-size:16px;margin:6px 0 10px}
+.career-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.career-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--hz-panel);border:2px solid var(--hz-line);color:var(--hz-white);padding:12px;font-family:var(--hz-body);cursor:pointer;min-height:44px}
+.career-card b{font-size:19px}
+.career-card small{color:var(--hz-muted);font-size:15px;line-height:1.25}
+.career-card.selected{border-color:var(--hz-yellow);box-shadow:inset 0 0 0 1px var(--hz-yellow)}
+.career-card.locked{opacity:.55;cursor:default}
+.career-card.bestiary{cursor:default}
+.career-swatch{display:block;width:100%;height:16px;border:1px solid #000}
+.bestiary-icon{display:block;width:42px;height:28px;border-radius:50% 50% 45% 45%;border:2px solid #000;box-shadow:inset 0 -6px 0 rgba(0,0,0,.3)}
+.career-status{min-height:22px;margin:4px 0 0;color:var(--hz-yellow);font-size:16px}
+@media (max-height:500px){.career-header h2{font-size:30px}.career-tabs{margin:6px 0}.career-head{margin:8px 0 4px}}
+
+.perk-card.perk-evolved{border-color:var(--hz-yellow,#ffc400)!important;background:linear-gradient(180deg,rgba(255,196,0,.18),transparent)!important}
+.perk-card .perk-pair{display:block;font-style:normal;font-size:13px;color:var(--hz-yellow,#ffc400);margin-top:4px}
+.result-share{background:transparent}
