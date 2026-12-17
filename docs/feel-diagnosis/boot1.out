@@ -1,0 +1,122 @@
+{"t":3.2,"k":"shot","f":"desk-boot-01-menu.png"}
+{"t":3.5,"k":"tap-deploy"}
+{"t":4.6,"k":"active"}
+{"t":4.8,"k":"cam","ex":{"x":32.727272727272634,"y":0},"ez":{"x":0,"y":32.72727272727269}}
+{"t":4.8,"k":"step","step":"move","obj":"Step 1/8 · Walk to the yellow marks (0/3)"}
+{"t":5.2,"k":"text","text":"H2#objective: Step 1/8 · Walk to the yellow marks (0/3)"}
+{"t":5.2,"k":"text","text":"SECTION#tutorial.bootcamp-card: BOOT CAMP · 1 / 8 WALK TO THE 3 YELLOW MARKS W A S D Skip training ▸"}
+{"t":5.2,"k":"text","text":"BUTTON.bootcamp-skip: Skip training ▸"}
+{"t":5.2,"k":"text","text":"DIV#toast: BOOT CAMP"}
+{"t":5.6,"k":"text","text":"H2#objective: Step 1/8 · Walk to the yellow marks (1/3)"}
+{"t":6.1,"k":"text","text":"H2#objective: Step 1/8 · Walk to the yellow marks (2/3)"}
+{"t":6.8,"k":"step","step":"shoot","obj":"Step 2/8 · Shoot the targets (0/3)"}
+{"t":7,"k":"text","text":"H2#objective: Step 2/8 · Shoot the targets (0/3)"}
+{"t":7,"k":"text","text":"SECTION#tutorial.bootcamp-card: BOOT CAMP · 2 / 8 SHOOT THE 3 TARGETS Space Skip training ▸"}
+{"t":13.1,"k":"text","text":"H2#objective: Step 2/8 · Shoot the targets (1/3)"}
+{"t":13.1,"k":"first-shot"}
+{"t":14.3,"k":"text","text":"H2#objective: Step 2/8 · Shoot the targets (2/3)"}
+{"t":14.5,"k":"shot","f":"desk-boot-02-t14.png"}
+{"t":15.2,"k":"step","step":"reload","obj":"Step 3/8 · Reload your gun"}
+{"t":15.4,"k":"step","step":"crate","obj":"Step 4/8 · Push the crate onto the plate"}
+{"t":15.7,"k":"text","text":"H2#objective: Step 4/8 · Push the crate onto the plate"}
+{"t":15.7,"k":"text","text":"SECTION#tutorial.bootcamp-card: BOOT CAMP · 4 / 8 PUSH THE CRATE ONTO THE PLATE South room. Walk into the crate. Hold Interact to pull. Skip"}
+{"t":24.4,"k":"shot","f":"desk-boot-03-t24.png"}
+{"t":28.1,"k":"text","text":"H2#objective: Step 5/8 · Grab the ammo and medkit (0/2)"}
+{"t":28.1,"k":"text","text":"SECTION#tutorial.bootcamp-card: BOOT CAMP · 5 / 8 GRAB THE AMMO AND THE MEDKIT Through the open gate, north room. Skip training ▸"}
+{"t":28.1,"k":"text","text":"DIV#toast: PLATE DOWN · TRAINING GATE OPEN"}
+{"t":28.1,"k":"step","step":"supplies","obj":"Step 5/8 · Grab the ammo and medkit (0/2)"}
+{"t":32.9,"k":"text","text":"DIV#interact: E · CLOSE DOOR"}
+{"t":34.5,"k":"shot","f":"desk-boot-04-t34.png"}
+{"t":36.8,"k":"stuck","p":{"x":287.7636243217301,"z":31.847239071839567,"hp":100,"ammo":30},"step":"supplies","obj":"Step 5/8 · Grab the ammo and medkit (0/2)"}
+{"t":40.2,"k":"text","text":"H2#objective: Step 5/8 · Grab the ammo and medkit (1/2)"}
+{"t":40.2,"k":"text","text":"DIV#toast: AMMO PICKED UP"}
+{"t":41.2,"k":"step","step":"fight","obj":"Step 6/8 · Beat the drill swarm"}
+{"t":41.7,"k":"text","text":"H2#objective: Step 6/8 · Beat the drill swarm"}
+{"t":41.7,"k":"text","text":"DIV#hud-status.screen-reader-only: MEDKIT USED · HEALTH FULL"}
+{"t":41.7,"k":"text","text":"SECTION#tutorial.bootcamp-card: BOOT CAMP · 6 / 8 BEAT THE DRILL SWARM Open the east door. Keep moving and shoot. Space V Skip training ▸"}
+{"t":41.7,"k":"text","text":"DIV#toast: SUPPLIES TAKEN · DRILL HALL OPEN"}
+{"t":43.3,"k":"shot","f":"desk-boot-05-t43.png"}
+{"t":45.7,"k":"text","text":"DIV#interact: E · CLOSE DOOR"}
+{"t":47,"k":"text","text":"DIV#toast: DRILL SWARM · HOSTILES INCOMING"}
+{"t":47,"k":"text","text":"DIV#horde-status: DRILL SWARM · 6 LEFT"}
+{"t":48,"k":"first-enemy-seen","n":1}
+{"t":48.3,"k":"shot","f":"desk-boot-06-first-enemy.png"}
+{"t":49.4,"k":"first-kill"}
+{"t":49.6,"k":"shot","f":"desk-boot-07-first-kill.png"}
+{"t":50.2,"k":"text","text":"DIV#horde-status: DRILL SWARM · 5 LEFT"}
+{"t":50.2,"k":"text","text":"DIV#combo-meter: 2 COMBO"}
+{"t":50.8,"k":"text","text":"DIV#horde-status: NEXT WAVE · 6s"}
+{"t":51.4,"k":"text","text":"DIV#horde-status: NEXT WAVE · 5s"}
+{"t":52.3,"k":"text","text":"DIV#horde-status: NEXT WAVE · 4s"}
+{"t":53.5,"k":"text","text":"DIV#horde-status: NEXT WAVE · 3s"}
+{"t":53.7,"k":"shot","f":"desk-boot-08-t54.png"}
+{"t":54.6,"k":"text","text":"DIV#horde-status: NEXT WAVE · 2s"}
+{"t":55.5,"k":"text","text":"DIV#horde-status: NEXT WAVE · 1s"}
+{"t":56.3,"k":"text","text":"DIV#horde-status: DRILL SWARM · 4 LEFT"}
+{"t":59,"k":"text","text":"DIV#horde-status: DRILL SWARM · 3 LEFT"}
+{"t":59.9,"k":"text","text":"DIV#horde-status: NEXT WAVE · 6s"}
+{"t":59.9,"k":"text","text":"DIV#combo-meter: 2 COMBO"}
+{"t":61,"k":"text","text":"DIV#horde-status: NEXT WAVE · 5s"}
+{"t":61.8,"k":"text","text":"DIV#horde-status: NEXT WAVE · 4s"}
+{"t":63.1,"k":"text","text":"DIV#horde-status: NEXT WAVE · 3s"}
+{"t":63.6,"k":"shot","f":"desk-boot-09-t64.png"}
+{"t":64.1,"k":"text","text":"DIV#horde-status: NEXT WAVE · 2s"}
+{"t":65,"k":"text","text":"DIV#horde-status: NEXT WAVE · 1s"}
+{"t":65.8,"k":"text","text":"DIV#horde-status: FINAL WAVE · 2 LEFT"}
+{"t":68.2,"k":"text","text":"DIV#horde-status: FINAL WAVE · 1 LEFT"}
+{"t":69.5,"k":"step","step":"ability","obj":"Step 7/8 · Use your ability"}
+{"t":69.8,"k":"step","step":"exit","obj":"Step 8/8 · Walk to the exit, press Interact"}
+{"t":70.1,"k":"text","text":"H2#objective: Step 8/8 · Walk to the exit, press Interact"}
+{"t":70.1,"k":"text","text":"SECTION#tutorial.bootcamp-card: BOOT CAMP · 8 / 8 WALK TO THE EXIT AND PRESS INTERACT Breach starts next. E Skip training ▸"}
+{"t":70.1,"k":"text","text":"DIV#toast: NOT READY"}
+{"t":70.1,"k":"text","text":"DIV#combo-meter: 2 COMBO"}
+{"t":73.9,"k":"step","step":null,"obj":"Power the insertion door"}
+{"t":74.3,"k":"text","text":"H2#objective: Power the insertion door"}
+{"t":74.3,"k":"text","text":"DIV#toast: BREACH"}
+{"t":74.3,"k":"text","text":"DIV#checkpoint-note: ⚑ ✓"}
+{"t":74.7,"k":"shot","f":"desk-boot-10-t75.png"}
+{"t":81,"k":"shot","f":"desk-boot-11-t81.png"}
+{"t":87,"k":"shot","f":"desk-boot-12-t87.png"}
+{"t":93.1,"k":"shot","f":"desk-boot-13-t93.png"}
+{"t":99.1,"k":"shot","f":"desk-boot-14-t99.png"}
+{"t":105.1,"k":"shot","f":"desk-boot-15-t105.png"}
+{"t":111.1,"k":"shot","f":"desk-boot-16-t111.png"}
+{"t":117.1,"k":"shot","f":"desk-boot-17-t117.png"}
+{"t":123.1,"k":"shot","f":"desk-boot-18-t123.png"}
+{"t":129.3,"k":"shot","f":"desk-boot-19-t129.png"}
+{"t":135.3,"k":"shot","f":"desk-boot-20-t135.png"}
+{"t":141.3,"k":"shot","f":"desk-boot-21-t141.png"}
+{"t":147.4,"k":"shot","f":"desk-boot-22-t147.png"}
+{"t":153.4,"k":"shot","f":"desk-boot-23-t153.png"}
+{"t":159.3,"k":"shot","f":"desk-boot-24-t159.png"}
+{"t":164.9,"k":"shot","f":"desk-boot-25-t165.png"}
+{"t":170.3,"k":"shot","f":"desk-boot-26-t170.png"}
+{"t":175.6,"k":"shot","f":"desk-boot-27-t176.png"}
+{"t":181,"k":"shot","f":"desk-boot-28-t181.png"}
+{"t":186.3,"k":"shot","f":"desk-boot-29-t186.png"}
+{"t":191.6,"k":"shot","f":"desk-boot-30-t192.png"}
+{"t":194,"k":"text","text":"DIV#checkpoint-note: ⚑ ✓"}
+{"t":196.9,"k":"shot","f":"desk-boot-31-t197.png"}
+{"t":202.3,"k":"shot","f":"desk-boot-32-t202.png"}
+{"t":207.6,"k":"shot","f":"desk-boot-33-t208.png"}
+{"t":213,"k":"shot","f":"desk-boot-34-t213.png"}
+{"t":218.3,"k":"shot","f":"desk-boot-35-t218.png"}
+{"t":223.7,"k":"shot","f":"desk-boot-36-t224.png"}
+{"t":229,"k":"shot","f":"desk-boot-37-t229.png"}
+{"t":234.3,"k":"shot","f":"desk-boot-38-t234.png"}
+{"t":239.6,"k":"shot","f":"desk-boot-39-t240.png"}
+{"t":244.9,"k":"shot","f":"desk-boot-40-t245.png"}
+{"t":250.2,"k":"shot","f":"desk-boot-41-t250.png"}
+{"t":255.5,"k":"shot","f":"desk-boot-42-t255.png"}
+{"t":260.7,"k":"shot","f":"desk-boot-43-t261.png"}
+{"t":266,"k":"shot","f":"desk-boot-44-t266.png"}
+{"t":271.4,"k":"shot","f":"desk-boot-45-t271.png"}
+{"t":276.7,"k":"shot","f":"desk-boot-46-t277.png"}
+{"t":282,"k":"shot","f":"desk-boot-47-t282.png"}
+page.evaluate: ReferenceError: __fps is not defined
+    at eval (eval at evaluate (:377:30), <anonymous>:1:14)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+    at /tmp/claude-1000/s/668711626426/scratchpad/pt/bot.js:92:22 {
+  log: []
+}

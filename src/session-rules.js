@@ -1,14 +1,16 @@
-import {normalizeCampaignOperation} from './campaign-operations.js?v=mandatory-google-r61';
+import {normalizeCampaignOperation} from './campaign-operations.js?v=gapfix-r79';
+import {dailyChallenge} from './daily-breach.js?v=gapfix-r79';
 /** Session rules shared by the browser game and its regression checks. */
 export function createFixedStepper(step=1/60,maxCatchup=.5){
  let accumulator=0;
  return {advance(elapsed,update,running=true){if(!running){accumulator=0;return 0;}accumulator+=Math.max(0,Math.min(maxCatchup,Number(elapsed)||0));let count=0;while(accumulator+1e-9>=step){update(step);accumulator=Math.max(0,accumulator-step);count++;}return count;},reset(){accumulator=0;}};
 }
-export function restartOperationUrl(path,config){const mission=['campaign','siege','nest'].includes(config?.mission)?config.mission:'campaign',difficulty=['easy','normal','hard'].includes(config?.difficulty)?config.difficulty:'normal';const operation=mission==='campaign'?normalizeCampaignOperation(config?.operation):null;return `${path}?mission=${mission}&difficulty=${difficulty}${operation?'&operation='+operation:''}${config?.remix?'&remix=1':''}&play=1`;}
+export function restartOperationUrl(path,config){const mission=['campaign','siege','nest'].includes(config?.mission)?config.mission:'campaign',difficulty=['easy','normal','hard'].includes(config?.difficulty)?config.difficulty:'normal';const operation=mission==='campaign'?normalizeCampaignOperation(config?.operation):null;return `${path}?mission=${mission}&difficulty=${difficulty}${operation?'&operation='+operation:''}${config?.remix?'&remix=1':''}${Number.isInteger(config?.threat)&&config.threat>0&&config.threat<=5?'&threat='+config.threat:''}&play=1`;}
+export function dailyRunUrl(day){return `?mission=campaign&difficulty=normal&operation=${dailyChallenge(day).operation}&remix=1&daily=${day}&play=1`;}
 /** A safe checkpoint from another sector or remix must not masquerade as this run. */
 export function checkpointMatchesOperation(snapshot,config){
  const saved=snapshot?.config;if(!saved||!config)return false;
- return saved.mission===config.mission&&saved.difficulty===config.difficulty&&(saved.operation??null)===(config.operation??null)&&!!saved.remix===!!config.remix;
+ return saved.mission===config.mission&&saved.difficulty===config.difficulty&&(saved.operation??null)===(config.operation??null)&&!!saved.remix===!!config.remix&&(saved.daily??null)===(config.daily??null);
 }
 export function combatIsActive(player,enemies,zones){return zones.some(z=>z.status==='active')||enemies.some(e=>e.hp>0&&Math.hypot(e.x-player.x,e.z-player.z)<8);}
 export function safeRegroup(zones,enemies,player){const live=zones.filter(z=>z.status==='active');return live.length>0&&live.every(z=>z.phaseRested&&z.spawnTimer>2.5&&z.queue?.length&&!z.wave?.some(e=>e.hp>0))&&!enemies.some(e=>e.hp>0&&Math.hypot(e.x-player.x,e.z-player.z)<8);}

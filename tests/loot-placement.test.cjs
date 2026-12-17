@@ -7,3 +7,9 @@ test('furniture collisions and existing drops are avoided deterministically',()=
 test('narrow passages use compact footprints that fit the creature body',()=>{const fresh=drop('narrow'),state={drops:[fresh]},solid=(x,z,r)=>Math.abs(x)+r>.33||Math.abs(z)+r>.33;placeLootDrops(state,[fresh],{x:0,z:0},{solid,lineOfSight:()=>true});assert.equal(fresh.compact,true);assert.equal(solid(fresh.x,fresh.z,.22),false);});
 test('crowded floor merges same-kind supplies instead of dropping quantities',()=>{const old=drop('old','ammo',0,0),fresh=drop('new','ammo',.24,.12),state={drops:[old,fresh]},before=sums(state);const solid=(x,z,r)=>Math.hypot(x,z)>.01||r>.38;const result=placeLootDrops(state,[fresh],{x:0,z:0},{solid,lineOfSight:()=>true});assert.equal(state.drops.length,1);assert.equal(state.drops[0],old);assert.equal(result[0],old);assert.deepEqual(sums(state),before);assert.equal(old.rifle,8);assert.equal(old.pistol,4);});
 test('no compatible pile never deletes supplies, and relocation respects line of sight',()=>{const old=drop('old','health',0,0),fresh=drop('new'),state={drops:[old,fresh]},before=sums(state);placeLootDrops(state,[fresh],{x:0,z:0},{solid:(x,z,r)=>Math.hypot(x,z)>.01,lineOfSight:(x,z,tx,tz)=>tx<=0&&tz<=0});assert.equal(state.drops.length,2);assert.equal(fresh.compact,true);assert.deepEqual(sums(state),before);});
+
+test('packed passages keep ordnance claim identities separate rather than merging consumables',()=>{
+ const a={...drop('a','grenade',0,0),claimId:'kill.security.18',amount:1},b={...drop('b','grenade',0,0),claimId:'kill.security.36',amount:1},state={drops:[a,b]};
+ placeLootDrops(state,[b],{x:0,z:0},{solid:(x,z)=>Math.hypot(x,z)>.01,lineOfSight:()=>true});
+ assert.equal(state.drops.length,2);assert.deepEqual(state.drops.map(d=>d.claimId),['kill.security.18','kill.security.36']);
+});

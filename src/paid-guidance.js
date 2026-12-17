@@ -1,12 +1,13 @@
-import {nextAnnexMechanismAction} from './annex-mechanisms.js?v=mandatory-google-r61';
-import {freightEscortPoint} from './freight-escort.js?v=mandatory-google-r61';
-import {initialMechanism,nextMechanismAction} from './physical-puzzles.js?v=mandatory-google-r61';
-import {campaignOperationGuidance,campaignOperationExit} from './campaign-operations.js?v=mandatory-google-r61';
-import {missionGuidance} from './session-rules.js?v=mandatory-google-r61';
-import {ARTIFACTS,hospitalAirlockTarget,freightTrackTarget} from './progression.js?v=mandatory-google-r61';
-import {WIRE_LAYOUT,WIRE_SOLUTION} from './wire-circuit.js?v=mandatory-google-r61';
-export {GUIDANCE_COST} from './economy.js?v=operator-ui-r72';
-const ZONES={security:[23,10],storage:[23,26],command:[38,10],generator:[35,53],lab:[59,10],reactor:[59,30],transit:[59,55],containment:[86,30],evacuation:[86,53],nest:[86,10],'hospital-triage':[112,10],'hospital-ward':[136,10],'hospital-isolation':[136,52],'freight-pumps':[162,30],'freight-yard':[186,30],'freight-cold':[186,10],'signal-yard':[212,30],'signal-relay':[236,30],'signal-uplink':[236,10]};
+import {PACK_ZONES,packLevel,packGuidanceSteps} from './level-pack.js?v=gapfix-r79';
+import {nextAnnexMechanismAction} from './annex-mechanisms.js?v=gapfix-r79';
+import {freightEscortPoint} from './freight-escort.js?v=gapfix-r79';
+import {initialMechanism,nextMechanismAction} from './physical-puzzles.js?v=gapfix-r79';
+import {campaignOperationGuidance,campaignOperationExit} from './campaign-operations.js?v=gapfix-r79';
+import {missionGuidance} from './session-rules.js?v=gapfix-r79';
+import {ARTIFACTS,hospitalAirlockTarget,freightTrackTarget} from './progression.js?v=gapfix-r79';
+import {WIRE_LAYOUT,WIRE_SOLUTION} from './wire-circuit.js?v=gapfix-r79';
+export {GUIDANCE_COST} from './economy.js?v=gapfix-r79';
+const ZONES={security:[23,10],storage:[23,26],command:[38,10],generator:[35,53],lab:[59,10],reactor:[59,30],transit:[59,55],containment:[86,30],evacuation:[86,53],nest:[86,10],'hospital-triage':[112,10],'hospital-ward':[136,10],'hospital-isolation':[136,52],'freight-pumps':[162,30],'freight-yard':[186,30],'freight-cold':[186,10],'signal-yard':[212,30],'signal-relay':[236,30],'signal-uplink':[236,10],...Object.fromEntries(PACK_ZONES.map(z=>[z.id,[(z.bounds[0]+z.bounds[1])/2,(z.bounds[2]+z.bounds[3])/2]]))};
 /** Resolve one live action, without changing a puzzle or relying on proximity to a door. */
 export function nextGuidanceStep({operation,mission='campaign',player,puzzle,progression}){
  const s=progression.state??progression,t=s.operationTasks??{},devices=s.devices??[],zone=id=>s.zones?.find(z=>z.id===id);
@@ -26,6 +27,9 @@ export function nextGuidanceStep({operation,mission='campaign',player,puzzle,pro
   const next=nextAnnexMechanismAction('tracks',t.freightRoute?.switches??[0,0],s.remix),i=next?.index??-1;
   return i<0?use('freightDispatch','Dispatch the trolley along the prepared route.'):use(['freightSwitchA','freightSwitchB'][i],'Change this track switch once.');
  }
+ if(packLevel(operation)){const next=packGuidanceSteps(operation,s).find(step=>!step.done),target=next?.target;
+  if(target?.zone)return fight(target.zone);if(target?.task&&!target.plate)return use(target.task);if(target?.plate)return {...point('pack-plate',{x:target.plate[0],z:target.plate[1]},'Push the crate onto this yellow plate.'),task:target.task};if(target?.point)return point('pack-step',{x:target.point[0],z:target.point[1]},next.hint);
+  const exit=campaignOperationExit(operation);return point('exit',exit,'Reach this exit and interact to depart.');}
  const g=campaignOperationGuidance(operation,{player,puzzle,progression:s})??missionGuidance({mission,player,puzzle,progression:s});
  const label=g.steps?.find(step=>!step.done)?.label??g.title;
  if(/insertion/i.test(label)){const plate=puzzle.plates?.find(p=>!p.active);return point('insertion',plate,'Move an unseated crate onto this floor switch.');}

@@ -1,5 +1,50 @@
 # Android preview and Google Play builds
 
+## Current candidate — November 25, 2026
+
+Signed Nulldelve0.1.4/code5 (runtime r62) is available in
+`dist/android/nulldelve-0.1.4-release.apk` and
+`dist/android/nulldelve-0.1.4-play.aab`. Release lint and both signature checks
+passed; all160public runtime files match source. API36target/minimum26.
+The existing upload key was reused. No signing secrets are packaged.
+The APK was installed successfully over the owner's existing Samsung app without
+clearing data. Installation is not runtime sign-off; device checks are recorded
+separately below and in `PLAY_CLOSED_TEST_PLAN.md`.
+
+Google sign-in is mandatory. The game opens Supabase authorization in the system
+browser, which redirects through Google and Supabase back to
+`com.ajavadinezhad.nulldelve://auth/callback`. Supabase's exact allowlist entry was
+saved and verified with owner approval. A singleTask activity handles warm and
+cold callbacks. The strict native parser accepts only bounded one-use codes or a
+sanitized denial at the fixed scheme/host/path, returning to the bundled HTTPS
+entry. The game redeems the code using its originating stored PKCE verifier.
+No token, client secret or arbitrary destination is accepted in the callback.
+The website continues using its normal HTTPS callback. Custom schemes can have
+competing handlers; PKCE protects an intercepted code from redemption elsewhere.
+
+The app requests Internet access and bundles gameplay assets on the stable
+`https://appassets.androidplatform.net` origin. It blocks arbitrary remote pages
+and scripts. Google authentication pages run outside the WebView. Private display
+settings and checkpoints remain available as a device cache; sign-in is required
+at launch. Do not describe this candidate as a no-account/offline-first app.
+
+Deletion verification: the deployed function checks the bearer with Auth.getUser
+and deletes only that returned owner. The legacy gateway toggle was turned off
+with owner approval to support asymmetric Google JWTs. Live invalid/missing token
+requests returned401; a foreign origin returned403. An isolated function adapter
+tested successful owner deletion, wrong IDs, invalid authentication, CORS and
+server failure. A live SQL transaction created temporary Auth/profile/save rows,
+verified ON DELETE CASCADE and unchanged other-user count, then rolled back.
+This is simulated success plus live rejection/cascade verification, not a real
+Google-session-to-HTTP-deletion sign-off.
+
+All119test files pass with JDK17; no skipped native parser checks. Native callback
+code rejects duplicate code parameters, token fragments, foreign schemes/hosts,
+extra paths, oversize codes and script strings. The Android PKCE test covers app
+restart and rejects redemption from a foreign web origin.
+
+## Historical build notes
+
 Initial signed outputs were built successfully and placed in `dist/android/`:
 `nulldelve-0.1.0-release.apk` and `nulldelve-0.1.0-play.aab` (about 1.6 MB each).
 Android release lint passed; APK and bundle signatures were verified, and packaged

@@ -1,0 +1,117 @@
+/* Operator lobby: the main menu is a game screen, not a list of labelled buttons. */
+.visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.game-menu[data-view="main"]{position:relative;width:min(1200px,100%);height:min(100%,760px);display:flex;flex-direction:column}
+.game-menu[data-view="main"] .menu-layout{flex:1;min-height:0;display:flex}
+.game-menu[data-view="main"] .menu-content{display:block;flex:1;min-height:0;padding:0;overflow:visible}
+.game-menu[data-view="main"] .menu-brand h1 span:not(.logo-null){color:#d9a75a}
+.game-menu[data-view="main"] .preview-footer{opacity:.55;border-top:0;padding-top:4px}
+.game-menu[data-view="main"] .preview-footer>span{display:none}
+
+.lobby{position:static;height:100%;min-height:360px;display:grid;grid-template-columns:84px minmax(0,1fr) minmax(300px,420px);grid-template-rows:minmax(0,1fr);gap:24px;align-items:stretch;padding:10px 6px 6px 0}
+
+.lobby-stats{position:absolute;top:30px;right:clamp(16px,4vw,48px);display:flex;align-items:center;gap:26px;z-index:3}
+.lobby-level{display:flex;align-items:center;gap:10px}
+.lobby-level b{width:42px;height:42px;border-radius:50%;border:2px solid #d9a75a;display:grid;place-items:center;font-size:17px;color:#f3e7d3;background:#141a23}
+.lobby-xp{display:block;width:clamp(80px,12vw,150px);height:7px;border-radius:4px;background:#2a3240;overflow:hidden}
+.lobby-xp span{display:block;height:100%;background:linear-gradient(90deg,#b9853c,#efba62);border-radius:4px}
+.lobby-coins{display:flex;align-items:center;gap:8px;font-weight:800;font-size:21px;color:#e9c37f;font-variant-numeric:tabular-nums}
+.lobby-coins img{width:30px;height:30px}
+
+.lobby-rail{display:flex;flex-direction:column;gap:16px;justify-content:center;z-index:2}
+.lobby-rail-button{width:76px;height:76px;border-radius:20px;border:1.5px solid #e5c69559;background:#141a23d9;display:grid;place-items:center;cursor:pointer;transition:transform .12s,background .12s,border-color .12s;padding:0}
+.lobby-rail-button:hover,.lobby-rail-button:focus-visible{background:#232c39;border-color:#e5c695;transform:translateY(-2px)}
+.lobby-rail-button:focus-visible{outline:2px solid #efba62;outline-offset:3px}
+.lobby-icon{width:38px;height:38px;pointer-events:none}
+
+.lobby-stage{position:relative;min-height:0;display:flex;align-items:flex-end;justify-content:center;overflow:visible}
+.lobby-glow{position:absolute;left:50%;bottom:2%;width:min(520px,95%);aspect-ratio:4/1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,#d9a75a55,#d9a75a14 60%,transparent);pointer-events:none}
+.lobby-stage::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:min(460px,90%);transform:translateX(-50%);background:radial-gradient(ellipse 50% 60% at 50% 45%,#2c3747aa,transparent 70%);pointer-events:none}
+.lobby-operator{position:relative;height:100%;max-height:620px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 18px 24px #000c);animation:lobby-breathe 4.5s ease-in-out infinite;user-select:none}
+.lobby-operator.fallback{object-fit:cover;border-radius:18px;height:80%;margin-bottom:6%;filter:none}
+@keyframes lobby-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+.lobby-side{display:flex;flex-direction:column;gap:18px;justify-content:center;min-height:0}
+.lobby-play{position:relative;display:flex;flex-direction:column;width:100%;flex:0 1 330px;min-height:190px;padding:0;border-radius:22px;overflow:hidden;border:1.5px solid #e5c69566;background:#101620;cursor:pointer;box-shadow:0 14px 40px #000a;transition:transform .12s,box-shadow .12s}
+.lobby-play:hover,.lobby-play:focus-visible{transform:translateY(-3px);box-shadow:0 18px 50px #000c,0 0 0 3px #efba6255}
+.lobby-play:focus-visible{outline:2px solid #efba62;outline-offset:3px}
+.lobby-play-art{flex:1;min-height:0;overflow:hidden;background:#0c1712}
+.lobby-play-art>*{width:100%;height:100%;object-fit:cover;display:block}
+.lobby-op-number{position:absolute;left:14px;top:12px;background:#000b;color:#efc77f;font-weight:900;font-size:22px;letter-spacing:.04em;padding:5px 12px;border-radius:10px}
+.lobby-play-bar{display:flex;align-items:center;justify-content:center;gap:16px;height:clamp(64px,11vh,92px);flex:none;background:#e3ae5f;color:#15100a}
+.lobby-play-bar strong{font-size:clamp(28px,3.2vw,40px);font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+.lobby-play-icon{width:0;height:0;border-left:28px solid #15100a;border-top:17px solid transparent;border-bottom:17px solid transparent}
+.lobby-play:hover .lobby-play-bar{background:#efba62}
+
+.daily-tile{position:relative;display:flex;align-items:stretch;min-height:104px;flex:0 0 auto;border-radius:20px;border:1.5px solid #ff9c7040;background:linear-gradient(115deg,#3d1b19,#161b24 70%);overflow:hidden}
+.daily-tile.locked{align-items:center;gap:16px;padding:0 24px;border-color:#ffffff1f;background:#141a23b3;filter:grayscale(1);opacity:.55}
+.daily-tile-play{flex:1;display:flex;align-items:center;gap:18px;padding:14px 22px;background:none;border:0;color:inherit;cursor:pointer;text-align:left}
+.daily-tile-play:hover{background:#ffffff08}
+.daily-tile-play:focus-visible,.daily-tile-board:focus-visible{outline:2px solid #efba62;outline-offset:-4px}
+.daily-tile-icon,.daily-tile-trophy{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.daily-tile-icon{width:58px;height:58px;color:#ff9c70;flex:none}
+.daily-tile-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.daily-tile-name{font-size:26px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#ffb38a}
+.daily-tile-twist{font-size:14px;font-weight:700;color:#e5c695}
+.daily-tile-timer{font-size:13px;font-weight:700;color:#c7b9a4;font-variant-numeric:tabular-nums}
+.daily-tile-timer::before{content:"⏱ "}
+.daily-tile.done .daily-tile-name{color:#c7b9a4}
+.daily-tile-board{width:76px;flex:none;border:0;border-left:1px solid #ffffff14;background:#0000002e;color:#e5c695;display:grid;place-items:center;cursor:pointer}
+.daily-tile-board:hover{background:#ffffff0d}
+.daily-tile-trophy{width:32px;height:32px}
+.daily-tile-lock{width:30px;height:30px;border:2.5px solid #c9c9c9;border-radius:6px;position:relative;margin-top:8px}
+.daily-tile-lock::before{content:"";position:absolute;left:4px;right:4px;top:-13px;height:14px;border:2.5px solid #c9c9c9;border-bottom:0;border-radius:10px 10px 0 0}
+.daily-tile.locked .daily-tile-name{color:#d0d0d0}
+
+/* Phones held sideways: short screens. */
+@media (max-height:520px){
+ .game-menu[data-view="main"]{height:100%}
+ .game-menu[data-view="main"] .menu-brand{margin-bottom:6px}
+ .game-menu[data-view="main"] .menu-brand h1{font-size:22px}
+ .game-menu[data-view="main"] .preview-footer{display:none}
+ .lobby{grid-template-columns:64px minmax(0,1fr) minmax(230px,320px);gap:14px;min-height:0}
+ .lobby{padding-top:40px}
+ .lobby-stats{top:4px;gap:16px}
+ .lobby-level b{width:34px;height:34px;font-size:14px}
+ .lobby-coins{font-size:17px}.lobby-coins img{width:24px;height:24px}
+ .lobby-rail{gap:10px}
+ .lobby-rail-button{width:58px;height:58px;border-radius:16px}
+ .lobby-icon{width:30px;height:30px}
+ .lobby-side{gap:10px}
+ .lobby-play{min-height:150px;flex-basis:220px}
+ .lobby-play-bar{height:58px}
+ .lobby-play-bar strong{font-size:26px}
+ .daily-tile{min-height:76px}
+ .daily-tile-icon{width:40px;height:40px}
+ .daily-tile-name{font-size:19px}
+ .daily-tile-board{width:58px}
+}
+/* Narrow portrait screens: stack the stage above the tiles, rail along the bottom. */
+@media (max-width:700px) and (min-height:521px){
+ .lobby{grid-template-columns:1fr;grid-template-rows:minmax(160px,1fr) auto auto;gap:14px}
+ .lobby-stage{grid-row:1}
+ .lobby-side{grid-row:2}
+ .lobby-rail{grid-row:3;flex-direction:row;justify-content:center}
+ .lobby-stats{top:18px}
+ .lobby-play{flex-basis:auto;min-height:200px}
+}
+@media (prefers-reduced-motion:reduce){.lobby-operator{animation:none}}
+/* Power: one bolt number. Green = ready, amber = risky, red = likely to lose. Never a lock. */
+.power-bolt{display:inline-block;width:14px;height:20px;flex:none;background:#f2cf62;clip-path:polygon(62% 0,8% 56%,46% 56%,30% 100%,92% 40%,54% 40%)}
+.lobby-power{display:flex;align-items:center;gap:7px;font-weight:900;font-size:21px;color:#f6e3a8;font-variant-numeric:tabular-nums}
+.lobby-power .power-bolt{width:18px;height:26px}
+.lobby-play.power-ready{border-color:#78d38a;box-shadow:0 14px 40px #000a,0 0 0 3px #78d38a88}
+.lobby-play.power-risky{border-color:#f0b54d;box-shadow:0 14px 40px #000a,0 0 0 3px #f0b54d88}
+.lobby-play.power-danger{border-color:#ef6a5a;box-shadow:0 14px 40px #000a,0 0 0 3px #ef6a5aaa}
+.lobby-power-need,.power-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:#000c;font-weight:900;font-variant-numeric:tabular-nums;color:#f3ead6}
+.lobby-power-need{position:absolute;right:12px;top:12px;font-size:20px}
+.lobby-power-need small,.power-badge small{font-size:.7em;opacity:.8;font-weight:700}
+.power-ready.lobby-power-need,.power-ready.power-badge{box-shadow:inset 0 0 0 2px #78d38a}.power-ready .power-bolt{background:#78d38a}
+.power-risky.lobby-power-need,.power-risky.power-badge{box-shadow:inset 0 0 0 2px #f0b54d}.power-risky .power-bolt{background:#f0b54d}
+.power-danger.lobby-power-need,.power-danger.power-badge{box-shadow:inset 0 0 0 2px #ef6a5a}.power-danger .power-bolt{background:#ef6a5a}
+.game-menu .mission-gear.power-ready,.game-menu .mission-gear.power-risky,.game-menu .mission-gear.power-danger{padding:0;border:0;background:none}
+.game-menu .mission-gear .power-badge{font-size:16px;color:#f3ead6}
+@media (max-width:900px),(max-height:520px){.lobby-power{font-size:17px}.lobby-power .power-bolt{width:14px;height:20px}.lobby-power-need{font-size:16px;right:8px;top:8px}}
+.skill-track-bonus{display:flex;align-items:center;gap:4px;margin:2px 0 8px;font-size:13px;color:#f2d79a}
+.skill-track-bonus .pip{width:9px;height:9px;border-radius:50%;border:1.5px solid #c9a865;display:inline-block}
+.skill-track-bonus .pip.filled{background:#f2cf62;border-color:#f2cf62}
+.skill-track-bonus b{margin-left:6px;font-variant-numeric:tabular-nums}

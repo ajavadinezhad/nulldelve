@@ -1,0 +1,86 @@
+{"t":2.7,"k":"shot","f":"phone-boot-01-menu.png"}
+{"t":2.8,"k":"tap-deploy"}
+{"t":3.6,"k":"active"}
+{"t":3.7,"k":"cam","ex":{"x":35.45454545454544,"y":0},"ez":{"x":0,"y":35.45454545454547}}
+{"t":3.7,"k":"step","step":"move","obj":"Step 1/8 · Walk to the yellow marks (0/3)"}
+{"t":4.1,"k":"text","text":"DIV.touch-stick: MOVE"}
+{"t":4.1,"k":"text","text":"BUTTON.touch-action: Use"}
+{"t":4.1,"k":"text","text":"BUTTON.touch-action: Reload"}
+{"t":4.1,"k":"text","text":"BUTTON.touch-action: Swap"}
+{"t":4.1,"k":"text","text":"BUTTON.touch-action: Melee"}
+{"t":4.1,"k":"text","text":"SECTION#tutorial.bootcamp-card: BOOT CAMP · 1 / 8 WALK TO THE 3 YELLOW MARKS Skip training ▸"}
+{"t":4.1,"k":"text","text":"BUTTON.bootcamp-skip: Skip training ▸"}
+{"t":4.1,"k":"text","text":"DIV#toast: BOOT CAMP"}
+{"t":5.5,"k":"step","step":"shoot","obj":"Step 2/8 · Shoot the targets (0/3)"}
+{"t":5.7,"k":"text","text":"SECTION#tutorial.bootcamp-card: BOOT CAMP · 2 / 8 SHOOT THE 3 TARGETS Skip training ▸"}
+{"t":10.8,"k":"first-shot"}
+{"t":11.7,"k":"step","step":"reload","obj":"Step 3/8 · Reload your gun"}
+{"t":12.1,"k":"text","text":"DIV.touch-stick: AIM · FIRE"}
+{"t":12.1,"k":"text","text":"SECTION#tutorial.bootcamp-card: BOOT CAMP · 3 / 8 RELOAD YOUR GUN Skip training ▸"}
+{"t":12.1,"k":"shot","f":"phone-boot-02-t12.png"}
+{"t":14.8,"k":"step","step":"crate","obj":"Step 4/8 · Push the crate onto the plate"}
+{"t":14.9,"k":"text","text":"DIV.touch-stick: MOVE"}
+{"t":14.9,"k":"text","text":"SECTION#tutorial.bootcamp-card: BOOT CAMP · 4 / 8 PUSH THE CRATE ONTO THE PLATE South room. Walk into the crate. Hold Interact to pull. Skip"}
+{"t":19.2,"k":"shot","f":"phone-boot-03-t19.png"}
+{"t":25.5,"k":"text","text":"DIV#hud-status.screen-reader-only: NO AMMO · F KNIFE · COLLECT SUPPLIES"}
+{"t":27.4,"k":"shot","f":"phone-boot-04-t27.png"}
+{"t":31.6,"k":"step","step":"supplies","obj":"Step 5/8 · Grab the ammo and medkit (0/2)"}
+{"t":32,"k":"text","text":"SECTION#tutorial.bootcamp-card: BOOT CAMP · 5 / 8 GRAB THE AMMO AND THE MEDKIT Through the open gate, north room. Skip training ▸"}
+{"t":32,"k":"text","text":"DIV#toast: PLATE DOWN · TRAINING GATE OPEN"}
+{"t":36,"k":"shot","f":"phone-boot-05-t36.png"}
+{"t":37.2,"k":"text","text":"BUTTON.touch-action: Close"}
+{"t":38.9,"k":"text","text":"BUTTON.touch-action: Use"}
+{"t":42.8,"k":"text","text":"DIV#toast: AMMO PICKED UP"}
+{"t":43.8,"k":"step","step":"fight","obj":"Step 6/8 · Beat the drill swarm"}
+{"t":44,"k":"text","text":"DIV#hud-status.screen-reader-only: MEDKIT USED · HEALTH FULL"}
+{"t":44,"k":"text","text":"SECTION#tutorial.bootcamp-card: BOOT CAMP · 6 / 8 BEAT THE DRILL SWARM Open the east door. Keep moving and shoot. Skip training ▸"}
+{"t":44,"k":"text","text":"DIV#toast: SUPPLIES TAKEN · DRILL HALL OPEN"}
+{"t":44.1,"k":"shot","f":"phone-boot-06-t44.png"}
+{"t":48.6,"k":"text","text":"BUTTON.touch-action: Close"}
+{"t":50.2,"k":"text","text":"DIV#toast: DRILL SWARM · HOSTILES INCOMING"}
+{"t":50.7,"k":"text","text":"BUTTON.touch-action: Use"}
+{"t":52,"k":"first-kill"}
+{"t":52.1,"k":"shot","f":"phone-boot-07-first-kill.png"}
+{"t":52.6,"k":"shot","f":"phone-boot-08-t53.png"}
+{"t":53.2,"k":"text","text":"DIV#hud-status.screen-reader-only: NO AMMO · F KNIFE · COLLECT SUPPLIES"}
+{"t":54.3,"k":"first-enemy-seen","n":1}
+{"t":54.4,"k":"shot","f":"phone-boot-09-first-enemy.png"}
+{"t":54.9,"k":"text","text":"DIV.touch-stick: MOVE"}
+{"t":57.5,"k":"text","text":"BUTTON.touch-action: Close"}
+{"t":59,"k":"text","text":"DIV.touch-stick: MOVE"}
+{"t":60.4,"k":"shot","f":"phone-boot-10-t60.png"}
+{"t":62.2,"k":"text","text":"BUTTON.touch-action: Use"}
+{"t":67.9,"k":"text","text":"DIV.touch-stick: AIM · FIRE"}
+{"t":68.7,"k":"shot","f":"phone-boot-11-t69.png"}
+{"t":69.5,"k":"text","text":"DIV.touch-stick: AIM · FIRE"}
+{"t":72.1,"k":"text","text":"DIV.touch-stick: AIM · FIRE"}
+{"t":104,"k":"text","text":"BUTTON.touch-action: Interact"}
+{"t":104,"k":"text","text":"DIV#horde-status: DRILL SWARM: 5 of 6 enemies remain."}
+{"t":104,"k":"text","text":"SECTION#overlay: Operation failed Boot Camp · Operator Retry operation Main menu Run details"}
+{"t":104,"k":"text","text":"SECTION.result-panel: Operation failed Boot Camp · Operator Retry operation Main menu Run details"}
+{"t":104,"k":"text","text":"H1#result-title: Operation failed"}
+{"t":104,"k":"text","text":"BUTTON#again.result-action: Retry operation"}
+{"t":104,"k":"text","text":"BUTTON#back-menu.result-action: Main menu"}
+{"t":104,"k":"ended","hp":0}
+{"t":105.6,"k":"shot","f":"phone-boot-12-ended.png"}
+{"t":105.6,"k":"shot","f":"phone-boot-13-final.png"}
+SUMMARY {
+ "name": "phone-boot",
+ "mobile": true,
+ "firstShot": 10.8,
+ "firstSeen": 54.3,
+ "firstKill": 52,
+ "kills": 1,
+ "samples": 522,
+ "emptyPct": 75,
+ "pausedPct": 0.2,
+ "peak": 1,
+ "hpLow": 0,
+ "fps": {
+  "avgFps": 194,
+  "p95ms": 14.9,
+  "frames": 19750
+ },
+ "popupCount": 40,
+ "errors": []
+}

@@ -1,0 +1,60 @@
+/* Visual-first HUD: icons and numbers instead of labels. Words stay available to screen readers. */
+.visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.hud-glyph{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hud .brand{display:none}
+.hud-menu-controls #help-button,.hud-menu-controls #pause{width:46px;height:46px;padding:0;display:grid;place-items:center}
+.hud-menu-controls #help-button .hud-glyph,.hud-menu-controls #pause .hud-glyph{width:24px;height:24px}
+.map-panel .map-key,#map-progress{display:none}
+.map-panel #toggle-map{display:grid;place-items:center;padding:6px 0;min-height:34px}
+.map-panel #toggle-map .hud-glyph{width:18px;height:18px}
+
+.player-status .health-readout{display:flex;align-items:center;gap:8px}
+.player-status .health-readout .heart{width:24px;height:24px;color:#ff6b5e;fill:#ff6b5e33}
+.player-status.low-health .health-readout .heart{animation:hud-pulse .8s ease-in-out infinite}
+.player-status .armor-readout{display:inline-flex;align-items:center;gap:6px;color:#9fc3e6;font-weight:700}
+.player-status .armor-readout .hud-glyph{width:16px;height:16px}
+.player-status .ammo-status .status-caption{display:none}
+.player-status .reserve-count{display:inline-flex;align-items:center;gap:5px}
+.player-status .reserve-count::before{content:"";width:12px;height:14px;background:url(../assets/ammo.svg) center/contain no-repeat;opacity:.75}
+.player-status .ammo-status.reloading .reserve-count{font-size:18px;color:#efba62;animation:hud-spin 1s linear infinite;display:inline-block}
+.player-status .ammo-status.reloading .reserve-count::before{display:none}
+.player-status .item-name{display:none}
+.player-status #player-xp-count{display:none}
+.player-status #player-level{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;border:1.5px solid #d9a75a;color:#f3e7d3;font-weight:800;font-size:12px}
+#checkpoint-note:not(:empty){font-size:18px;letter-spacing:.2em;color:#efba62}
+@keyframes hud-pulse{50%{transform:scale(1.25)}}
+@keyframes hud-spin{to{transform:rotate(360deg)}}
+
+/* Training cards: key caps and pictures, a tick to dismiss and a cross to skip. */
+#tutorial{gap:14px;align-items:center;padding:10px 12px;width:auto;max-width:min(440px,calc(100vw - 44px))}
+.training-visual{order:0;display:flex;align-items:center;gap:18px;flex:1;min-width:0}
+.training-group{display:flex;flex-direction:column;align-items:center;gap:5px}
+.training-tokens{display:flex;align-items:center;gap:6px}
+.training-key{min-width:34px;height:34px;padding:0 8px;display:inline-grid;place-items:center;border-radius:7px;border:1.5px solid #c9d2dd;border-bottom-width:4px;background:#232b36;color:#f2f4f7;font:700 15px/1 system-ui,sans-serif}
+.training-key.wide{font-size:12px}
+.training-icon{width:32px;height:32px;fill:none;stroke:#e5c695;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.training-hold{position:relative;display:inline-flex}
+.training-hold>.training-icon:last-child{position:absolute;right:-9px;top:-9px;width:18px;height:18px;stroke:#efba62;background:#17191e;border-radius:50%}
+.training-caption{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#aab3bf}
+#tutorial .training-actions{order:1;display:flex;gap:6px;flex:none}
+#tutorial .training-ok,#tutorial .training-skip{width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;line-height:1;display:grid;place-items:center}
+#tutorial .training-ok{background:#efba62;color:#15100a;border-color:#efba62}
+#tutorial .training-skip{background:transparent;color:#8d96a3}
+/* XP: a level badge and a thin bar on one line, not a boxed panel. */
+.player-status .xp-meter{display:flex!important;align-items:center;gap:8px;padding:0!important;margin-top:6px;border:0!important;background:none!important;min-height:0!important}
+.player-status .xp-meter progress{flex:1;height:5px;grid-column:auto}
+/* Operation briefing: picture, name and difficulty pips; the long description stays for screen readers and the tooltip. */
+.difficulty-pips{display:inline-flex;gap:3px;margin-right:4px}
+.difficulty-pips i{width:7px;height:14px;border-radius:2px;background:#3a4452}
+.difficulty-pips i.on{background:#efba62}
+.difficulty-option .difficulty-name{display:inline-flex;align-items:center;gap:10px}
+/* First-sight roach intro: one picture, a name, a short warning. */
+.roach-intro{position:fixed;left:50%;top:14%;z-index:40;display:flex;align-items:center;gap:14px;padding:10px 18px 10px 10px;border-radius:18px;background:#0d1118ee;border:2px solid var(--roach,#c39450);box-shadow:0 12px 40px #000b;transform:translate(-50%,-12px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.roach-intro.show{opacity:1;transform:translate(-50%,0)}
+.roach-intro-art{width:76px;height:62px;display:grid;place-items:center;border-radius:12px;background:#ffffff0d}
+.roach-intro-art svg{width:64px;height:52px;overflow:visible}
+.roach-intro-text{display:grid;line-height:1.1}
+.roach-intro-text small{font-size:11px;font-weight:900;letter-spacing:.18em;color:var(--roach,#c39450)}
+.roach-intro-text strong{font-size:24px;font-weight:900;color:#f4ecdc;letter-spacing:.04em;text-transform:uppercase}
+.roach-intro-text span{font-size:14px;color:#d9cfbd}
+@media (prefers-reduced-motion:reduce){.roach-intro{transition:none}}

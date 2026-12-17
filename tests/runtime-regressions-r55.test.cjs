@@ -31,6 +31,5 @@ test('unchanged live HUD does not repeat DOM writes, but ammo, items, reserve an
  Object.assign(ctx,{currentPlayerXP:()=>ctx.economy?.state.xp??0,updateXPBar:()=>{}});vm.createContext(ctx);vm.runInContext(source.slice(start,end),ctx);vm.runInContext('hud()',ctx);const first=writes;assert.ok(first>0);assert.equal(previews,1);
  for(let i=0;i<30;i++)vm.runInContext('hud()',ctx);assert.equal(writes,first);assert.equal(previews,1);
  for(const change of [()=>ctx.player.ammo--,()=>ctx.weapons[0].reserve--,()=>ctx.economy.state.items.medkit++,()=>binding.medkit='KeyF',()=>ctx.reload=1]){const before=writes;change();vm.runInContext('hud()',ctx);assert.ok(writes>before);const after=writes;vm.runInContext('hud()',ctx);assert.equal(writes,after);}
- assert.equal(elements.get('#reserve').textContent,'RELOADING…');
+ assert.equal(elements.get('#reserve').textContent,'↻');
 });
-

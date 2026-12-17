@@ -41,13 +41,21 @@ email code or auth tokens are put in the game save. Client session tokens live i
 project-scoped local storage and are never returned by the account state API or
 included in support/error text.
 
-Signing in does not silently replace either device's save. Existing remote
-progress requires the game's explicit cloud/local choice; subsequent automatic
-checkpoint uploads use the adopted revision. Stale revisions return a conflict
-without changing the cloud row. Offline requests preserve local play and the
-stored session; a rejected refresh token signs the account out safely. Signing
-out leaves local game progress. Deleting an account removes Auth and its cloud
-row; local progress is handled separately by the game's account flow.
+Signing in automatically resumes the account's cloud checkpoint. An account with
+no cloud save uploads its current checkpoint automatically. There is no device /
+cloud mode or storage-choice screen. Before adopting a different cloud revision,
+the game durably protects the device checkpoint in a bounded per-account recovery
+archive (up to three copies). If that protection cannot be written, synchronization
+stops and leaves the device progress intact. The account panel exposes those
+copies under a collapsed **Recover earlier progress** tool; restoring one requires
+confirmation and resumes automatic syncing.
+
+Checkpoint uploads use compare-and-swap revisions. If another device saves first,
+the losing device protects its checkpoint and resumes the latest cloud progress.
+Network failures preserve local play and retry when connected. A rejected refresh
+token signs the account out safely. Signing out leaves local game progress.
+Deleting an account removes Auth and its cloud row; device progress and protected
+recovery copies are handled separately by the game's account flow.
 
 Backups and responses are bounded to 8 MiB plus small response framing overhead.
 The database independently enforces the JSON payload size and checks owner IDs.
@@ -57,10 +65,11 @@ The database independently enforces the JSON payload size and checks owner IDs.
 Use disposable accounts and the final configured browser/native build:
 
 - Receive a real OTP for a new and existing account; expired/incorrect codes fail.
-- Save from device A, sign in on B, and verify the explicit local/cloud choice.
+- Save from device A, sign in on B, and verify automatic cloud restoration with
+  a protected recovery copy of any displaced device checkpoint.
 - Race A and B against the same revision: exactly one update succeeds and the
-  other asks for a choice; neither local progress nor the accepted cloud row is
-  silently replaced.
+  other protects its checkpoint before adopting the accepted cloud row. Verify
+  recovery confirmation restores the protected checkpoint and syncs it.
 - With two accounts, attempt direct REST reads/updates of the other's row and RPC
   owner spoofing. They must not expose or change that account's data. The RPC has
   no caller-supplied owner argument, and direct client writes are revoked.
@@ -235,3 +244,17 @@ visibly reported **In production**. No logo, sensitive API scopes or wildcard
 callbacks were added. The mandatory browser build is ready for publication;
 Android system-browser callback routing and a live disposable-account deletion
 check remain outstanding before claiming native/store account readiness.
+
+### Android release preparation — November25,2026
+
+The exact custom callback `com.ajavadinezhad.nulldelve://auth/callback` is now
+allowed in Supabase with owner approval; the existing website callbacks remain.
+The installed Android candidate uses the system browser and returns a PKCE code
+to the bundled asset page. No wildcard or callback token transport was added.
+The deployed delete-account function source was inspected and its Auth.getUser
+owner check verified. With owner approval, legacy-secret gateway verification
+was disabled; signed-in owner validation inside the function remains mandatory.
+Unsigned/invalid-token requests reject401and foreign origins403. A rolled-back
+live disposable-row transaction proved profile/save cascades without retaining
+a test account. Simulated function tests cover successful deletion; a successful
+real authenticated HTTP deletion remains unverified.

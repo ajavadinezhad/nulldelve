@@ -6,7 +6,7 @@ export const EXPLORATION_ALCOVES=Object.freeze([
 ].map(value=>Object.freeze({...value,room:Object.freeze(value.room),neck:Object.freeze(value.neck),cache:Object.freeze(value.cache),event:Object.freeze(value.event)})));
 export const EXPLORATION_ROOMS=Object.freeze(EXPLORATION_ALCOVES.map(site=>Object.freeze({...site.room,name:site.name,operation:site.operation})));
 // Each release belongs to an existing durable cache claim, so checkpoint/replay
-// cannot repeat its cash and cannot forget an opened route. Both ends stay in
+// cannot repeat its coins and cannot forget an opened route. Both ends stay in
 // the same arena: these loops never bypass a powered or combat-locked door.
 export const EXPLORATION_SHORTCUTS=Object.freeze([
  {id:'shortcut.hospital.linen',operation:'hospital',reward:'secret.hospital.linen',gate:{x:107,z:2,axis:'z'},floor:[[100,1,12,3],[100,1,3,16],[100,14,7,3]],returnPoint:{x:105,z:15}},
@@ -18,7 +18,7 @@ export function explorationShortcutBlocked(x,z,r=0,{operation,claimed=()=>false}
  return EXPLORATION_SHORTCUTS.some(shortcut=>(!operation||shortcut.operation===operation)&&!claimed(shortcut.reward)&&Math.abs(x-shortcut.gate.x)<(shortcut.gate.axis==='x'?1.5:.16)+r&&Math.abs(z-shortcut.gate.z)<(shortcut.gate.axis==='x'?.16:1.5)+r);
 }
 
-export const EXPLORATION_CACHES=Object.freeze(EXPLORATION_ALCOVES.map((site,index)=>Object.freeze({id:['secret.hospital.linen','secret.freight.manifest','secret.signal.receiver'][index],operation:site.operation,...site.cache,amount:[18,22,24][index],label:'Service release and recovered cash'})));
+export const EXPLORATION_CACHES=Object.freeze(EXPLORATION_ALCOVES.map((site,index)=>Object.freeze({id:['secret.hospital.linen','secret.freight.manifest','secret.signal.receiver'][index],operation:site.operation,...site.cache,amount:[18,22,24][index],label:'Service release and recovered coins'})));
 // These beats activate on approach, never reveal fog, and stay spent after checkpoints.
 const ROUTE_EVENTS=[
  {id:'breach-falling-dust',operation:'breach',x:23,z:18,kind:'dust',duration:3},

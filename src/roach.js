@@ -9,7 +9,7 @@ const mats={
  ridge:new THREE.MeshStandardMaterial({color:0x94603a,roughness:.65}),
  dark:new THREE.MeshStandardMaterial({color:0x221811,roughness:.82}),
  leg:new THREE.MeshStandardMaterial({color:0x7b5030,roughness:.75}),
- eye:new THREE.MeshStandardMaterial({color:0x15110b,roughness:.18})
+ eye:new THREE.MeshStandardMaterial({color:0x15110b,roughness:.18,emissive:0xff8a3a,emissiveIntensity:.9})
 };
 
 // Collision radii describe the body; thin legs and antennae may extend beyond them.
@@ -41,7 +41,7 @@ for(const [name,palette] of Object.entries(palettes)){
  variantMaterials[name]=Object.fromEntries(Object.entries(mats).map(([part,base])=>{
   const material=base.clone();material.color.set(palette[part]);
   if(name==='brute'||name==='boss'){material.roughness=.38;material.metalness=.18;}
-  if(part==='eye'){material.emissive.set(palette.eye);material.emissiveIntensity=.35;}
+  if(part==='eye'){material.emissive.set(palette.eye);material.emissiveIntensity=1.1;}
   return [part,material];
  }));
 }
@@ -53,6 +53,13 @@ function segment(parent,start,end,r,material='leg'){
  const a=new THREE.Vector3(...start),b=new THREE.Vector3(...end),v=b.clone().sub(a);
  const m=new THREE.Mesh(segmentGeometry,mats[material]);m.position.copy(a).addScaledVector(v,.5);m.scale.set(r,v.length(),r);m.quaternion.setFromUnitVectors(UP,v.normalize());m.castShadow=true;parent.add(m);return m;
 }
+const ringGeometry=new THREE.RingGeometry(.78,.94,28);
+const RING_COLORS={normal:0xff5a2e,runner:0x9dff3a,brute:0xc06bff,charger:0xff9a1f,sentinel:0x6fd3ff,screecher:0xff4fd8,leaper:0xffffff,spitter:0xe8ff3a,mender:0x5effd2,boss:0xff2020};
+const ringMaterials={};
+function ringMaterial(variant){return ringMaterials[variant]??=new THREE.MeshBasicMaterial({color:RING_COLORS[variant]??RING_COLORS.normal,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide});}
+/** Phones draw a lighter roach: no seam ridges, leg spurs, outer antenna joints or tail cerci (~40 parts → ~24). */
+let roachDetail='high';
+export function setRoachDetail(level){roachDetail=level==='low'?'low':'high';}
 /** Giant cockroach facing local -Z. A low body remains readable under the top-down fog. */
 export function createRoach(scene,variant='normal'){
  if(!ROACH_VARIANTS[variant])variant='normal';const stats=ROACH_VARIANTS[variant];
@@ -61,13 +68,14 @@ export function createRoach(scene,variant='normal'){
  ellipsoid(body,[0,.25,.12],[.31,.19,.46],'shell');
  // Overlapping wing cases and a pale seam make the back recognisable from above.
  for(const side of [-1,1]){const wing=ellipsoid(body,[side*.132,.315,.12],[.17,.105,.41],'wing');wing.rotation.z=side*-.13;}
- segment(body,[0,.427,-.20],[0,.427,.48],.009,'ridge');
- for(let i=0;i<3;i++){const z=.36+i*.065;segment(body,[-.20+i*.035,.34,z],[.20-i*.035,.34,z],.009,'ridge');}
+ const low=roachDetail==='low';
+ if(!low){segment(body,[0,.427,-.20],[0,.427,.48],.009,'ridge');
+ for(let i=0;i<3;i++){const z=.36+i*.065;segment(body,[-.20+i*.035,.34,z],[.20-i*.035,.34,z],.009,'ridge');}}
  ellipsoid(body,[0,.29,-.29],[.27,.16,.21],'shell');
  ellipsoid(body,[0,.205,-.48],[.175,.12,.14],'dark');
  for(const side of [-1,1]){
   ellipsoid(body,[side*.127,.257,-.515],[.04,.036,.045],'eye');
-  segment(body,[side*.055,.17,-.565],[side*.09,.12,-.63],.018,'ridge');
+  if(!low)segment(body,[side*.055,.17,-.565],[side*.09,.12,-.63],.018,'ridge');
  }
  const legs=[];
  for(let i=0;i<3;i++)for(const side of [-1,1]){
@@ -76,16 +84,16 @@ export function createRoach(scene,variant='normal'){
   segment(leg,[0,0,0],[side*.19,-.015,fore],.025);
   segment(leg,[side*.19,-.015,fore],[side*.31,-.18,fore+(i===0?-.13:.12)],.017);
   // Terminal spur is long enough to read without adding separate small barbs.
-  segment(leg,[side*.31,-.18,fore+(i===0?-.13:.12)],[side*.33,-.19,fore+(i===0?-.19:.17)],.009,'dark');
+  if(!low)segment(leg,[side*.31,-.18,fore+(i===0?-.13:.12)],[side*.33,-.19,fore+(i===0?-.19:.17)],.009,'dark');
   legs.push({group:leg,side,index:i});
  }
  const antennae=[];
  for(const side of [-1,1]){
   const antenna=new THREE.Group();antenna.position.set(side*.085,.25,-.54);body.add(antenna);
   segment(antenna,[0,0,0],[side*.15,.13,-.13],.012,'ridge');
-  segment(antenna,[side*.15,.13,-.13],[side*.25,.14,-.21],.007,'leg');
+  if(!low)segment(antenna,[side*.15,.13,-.13],[side*.25,.14,-.21],.007,'leg');
   antennae.push({group:antenna,side});
-  segment(body,[side*.09,.19,.52],[side*.13,.2,.67],.012,'dark');
+  if(!low)segment(body,[side*.09,.19,.52],[side*.13,.2,.67],.012,'dark');
  }
  // Broader armour plates and longer chitin spines distinguish the heavy mutations.
  if(variant==='brute'||variant==='boss'||variant==='sentinel'){
@@ -137,12 +145,16 @@ export function createRoach(scene,variant='normal'){
   const edge=new THREE.Mesh(new THREE.RingGeometry(radius-.09,radius,32),new THREE.MeshBasicMaterial({color:spit?0xffc77e:0xb9eaf1,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));edge.rotation.x=-Math.PI/2;edge.position.y=.01;warning.add(edge);
   root.userData[spit?'spitTelegraph':'mendTelegraph']=warning;root.userData[spit?'spitFill':'mendFill']=fill.material;
  }
+ // Readability: a thin glowing ring under every live roach in a colour no floor uses, so
+ // brown roaches never melt into brown floors. One shared material per variant.
+ {const ring=new THREE.Mesh(ringGeometry,ringMaterial(variant));ring.rotation.x=-Math.PI/2;ring.position.y=.02;ring.scale.setScalar(.62/Math.max(.5,stats.scale)*stats.scale);ring.renderOrder=1;root.add(ring);root.userData.readRing=ring;}
  Object.assign(root.userData,{variant,body,legs,antennae,phase:0,time:0,lastPosition:null,speed:0,animationRate:variant==='runner'?1.3:variant==='boss'?.65:variant==='brute'?.8:1});
  scene.add(root);return root;
 }
 /** Call after copying enemy position and heading; pass zero delta when paused. */
 export function animateRoach(mesh,dt){
  if(dt<=0)return;dt=Math.min(dt,.05);const u=mesh.userData;if(!u.legs)return;
+ if(u.flashTime>0){u.flashTime-=dt;if(u.flashTime<=0)clearRoachFlash(mesh);}
  if(u.chargeTelegraph){u.chargeTelegraph.visible=(u.chargeWindup??0)>0;u.chargeTelegraph.material.opacity=.18+(u.chargeWindup??0)*.28;}
  if(u.shriekTelegraph){u.shriekTelegraph.visible=(u.shriekWindup??0)>0;u.specialFill.opacity=.12+(u.shriekWindup??0)*.24;}
  if(u.leapTelegraph){u.leapTelegraph.visible=!!u.leapTarget;if(u.leapTarget){const dx=u.leapTarget.x-mesh.position.x,dz=u.leapTarget.z-mesh.position.z,c=Math.cos(mesh.rotation.y),s=Math.sin(mesh.rotation.y);u.leapTelegraph.position.x=(dx*c-dz*s)/mesh.scale.x;u.leapTelegraph.position.z=(dx*s+dz*c)/mesh.scale.z;u.specialFill.opacity=.12+(u.leapWindup??0)*.2;}}
@@ -157,8 +169,33 @@ export function animateRoach(mesh,dt){
  u.biteTime=Math.max(0,(u.biteTime??0)-dt);
  const lunge=u.biteTime>0?Math.sin((1-u.biteTime/.2)*Math.PI):0;
  u.body.rotation.x=-windup*.32+lunge*.12-(u.chargeWindup??0)*.18-(u.leapWindup??0)*.22;
- u.body.position.z=-lunge*.14;
+ u.hitKick=Math.max(0,(u.hitKick??0)-dt*6);
+ u.body.position.z=-lunge*.14+u.hitKick*.16;
  u.body.position.y=Math.sin(u.phase*2)*.012*u.speed+Math.sin(u.time*3)*.004+windup*.1+((u.leapProgress??0)>0?Math.sin(u.leapProgress*Math.PI)*.85:0);
  u.body.rotation.z=Math.sin(u.phase)*.025*u.speed+(u.shriekWindup??0)*Math.sin(u.time*24)*.025;
  for(const a of u.antennae){a.group.rotation.y=Math.sin(u.time*4+a.side)*.18+a.side*windup*.28;a.group.rotation.x=Math.sin(u.time*3.3+a.side)*.1;}
+}
+
+const flashMaterial=new THREE.MeshBasicMaterial({color:0xfff0d2});flashMaterial.userData.roachFlash=true;
+/** Brief bright hit flash plus a backward body kick; purely visual. */
+export function flashRoach(mesh,kick=1){
+ const u=mesh?.userData;if(!u?.body)return;
+ if(!u.flashParts){u.flashParts=[];mesh.traverse(part=>{if(part.isMesh&&!part.material.transparent)u.flashParts.push([part,part.material]);});}
+ for(const [part] of u.flashParts)part.material=flashMaterial;
+ u.flashTime=.07;u.hitKick=Math.min(1,(u.hitKick??0)+Math.max(0,kick));
+}
+export function clearRoachFlash(mesh){
+ const u=mesh?.userData;if(!u?.flashParts)return;
+ for(const [part,material] of u.flashParts)part.material=material;u.flashTime=0;
+}
+/** Death pose, progress 0..1: flip on its back, curl legs, flatten slightly. */
+export function poseRoachDeath(mesh,progress){
+ const u=mesh?.userData;if(!u?.body)return;
+ clearRoachFlash(mesh);
+ for(const key of ['chargeTelegraph','shriekTelegraph','leapTelegraph','spitTelegraph','mendTelegraph','pulseTelegraph'])if(u[key])u[key].visible=false;if(u.readRing)u.readRing.visible=false;
+ const t=Math.max(0,Math.min(1,progress)),ease=1-(1-t)**3,hop=Math.sin(t*Math.PI)*.35;
+ const side=u.deathSide??(u.deathSide=(mesh.id%2)?1:-1);
+ u.body.rotation.set(0,0,side*Math.PI*ease);u.body.position.set(0,hop+ease*.46,0);
+ for(const leg of u.legs){leg.group.rotation.y=0;leg.group.rotation.z=-leg.side*(.2+ease*.75);}
+ for(const a of u.antennae)a.group.rotation.x=ease*.6;
 }

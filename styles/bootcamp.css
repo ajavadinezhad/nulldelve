@@ -1,0 +1,12 @@
+/* r72 Boot Camp training card: Hazard black/yellow, one goal at a time, a visible Skip. */
+#tutorial.bootcamp-card{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"copy skip" "visual visual";gap:8px 12px;align-items:start;width:min(420px,calc(100vw - 28px));padding:12px 14px 12px 16px;overflow:visible;border-left:6px solid var(--hz-yellow,#ffc400)!important}
+#tutorial.bootcamp-card .bootcamp-copy{grid-area:copy;display:flex;flex-direction:column;gap:2px;min-width:0}
+#tutorial.bootcamp-card .bootcamp-step{font:600 11px/1.2 var(--hz-body,'Arial Narrow',sans-serif);letter-spacing:.14em;color:var(--hz-yellow,#ffc400)}
+#tutorial.bootcamp-card .bootcamp-title{font:400 24px/1.05 var(--hz-display,Impact,sans-serif);letter-spacing:.02em;color:var(--hz-white,#f6f4ee);text-transform:uppercase}
+#tutorial.bootcamp-card .bootcamp-sub{font:600 13px/1.3 var(--hz-body,'Arial Narrow',sans-serif);color:var(--hz-muted,#b5afa2)}
+#tutorial.bootcamp-card .training-visual{grid-area:visual;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#tutorial.bootcamp-card .training-visual .training-icon{width:28px;height:28px;stroke:var(--hz-yellow,#ffc400);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tutorial.bootcamp-card .training-key{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;background:var(--hz-black,#0b0b0a);border:2px solid var(--hz-yellow,#ffc400);color:var(--hz-yellow,#ffc400);font:600 14px/1 var(--hz-body,sans-serif)}
+#tutorial.bootcamp-card .bootcamp-skip{grid-area:skip;min-height:36px;padding:6px 12px!important;background:var(--hz-black,#0b0b0a);color:var(--hz-yellow,#ffc400);border:2px solid var(--hz-yellow,#ffc400);font:400 16px/1 var(--hz-display,Impact,sans-serif)!important;letter-spacing:.06em;cursor:pointer;white-space:nowrap;box-shadow:3px 3px 0 #000}
+#tutorial.bootcamp-card .bootcamp-skip:hover,#tutorial.bootcamp-card .bootcamp-skip:focus-visible{background:var(--hz-yellow,#ffc400);color:var(--hz-black,#0b0b0a);outline:none}
+#tutorial.bootcamp-card[hidden]{display:none}

@@ -1,7 +1,7 @@
-import {earnedKillXP} from './player-level.js?v=weighted-xp-r70';
-import {normalizeFieldSkill} from './field-skills.js?v=operator-xp-r65';
-import {normalizeCampaignProfile} from './campaign-profile.js?v=weighted-xp-r70';
-import {normalizeCampaignProgress} from './campaign-progress.js?v=mandatory-google-r61';
+import {earnedKillXP} from './player-level.js';
+import {normalizeFieldSkill} from './field-skills.js?v=gapfix-r79';
+import {normalizeCampaignProfile} from './campaign-profile.js?v=gapfix-r79';
+import {normalizeCampaignProgress} from './campaign-progress.js?v=gapfix-r79';
 const PREFIX='#deployment=';
 const MAX_CLAIMS=20000,MAX_ZONES=128,MAX_RANGES=10000;
 const zoneName=value=>typeof value==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(value);

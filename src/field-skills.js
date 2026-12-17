@@ -1,6 +1,6 @@
-import {playerLevel} from './player-level.js?v=weighted-xp-r70';
-import {fieldAbilitySummary} from './field-ability.js?v=mandatory-google-r61';
-import {compatibleStorage} from './storage-compat.js?v=mandatory-google-r61';
+import {playerLevel} from './player-level.js';
+import {fieldAbilitySummary} from './field-ability.js?v=gapfix-r79';
+import {compatibleStorage} from './storage-compat.js?v=gapfix-r79';
 
 const withAbility=node=>Object.freeze({...node,description:node.description+' '+fieldAbilitySummary(node.id)});
 
@@ -13,11 +13,11 @@ export const FIELD_SKILLS=Object.freeze([
  {id:'demolition',name:'Demolition Harness',description:'Grenade effects reach 15% farther. Keep clear: the danger radius grows too.',unlockAfter:'research',icon:'grenade'},
 ].map(withAbility));
 export const SKILL_BRANCHES=Object.freeze([
- {id:'medic',name:'Medicine',nodes:['medic','surgeon','plating','triage','sealant']},
+ {id:'medic',name:'Toughness',nodes:['medic','surgeon','plating','triage','sealant']},
  {id:'runner',name:'Mobility',nodes:['runner','pathfinder','quickloader','closequarters']},
- {id:'demolition',name:'Demolition',nodes:['demolition','ordnance','steadythrow','widearea','insulation']},
+ {id:'demolition',name:'Firepower',nodes:['demolition','ordnance','steadythrow','widearea','insulation']},
 ]);
-const milestones=['breach','command','research','containment','nest','hospital','freight','signal'];
+const milestones=['breach','command','research','containment','nest','hospital','freight','signal','canteen','dormitory','office'];
 const advanced=[
  {id:'sealant',name:'Emergency Seal',description:'Medkits restore up to 75 health and repair 8 armor, capped at 60. Consumes a kit; no passive repair.',unlockAfter:'freight',requires:'surgeon',icon:'armor'},
  {id:'insulation',name:'Blast Insulation',description:'Take 25% less damage from your own explosions and ground fire. Retains 20% wider grenade effects; enemy attacks remain dangerous.',unlockAfter:'freight',requires:'ordnance',icon:'armor'},
@@ -107,4 +107,12 @@ export function createFieldSkills(storage,getXP=()=>0){
   memory={version:2,selected:incoming.selected==='none'||learned.includes(incoming.selected)?incoming.selected:current.selected,learned,...((current.resetRevision??0)>0?{resetRevision:current.resetRevision}:{})};try{if(!storage?.setItem)throw Error('Unavailable');storage.setItem(FIELD_SKILLS_KEY,JSON.stringify(memory));volatile=false;}catch{volatile=true;}return true;
  }
  return {selected,equip,learn,respec,serialize,restoreTransient,restoreDeployment,isSessionOnly:()=>volatile};
+}
+
+/** Raw power from each developed node, whichever specialization is equipped. */
+export const TRACK_BONUS=Object.freeze({medic:Object.freeze({bonusHp:8}),runner:Object.freeze({moveMultiplier:.03}),demolition:Object.freeze({damageMultiplier:.05})});
+export function trackBonuses(learned=[]){
+ const ids=new Set(Array.isArray(learned)?learned:[]),count=branch=>SKILL_BRANCHES.find(b=>b.id===branch).nodes.filter(id=>ids.has(id)).length;
+ const toughness=count('medic'),mobility=count('runner'),firepower=count('demolition');
+ return {toughness,mobility,firepower,bonusHp:toughness*TRACK_BONUS.medic.bonusHp,moveMultiplier:1+mobility*TRACK_BONUS.runner.moveMultiplier,damageMultiplier:1+firepower*TRACK_BONUS.demolition.damageMultiplier};
 }

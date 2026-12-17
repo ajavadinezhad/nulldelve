@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import {weapon} from './weapons.js?v=weighted-xp-r70';
+import {weapon,applyUpgradeLook} from './weapons.js?v=gapfix-r79';
 export const WEAPON_PREVIEW_LABELS=Object.freeze({rifle:'MK4 carbine',carbine:'MK4 carbine',smg:'VX9 SMG',shotgun:'BREACH-12 shotgun',marksman:'SABLE DMR marksman rifle',lmg:'M60 WARDEN light machine gun',hush:'HUSH-9 precision carbine',scattergun:'TWIN drum scattergun',kestrel:'KESTREL bullpup battle rifle',mantis:'MANTIS heavy anti-mutation rifle',jackal:'JACKAL riot slug launcher',vesper:'VESPER needle carbine',lancet:'LANCET penetration rifle',orison:'ORISON burst carbine',pistol:'P9 sidearm'});
 /** Long barrels and bulky magazines fit the same preview without cropping. */
 export function frameWeaponPreview(model){
@@ -18,9 +18,9 @@ export function createWeaponPreview(canvas){
  scene.add(new THREE.HemisphereLight(0xe6f3e8,0x34483c,2.8));
  const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(-2,4,3);scene.add(light);
  let current=null,lastType='';
- return function show(type){
-   if(type===lastType)return;lastType=type;if(current)scene.remove(current);
-   current=frameWeaponPreview(weapon(type));scene.add(current);renderer.render(scene,camera);
+ return function show(type,levels=0){
+   const key=type+':'+levels;if(key===lastType)return;lastType=key;if(current)scene.remove(current);
+   current=frameWeaponPreview(applyUpgradeLook(weapon(type),levels));scene.add(current);renderer.render(scene,camera);
    canvas.setAttribute('aria-label','Equipped weapon: '+(WEAPON_PREVIEW_LABELS[type]??type));
  };
 }

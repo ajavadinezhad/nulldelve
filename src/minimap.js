@@ -24,7 +24,7 @@ export function createMinimap({canvas,map,width,height,explored,player,doors=[],
     if(!explored.has(id))return;
     const [x,z]=pixel(point.x,point.z);ctx.fillStyle=color;
     ctx.fillRect(x-size/2,z-size/2,size,size);
-    ctx.strokeStyle='#080f10';ctx.lineWidth=1;ctx.strokeRect(x-size/2,z-size/2,size,size);
+    ctx.strokeStyle='#0b0b0a';ctx.lineWidth=1;ctx.strokeRect(x-size/2,z-size/2,size,size);
   }
   function discoveryProgress(){
     if(lastExploredSize===explored.size)return;
@@ -43,41 +43,41 @@ export function createMinimap({canvas,map,width,height,explored,player,doors=[],
     originX=expanded?0:Math.floor(player.x-localWidth/2);
     originZ=expanded?0:Math.floor(player.z-localHeight/2);
     ctx.clearRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle='#080f10';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#0b0b0a';ctx.fillRect(0,0,canvas.width,canvas.height);
     const endX=Math.min(width,Math.ceil(originX+canvas.width/cell));
     const endZ=Math.min(height,Math.ceil(originZ+canvas.height/cell));
     // The small map touches only its 40x30 tile viewport, even in a much larger level.
     for(let z=Math.max(0,originZ);z<endZ;z++)for(let x=Math.max(0,originX);x<endX;x++){
       const id=z*width+x;if(!explored.has(id))continue;
       const visible=visibleTiles[id];
-      ctx.fillStyle=map[z][x]===0?(visible?'#729c83':'#344e44'):(visible?'#b0b5a0':'#5b695d');
+      ctx.fillStyle=map[z][x]===0?(visible?'#6b665a':'#38352e'):(visible?'#d8d2c2':'#6e6a60');
       ctx.fillRect((x-originX)*cell,(z-originZ)*cell,cell,cell);
     }
     for(const door of doors){
       if(!inView(door.x,door.z))continue;
       const id=Math.round(door.z)*width+Math.round(door.x);
       if(!explored.has(id))continue;
-      ctx.strokeStyle=door.progressLocked||(door.needsPower&&!door.unlocked)?'#e18162':door.open?'#9ce8b4':'#d1ac70';ctx.lineWidth=expanded?2:3;
+      ctx.strokeStyle=door.progressLocked||(door.needsPower&&!door.unlocked)?'#ff3b26':door.open?'#7bd88f':'#ffc400';ctx.lineWidth=expanded?2:3;
       const [x,z]=pixel(door.x,door.z),half=cell*1.15;
       ctx.beginPath();
       if(door.axis==='x'){ctx.moveTo(x-half,z);ctx.lineTo(x+half,z);}else{ctx.moveTo(x,z-half);ctx.lineTo(x,z+half);}ctx.stroke();
     }
     if(expanded){
-      ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font="13px 'Bebas Neue','Arial Narrow',sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';
       for(const room of discoveredRooms){
         const [x,z]=pixel(room.x+(room.w-1)/2,room.z+(room.h-1)/2);
         const text=room.name??'';if(!text)continue;
-        ctx.lineWidth=3;ctx.strokeStyle='#080f10';ctx.strokeText(text,x,z);
-        ctx.fillStyle='#c2d6c6';ctx.fillText(text,x,z);
+        ctx.lineWidth=3;ctx.strokeStyle='#0b0b0a';ctx.strokeText(text,x,z);
+        ctx.fillStyle='#f6f4ee';ctx.fillText(text,x,z);
       }
     }
-    for(const landmark of (typeof landmarks==='function'?landmarks():landmarks)){const complete=landmark.complete?landmark.complete():landmark.active;marker(landmark,complete?'#a6e7af':landmark.kind==='plate'?'#deb67a':'#77cfd4',expanded?5:5);if(expanded&&inView(landmark.x,landmark.z)&&explored.has(Math.round(landmark.z)*width+Math.round(landmark.x))){const [lx,lz]=pixel(landmark.x,landmark.z);ctx.font='bold 9px monospace';ctx.textAlign='left';ctx.fillStyle='#e1eadc';ctx.fillText(landmark.kind==='glyph'?landmark.label.slice(0,1):landmark.kind==='clue'?'?':landmark.label??'E',lx+5,lz-5);}}
-    if(!player.intel)marker(mission.intel,'#75e4e8',expanded?7:8);
-    marker(mission.exit,'#b7f4a1',expanded?8:9);
+    for(const landmark of (typeof landmarks==='function'?landmarks():landmarks)){const complete=landmark.complete?landmark.complete():landmark.active;marker(landmark,complete?'#7bd88f':landmark.kind==='plate'?'#ffc400':'#f6f4ee',expanded?5:5);if(expanded&&inView(landmark.x,landmark.z)&&explored.has(Math.round(landmark.z)*width+Math.round(landmark.x))){const [lx,lz]=pixel(landmark.x,landmark.z);ctx.font="12px 'Bebas Neue','Arial Narrow',sans-serif";ctx.textAlign='left';ctx.fillStyle='#e1eadc';ctx.fillText(landmark.kind==='glyph'?landmark.label.slice(0,1):landmark.kind==='clue'?'?':landmark.label??'E',lx+5,lz-5);}}
+    if(!player.intel)marker(mission.intel,'#f6f4ee',expanded?7:8);
+    marker(mission.exit,'#7bd88f',expanded?8:9);
     const [x,z]=pixel(player.x,player.z);
     ctx.save();ctx.translate(x,z);ctx.rotate(-player.angle);
-    ctx.shadowColor='#bcffd1';ctx.shadowBlur=5;ctx.fillStyle='#f5fff7';
-    ctx.strokeStyle='#14251b';ctx.lineWidth=1.25;
+    ctx.shadowColor='#000';ctx.shadowBlur=3;ctx.fillStyle='#ffc400';
+    ctx.strokeStyle='#000';ctx.lineWidth=1.5;
     const size=expanded?7:8;
     ctx.beginPath();ctx.moveTo(0,-size);ctx.lineTo(size*.65,size*.7);ctx.lineTo(0,size*.3);ctx.lineTo(-size*.65,size*.7);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
   }

@@ -12,10 +12,7 @@ test('plating spends less existing armor, preserves overflow damage and never pr
   const ctx=context(skill,{player:{hp:100,hurtGrace:0},economy:{state:{shield}},audio:{bite:noop}});vm.runInContext(fragment('function applyPlayerDamage','function beginReload'),ctx);assert.equal(vm.runInContext('applyPlayerDamage(10)',ctx),true);assert.ok(Math.abs(ctx.player.hp-expectedHp)<1e-8);assert.ok(Math.abs(ctx.economy.state.shield-expectedShield)<1e-8);assert.equal(vm.runInContext('applyPlayerDamage(10)',ctx),false);
  }
 });
-test('quickloader reduces both weapon reload duration without compounding or creating ammo',()=>{
- const {refillMagazine}=require('../src/loot.js');
- for(const selected of ['rifle','pistol']){const ctx=context('quickloader',{grenadeActions:null,reload:0,fire:0,meleeCooldown:0,selected,player:{ammo:0},weapons:{rifle:{capacity:30,reload:2,reserve:7},pistol:{capacity:12,reload:1,reserve:3}},refillMagazine,audio:{reload:noop},hud:noop});vm.runInContext(fragment('function beginReload','function resumeRun'),ctx);const duration=ctx.weapons[selected].reload*.88;vm.runInContext('beginReload()',ctx);assert.ok(Math.abs(ctx.reload-duration)<1e-8);vm.runInContext('beginReload()',ctx);assert.ok(Math.abs(ctx.reload-duration)<1e-8);ctx.dt=duration;vm.runInContext('advanceWeaponTimers(dt)',ctx);assert.equal(ctx.player.ammo,selected==='rifle'?7:3);assert.equal(ctx.weapons[selected].reserve,0);assert.equal(ctx.weapons[selected].reload,selected==='rifle'?2:1);}
-});
+// Rank up, pick 1 of 2 removed the Quickloader field skill from play; its reload tests were retired.
 test('close quarters changes actual melee damage while keeping cooldown, targeting and kill flow',()=>{
  for(const [skill,expected]of [['none',2],['closequarters',1]]){const enemy={hp:3,mesh:{visible:true}},ctx=context(skill,{player:{x:0,z:0,angle:0},aim:{x:0,z:-1},enemies:[enemy],los:()=>true,meleeTargets:()=>[enemy],meleeCooldown:0,trace:noop,applyEnemyStagger:noop,rewardEnemyKill:noop,updateEnemyHealthBar:noop,audio:{melee:noop},hud:noop});vm.runInContext(fragment('function knifeStrike()','\n\nattachGraphicsRecovery'),ctx);vm.runInContext('knifeStrike()',ctx);assert.equal(enemy.hp,expected);assert.equal(ctx.meleeCooldown,.55);vm.runInContext('knifeStrike()',ctx);assert.equal(enemy.hp,expected);}
 });

@@ -1,0 +1,1236 @@
+diff --git a/tmp/nulldelve-hazard-backup-2/src/account-deletion-page.js b/src/account-deletion-page.js
+index b207456..96f8af1 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/account-deletion-page.js
++++ b/src/account-deletion-page.js
+@@ -1,5 +1,5 @@
+-import {createCloudAccount} from './cloud-account.js?v=hazard-rank-r71';
+-import {renderAccount} from './account-ui.js?v=hazard-rank-r71';
++import {createCloudAccount} from './cloud-account.js?v=hazard-polish-r72';
++import {renderAccount} from './account-ui.js?v=hazard-polish-r72';
+ const host=document.querySelector('#account'),status=document.querySelector('#status'),draft={};
+ let busy=false;let storage;try{storage=localStorage;}catch{}
+ const account=createCloudAccount({storage});
+diff --git a/tmp/nulldelve-hazard-backup-2/src/account-offline.js b/src/account-offline.js
+index cedfe31..788753c 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/account-offline.js
++++ b/src/account-offline.js
+@@ -1,4 +1,4 @@
+-import {normalizePlayerIdentity} from './player-identity.js?v=hazard-rank-r71';
++import {normalizePlayerIdentity} from './player-identity.js?v=hazard-polish-r72';
+ /** Keeps a signed-in player in the game when the account service is unreachable.
+  * The last good identity is cached per account so the entry gate can pass offline. */
+ export const PROFILE_CACHE_KEY='nulldelve.profile.cache.v1';
+diff --git a/tmp/nulldelve-hazard-backup-2/src/account-ui.js b/src/account-ui.js
+index c1f4697..0526de2 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/account-ui.js
++++ b/src/account-ui.js
+@@ -1,4 +1,4 @@
+-import {PLAYER_AVATARS,avatarPath} from './player-identity.js?v=hazard-rank-r71';
++import {PLAYER_AVATARS,avatarPath} from './player-identity.js?v=hazard-polish-r72';
+ const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
+ /** Account actions live inside the existing scrollable, focus-trapped menu. */
+ const when=value=>{if(!value)return 'Never';const date=new Date(value);return Number.isNaN(date.getTime())?'Unknown':date.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});};
+diff --git a/tmp/nulldelve-hazard-backup-2/src/bootstrap.js b/src/bootstrap.js
+index 2d20f8f..d57878b 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/bootstrap.js
++++ b/src/bootstrap.js
+@@ -1,2 +1,2 @@
+ function failure(){const overlay=document.querySelector('#overlay');overlay.replaceChildren();const panel=document.createElement('div');panel.className='card startup-error';const title=document.createElement('h1');title.textContent='Unable to start';const text=document.createElement('p');text.textContent='The game could not finish loading. Try again when your connection is stable.';const retry=document.createElement('button');retry.textContent='Try again';retry.onclick=()=>location.reload();panel.append(title,text,retry);overlay.append(panel);overlay.style.display='flex';}
+-import('./main.js?v=hazard-rank-r71').catch(error=>{console.error('NULLDELVE startup failed',error);failure();});
++import('./main.js?v=hazard-polish-r72').catch(error=>{console.error('NULLDELVE startup failed',error);failure();});
+diff --git a/tmp/nulldelve-hazard-backup-2/src/campaign-map.js b/src/campaign-map.js
+index f9747c6..53380f2 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/campaign-map.js
++++ b/src/campaign-map.js
+@@ -1,4 +1,4 @@
+-import {CAMPAIGN_OPERATIONS,isCampaignOperationUnlocked} from './campaign-operations.js?v=hazard-rank-r71';
++import {CAMPAIGN_OPERATIONS,isCampaignOperationUnlocked} from './campaign-operations.js?v=hazard-polish-r72';
+ const NS='http://www.w3.org/2000/svg';
+ let mapSerial=0;
+ function svgNode(tag,attributes={},parent){const node=document.createElementNS(NS,tag);for(const [key,value] of Object.entries(attributes))node.setAttribute(key,String(value));parent?.append(node);return node;}
+diff --git a/tmp/nulldelve-hazard-backup-2/src/campaign-operations.js b/src/campaign-operations.js
+index 7b91a14..49810e8 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/campaign-operations.js
++++ b/src/campaign-operations.js
+@@ -1,6 +1,6 @@
+-import {OPERATION_ROUTES,operationRouteComplete} from './operation-routes.js?v=hazard-rank-r71';
+-import {WIRE_SOLUTION,createWireCircuit} from './wire-circuit.js?v=hazard-rank-r71';
+-import {progressionSequences,createOperationTasks,ARTIFACTS,SIGNAL_TASKS,FREIGHT_TASKS,HOSPITAL_TASKS} from './progression.js?v=hazard-rank-r71';
++import {OPERATION_ROUTES,operationRouteComplete} from './operation-routes.js?v=hazard-polish-r72';
++import {WIRE_SOLUTION,createWireCircuit} from './wire-circuit.js?v=hazard-polish-r72';
++import {progressionSequences,createOperationTasks,ARTIFACTS,SIGNAL_TASKS,FREIGHT_TASKS,HOSPITAL_TASKS} from './progression.js?v=hazard-polish-r72';
+ /** Facility operation map. x/y are percentages on the ruined-site map, not world coordinates. */
+ export const CAMPAIGN_OPERATIONS=Object.freeze([
+  {id:'breach',name:'Breach',description:'Restore access through Archive and Security, then survive Storage to reach the command wing.',x:18,y:73},
+diff --git a/tmp/nulldelve-hazard-backup-2/src/campaign-profile.js b/src/campaign-profile.js
+index f9c1dac..f0d7f55 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/campaign-profile.js
++++ b/src/campaign-profile.js
+@@ -1,11 +1,11 @@
+ import {earnedKillXP} from './player-level.js';
+-import {effectiveFieldStats} from './field-skills.js?v=hazard-rank-r71';
+-import {cashReward} from './mission-salvage.js?v=hazard-rank-r71';
+-import {attachmentOptions,applyWeaponAttachment} from './weapon-attachments.js?v=hazard-rank-r71';
+-import {compatibleStorage} from './storage-compat.js?v=hazard-rank-r71';
+-import {PRIMARY_WEAPONS,RETIRED_WEAPONS} from './arsenal.js?v=hazard-rank-r71';
+-import {createEconomy,isEnemyRewardVariant,upgradeSpend} from './economy.js?v=hazard-rank-r71';
+-import {normalizeRankPicks,chooseRankPick,rankFromXP} from './rank.js?v=hazard-rank-r71';
++import {effectiveFieldStats} from './field-skills.js?v=hazard-polish-r72';
++import {cashReward} from './mission-salvage.js?v=hazard-polish-r72';
++import {attachmentOptions,applyWeaponAttachment} from './weapon-attachments.js?v=hazard-polish-r72';
++import {compatibleStorage} from './storage-compat.js?v=hazard-polish-r72';
++import {PRIMARY_WEAPONS,RETIRED_WEAPONS} from './arsenal.js?v=hazard-polish-r72';
++import {createEconomy,isEnemyRewardVariant,upgradeSpend} from './economy.js?v=hazard-polish-r72';
++import {normalizeRankPicks,chooseRankPick,rankFromXP} from './rank.js?v=hazard-polish-r72';
+ export const CAMPAIGN_PROFILE_KEY='nulldelve.profile.v1';
+ const PENDING_PREFIX='nulldelve.enemy-reward.pending.';
+ const CASH_PENDING_PREFIX='nulldelve.cash-reward.pending.';
+diff --git a/tmp/nulldelve-hazard-backup-2/src/campaign-progress.js b/src/campaign-progress.js
+index 3680431..3deeab5 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/campaign-progress.js
++++ b/src/campaign-progress.js
+@@ -1,5 +1,5 @@
+-import {compatibleStorage} from './storage-compat.js?v=hazard-rank-r71';
+-import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=hazard-rank-r71';
++import {compatibleStorage} from './storage-compat.js?v=hazard-polish-r72';
++import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=hazard-polish-r72';
+ export const CAMPAIGN_PROGRESS_KEY='nulldelve.campaign.v1';
+ const ids=CAMPAIGN_OPERATIONS.map(operation=>operation.id);
+ const logIds=['log-lab','log-containment','log-nest'];
+diff --git a/tmp/nulldelve-hazard-backup-2/src/campaign-story.js b/src/campaign-story.js
+index fbcda0e..2ef07e1 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/campaign-story.js
++++ b/src/campaign-story.js
+@@ -1,4 +1,4 @@
+-import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=hazard-rank-r71';
++import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=hazard-polish-r72';
+ 
+ const reports=Object.freeze({
+  breach:{heading:'A way inside',body:'The access manifest points toward Command. The doors were locked from inside; this was more than an equipment failure.'},
+diff --git a/tmp/nulldelve-hazard-backup-2/src/character.js b/src/character.js
+index bf506a8..2579583 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/character.js
++++ b/src/character.js
+@@ -1,5 +1,5 @@
+ import * as THREE from '../vendor/three.module.js';
+-import { weapon } from './weapons.js?v=hazard-rank-r71';
++import { weapon } from './weapons.js?v=hazard-polish-r72';
+ 
+ const sphere = new THREE.SphereGeometry(1, 14, 10);
+ const cube = new THREE.BoxGeometry(1, 1, 1);
+diff --git a/tmp/nulldelve-hazard-backup-2/src/checkpoint-ammo.js b/src/checkpoint-ammo.js
+index 21e6bb4..1a086c9 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/checkpoint-ammo.js
++++ b/src/checkpoint-ammo.js
+@@ -1,4 +1,4 @@
+-import {primaryWeapon} from './arsenal.js?v=hazard-rank-r71';
++import {primaryWeapon} from './arsenal.js?v=hazard-polish-r72';
+ /** Preserve rounds for the same gun; retain base ammunition value across weapon changes. */
+ export function checkpointPrimaryAmmo(snapshot,currentId,capacity){
+  const oldId=snapshot?.loadout?.primary??'carbine',old=primaryWeapon(oldId),next=primaryWeapon(currentId);
+diff --git a/tmp/nulldelve-hazard-backup-2/src/cloud-account.js b/src/cloud-account.js
+index 91930c7..ddbbaf3 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/cloud-account.js
++++ b/src/cloud-account.js
+@@ -1,5 +1,5 @@
+-import {ANDROID_AUTH_REDIRECT} from './native-auth.js?v=hazard-rank-r71';
+-import {normalizePlayerIdentity} from './player-identity.js?v=hazard-rank-r71';
++import {ANDROID_AUTH_REDIRECT} from './native-auth.js?v=hazard-polish-r72';
++import {normalizePlayerIdentity} from './player-identity.js?v=hazard-polish-r72';
+ const LIMIT=8*1024*1024;
+ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ const DAY=/^\d{4}-\d{2}-\d{2}$/,dayValid=value=>typeof value==='string'&&DAY.test(value)&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value,slugValid=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(value);
+diff --git a/tmp/nulldelve-hazard-backup-2/src/combat-feel.js b/src/combat-feel.js
+index dda4fc8..4efd935 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/combat-feel.js
++++ b/src/combat-feel.js
+@@ -1,7 +1,7 @@
+ import * as THREE from '../vendor/three.module.js';
+-import {createCameraShake,createHitStop,effectBudget} from './game-feel.js?v=hazard-rank-r71';
+-import {createCorpses} from './roach-death.js?v=hazard-rank-r71';
+-import {flashRoach} from './roach.js?v=hazard-rank-r71';
++import {createCameraShake,createHitStop,effectBudget} from './game-feel.js?v=hazard-polish-r72';
++import {createCorpses} from './roach-death.js?v=hazard-polish-r72';
++import {flashRoach} from './roach.js?v=hazard-polish-r72';
+ 
+ const HEAVY={boss:1,sentinel:.7,brute:.6,charger:.55,mender:.5,screecher:.5};
+ const SHOTGUNS=new Set(['shotgun','scattergun']);
+diff --git a/tmp/nulldelve-hazard-backup-2/src/controls.js b/src/controls.js
+index 9967810..8babf84 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/controls.js
++++ b/src/controls.js
+@@ -1,4 +1,4 @@
+-import {initialQuality} from './device-presentation.js?v=hazard-rank-r71';
++import {initialQuality} from './device-presentation.js?v=hazard-polish-r72';
+ export const DEFAULT_BINDINGS=Object.freeze({moveUp:'KeyW',moveDown:'KeyS',moveLeft:'KeyA',moveRight:'KeyD',interact:'KeyE',reload:'KeyR',medkit:'KeyQ',grenade:'KeyG',cycleGrenade:'KeyC',sprint:'ShiftLeft',ability:'KeyV',fire:'Space',knife:'KeyF',rifle:'Digit1',pistol:'Digit2',map:'KeyM',help:'KeyH',resetPuzzle:'KeyT',aimUp:'ArrowUp',aimDown:'ArrowDown',aimLeft:'ArrowLeft',aimRight:'ArrowRight'});
+ export const ACTION_LABELS=Object.freeze({moveUp:'Move up',moveDown:'Move down',moveLeft:'Move left',moveRight:'Move right',interact:'Interact',reload:'Reload',medkit:'Use medkit',grenade:'Throw grenade',cycleGrenade:'Switch grenade type',sprint:'Sprint',ability:'Field ability',fire:'Fire',knife:'Knife strike',rifle:'Equip rifle',pistol:'Equip pistol',map:'Full map',help:'Controls help',resetPuzzle:'Reset crates',aimUp:'Aim up',aimDown:'Aim down',aimLeft:'Aim left',aimRight:'Aim right'});
+ export const BINDING_ACTIONS=Object.freeze(Object.keys(DEFAULT_BINDINGS));
+diff --git a/tmp/nulldelve-hazard-backup-2/src/daily-board-ui.js b/src/daily-board-ui.js
+index 5e66746..a27292d 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/daily-board-ui.js
++++ b/src/daily-board-ui.js
+@@ -1,6 +1,6 @@
+-import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=hazard-rank-r71';
+-import {DAILY_TWISTS} from './daily-breach.js?v=hazard-rank-r71';
+-import {avatarPath} from './player-identity.js?v=hazard-rank-r71';
++import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=hazard-polish-r72';
++import {DAILY_TWISTS} from './daily-breach.js?v=hazard-polish-r72';
++import {avatarPath} from './player-identity.js?v=hazard-polish-r72';
+ const OFFLINE_COPY="Connect to see today's board.";
+ const LINK_COPY='Link Google so your progress survives a lost phone.';
+ function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
+diff --git a/tmp/nulldelve-hazard-backup-2/src/daily-breach.js b/src/daily-breach.js
+index fb7dbe5..3bdbd35 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/daily-breach.js
++++ b/src/daily-breach.js
+@@ -1,7 +1,7 @@
+-import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=hazard-rank-r71';
+-import {completedCampaignOperations} from './operation-records.js?v=hazard-rank-r71';
+-import {compatibleStorage} from './storage-compat.js?v=hazard-rank-r71';
+-import {createCampaignProgress} from './campaign-progress.js?v=hazard-rank-r71';
++import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=hazard-polish-r72';
++import {completedCampaignOperations} from './operation-records.js?v=hazard-polish-r72';
++import {compatibleStorage} from './storage-compat.js?v=hazard-polish-r72';
++import {createCampaignProgress} from './campaign-progress.js?v=hazard-polish-r72';
+ const KEY='nulldelve.daily.v1',DAY_MS=86400e3,KEEP_DAYS=7;
+ export const DAILY_TWISTS=Object.freeze([
+  {id:'blackout',name:'Blackout',rule:'Facility lights fail for 5 seconds every 30 seconds.'},
+diff --git a/tmp/nulldelve-hazard-backup-2/src/daily-run.js b/src/daily-run.js
+index f927236..b46cd54 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/daily-run.js
++++ b/src/daily-run.js
+@@ -1,6 +1,6 @@
+-import {dailyChallenge,dailyUnlocked,dayKey,dayNumber,msUntilReset,createDailyAttempts} from './daily-breach.js?v=hazard-rank-r71';
+-import {dailyRules,FOG_SCALE} from './daily-rules.js?v=hazard-rank-r71';
+-import {compatibleStorage} from './storage-compat.js?v=hazard-rank-r71';
++import {dailyChallenge,dailyUnlocked,dayKey,dayNumber,msUntilReset,createDailyAttempts} from './daily-breach.js?v=hazard-polish-r72';
++import {dailyRules,FOG_SCALE} from './daily-rules.js?v=hazard-polish-r72';
++import {compatibleStorage} from './storage-compat.js?v=hazard-polish-r72';
+ /** Glue between the Daily Breach modules and the running game in main.js. */
+ export const DAILY_CHECKPOINT_KEY='nulldelve.autosave.daily.v1';
+ export const DAILY_PENDING_KEY='nulldelve.daily.pending.v1';
+diff --git a/tmp/nulldelve-hazard-backup-2/src/deployment-state.js b/src/deployment-state.js
+index ebc3678..ca812bf 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/deployment-state.js
++++ b/src/deployment-state.js
+@@ -1,7 +1,7 @@
+ import {earnedKillXP} from './player-level.js';
+-import {normalizeFieldSkill} from './field-skills.js?v=hazard-rank-r71';
+-import {normalizeCampaignProfile} from './campaign-profile.js?v=hazard-rank-r71';
+-import {normalizeCampaignProgress} from './campaign-progress.js?v=hazard-rank-r71';
++import {normalizeFieldSkill} from './field-skills.js?v=hazard-polish-r72';
++import {normalizeCampaignProfile} from './campaign-profile.js?v=hazard-polish-r72';
++import {normalizeCampaignProgress} from './campaign-progress.js?v=hazard-polish-r72';
+ const PREFIX='#deployment=';
+ const MAX_CLAIMS=20000,MAX_ZONES=128,MAX_RANGES=10000;
+ const zoneName=value=>typeof value==='string'&&/^[a-z][a-z0-9-]{0,39}$/.test(value);
+diff --git a/tmp/nulldelve-hazard-backup-2/src/economy.js b/src/economy.js
+index ddbb1e8..c1bc4d1 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/economy.js
++++ b/src/economy.js
+@@ -1,7 +1,7 @@
+ import {earnedKillXP,enemyXP,playerLevel} from './player-level.js';
+-import {damageStep,damageBonus,reloadStep} from './weapon-tuning.js?v=hazard-rank-r71';
+-import {cashReward,replayReward,normalizeRewardLedger,validEnemyRewardId} from './mission-salvage.js?v=hazard-rank-r71';
+-import {normalizeAttachments} from './weapon-attachments.js?v=hazard-rank-r71';
++import {damageStep,damageBonus,reloadStep} from './weapon-tuning.js?v=hazard-polish-r72';
++import {cashReward,replayReward,normalizeRewardLedger,validEnemyRewardId} from './mission-salvage.js?v=hazard-polish-r72';
++import {normalizeAttachments} from './weapon-attachments.js?v=hazard-polish-r72';
+ // Pure campaign economy. The game owns healing, shield absorption, and explosions;
+ // this module owns credits, purchases, inventory, upgrades, and saved-state hygiene.
+ const GUNS=['rifle','smg','shotgun','marksman','lmg','hush','scattergun','kestrel','mantis','jackal','vesper','lancet','orison','pistol'],UPGRADES=['damage','magazine','reload'];
+diff --git a/tmp/nulldelve-hazard-backup-2/src/encounter-status.js b/src/encounter-status.js
+index b4adc61..766e18f 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/encounter-status.js
++++ b/src/encounter-status.js
+@@ -1,5 +1,5 @@
+-import {freightEscortPhaseReady} from './freight-escort.js?v=hazard-rank-r71';
+-import {objectiveStatus} from './room-objectives.js?v=hazard-rank-r71';
++import {freightEscortPhaseReady} from './freight-escort.js?v=hazard-polish-r72';
++import {objectiveStatus} from './room-objectives.js?v=hazard-polish-r72';
+ /** Display existing encounter timing without changing spawning, rewards or difficulty. */
+ export function encounterStatus(zone,{tasks}={}){
+  if(!zone||zone.status!=='active')return null;
+diff --git a/tmp/nulldelve-hazard-backup-2/src/environment.js b/src/environment.js
+index c652c23..84ca720 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/environment.js
++++ b/src/environment.js
+@@ -1,5 +1,5 @@
+ import * as THREE from '../vendor/three.module.js';
+-import {weapon} from './weapons.js?v=hazard-rank-r71';
++import {weapon} from './weapons.js?v=hazard-polish-r72';
+ 
+ // All art is generated locally: no external models or texture downloads.
+ export function buildArt(scene, box, cover, rooms) {
+diff --git a/tmp/nulldelve-hazard-backup-2/src/exploration-art.js b/src/exploration-art.js
+index a27e5d5..50b3368 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/exploration-art.js
++++ b/src/exploration-art.js
+@@ -1,5 +1,5 @@
+ import * as THREE from '../vendor/three.module.js';
+-import {EXPLORATION_ALCOVES,EXPLORATION_CACHES,EXPLORATION_EVENTS,EXPLORATION_SHORTCUTS,WORLD_REVEALS,NEST_CONDUIT_GATES,nestConduitState} from './exploration.js?v=hazard-rank-r71';
++import {EXPLORATION_ALCOVES,EXPLORATION_CACHES,EXPLORATION_EVENTS,EXPLORATION_SHORTCUTS,WORLD_REVEALS,NEST_CONDUIT_GATES,nestConduitState} from './exploration.js?v=hazard-polish-r72';
+ /** Quiet recess dressing and small atmospheric effects remain below discovery fog. */
+ export function createExplorationArt(scene,{operation,claimed=()=>false,visible=()=>false,reducedEffects=()=>false,tasks=()=>({}),elapsed=()=>0,player=()=>null}={}){
+  const root=new THREE.Group();root.name='optional-exploration';scene.add(root);
+diff --git a/tmp/nulldelve-hazard-backup-2/src/field-journal.js b/src/field-journal.js
+index e823037..d22c8d6 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/field-journal.js
++++ b/src/field-journal.js
+@@ -1,4 +1,4 @@
+-import {PUZZLE_PRESETS} from './puzzle-presets.js?v=hazard-rank-r71';
++import {PUZZLE_PRESETS} from './puzzle-presets.js?v=hazard-polish-r72';
+ const NS='http://www.w3.org/2000/svg';
+ const paths={systems:'M5 5h7v7H5zM20 5h7v7h-7zM5 20h7v7H5zM20 20h7v7h-7zM12 8h8M8 12v8M24 12v8M12 24h8',mutations:'M11 12q5-8 10 0v10q-5 7-10 0zM12 8 9 4m11 4 3-4M7 13l-4-3m4 9H2m6 5-4 4m21-15 4-3m-4 9h5m-6 5 4 4',circuit:'M5 8h8v16h14M5 24h8M20 8h7M5 5v6m0 10v6m22-6v6m0-22v6M20 5v6',glyph:'m16 4 12 23H4z',pressure:'M5 9h22v18H5zM9 5h14M10 18h12m-6-6v12',notes:'M7 4h19v24H7zM3 9h7M3 16h7M3 23h7M13 10h7m-7 6h7m-7 6h5'};
+ export function journalIcon(kind='notes'){const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true');const p=document.createElementNS(NS,'path');p.setAttribute('d',paths[kind]??paths.notes);svg.append(p);return svg;}
+diff --git a/tmp/nulldelve-hazard-backup-2/src/field-skills.js b/src/field-skills.js
+index 842d42a..249f195 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/field-skills.js
++++ b/src/field-skills.js
+@@ -1,6 +1,6 @@
+ import {playerLevel} from './player-level.js';
+-import {fieldAbilitySummary} from './field-ability.js?v=hazard-rank-r71';
+-import {compatibleStorage} from './storage-compat.js?v=hazard-rank-r71';
++import {fieldAbilitySummary} from './field-ability.js?v=hazard-polish-r72';
++import {compatibleStorage} from './storage-compat.js?v=hazard-polish-r72';
+ 
+ const withAbility=node=>Object.freeze({...node,description:node.description+' '+fieldAbilitySummary(node.id)});
+ 
+diff --git a/tmp/nulldelve-hazard-backup-2/src/freight-layout.js b/src/freight-layout.js
+index 198be26..0f4b8c3 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/freight-layout.js
++++ b/src/freight-layout.js
+@@ -1,4 +1,4 @@
+-import {EXPLORATION_ROOMS,carveExploration} from './exploration.js?v=hazard-rank-r71';
++import {EXPLORATION_ROOMS,carveExploration} from './exploration.js?v=hazard-polish-r72';
+ import * as THREE from '../vendor/three.module.js';
+ /** Flooded freight annex appends geometry without moving any older room. */
+ export const FREIGHT_ROOMS=Object.freeze([
+diff --git a/tmp/nulldelve-hazard-backup-2/src/game-menu.js b/src/game-menu.js
+index cbff4e0..7201733 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/game-menu.js
++++ b/src/game-menu.js
+@@ -1,19 +1,19 @@
+ import {playerLevel} from './player-level.js';
+-import {avatarPath,operatorAccessReady} from './player-identity.js?v=hazard-rank-r71';
+-import {renderAccount} from './account-ui.js?v=hazard-rank-r71';
+-import {FIELD_SKILLS,SKILL_BRANCHES,SKILL_NODES,trainingPoints,skillLearnable,fieldSkillUnlocked,fieldSkillEffects} from './field-skills.js?v=hazard-rank-r71';
+-import {compatibleStorage} from './storage-compat.js?v=hazard-rank-r71';
+-import {formatDuration,operationRecordKey} from './operation-records.js?v=hazard-rank-r71';
+-import {createCampaignMap} from './campaign-map.js?v=hazard-rank-r71';
+-import {CAMPAIGN_OPERATIONS,isCampaignOperationUnlocked} from './campaign-operations.js?v=hazard-rank-r71';
+-import {createItemIcon} from './item-icons.js?v=hazard-rank-r71';
+-import {buildMissionPreview} from './mission-previews.js?v=hazard-rank-r71';
+-import {renderShop} from './shop-ui.js?v=hazard-rank-r71';
+-import {renderDailyCard,renderDailyTile,renderDailyBoard} from './daily-board-ui.js?v=hazard-rank-r71';
+-import {operatorPortrait} from './lobby-art.js?v=hazard-rank-r71';
+-import {operatorPower,REQUIRED_POWER,powerStatus} from './power.js?v=hazard-rank-r71';
+-import {rankFromXP,RANK_PATH,RANK_GLYPHS,MAX_RANK,pendingRankPicks,rankOption} from './rank.js?v=hazard-rank-r71';
+-import {normalizeSettings,DEFAULT_BINDINGS,ACTION_LABELS,BINDING_ACTIONS,validateBinding,formatKey} from './controls.js?v=hazard-rank-r71';
++import {avatarPath,operatorAccessReady} from './player-identity.js?v=hazard-polish-r72';
++import {renderAccount} from './account-ui.js?v=hazard-polish-r72';
++import {FIELD_SKILLS,SKILL_BRANCHES,SKILL_NODES,trainingPoints,skillLearnable,fieldSkillUnlocked,fieldSkillEffects} from './field-skills.js?v=hazard-polish-r72';
++import {compatibleStorage} from './storage-compat.js?v=hazard-polish-r72';
++import {formatDuration,operationRecordKey} from './operation-records.js?v=hazard-polish-r72';
++import {createCampaignMap} from './campaign-map.js?v=hazard-polish-r72';
++import {CAMPAIGN_OPERATIONS,isCampaignOperationUnlocked} from './campaign-operations.js?v=hazard-polish-r72';
++import {createItemIcon} from './item-icons.js?v=hazard-polish-r72';
++import {buildMissionPreview} from './mission-previews.js?v=hazard-polish-r72';
++import {renderShop} from './shop-ui.js?v=hazard-polish-r72';
++import {renderDailyCard,renderDailyTile,renderDailyBoard} from './daily-board-ui.js?v=hazard-polish-r72';
++import {operatorPortrait} from './lobby-art.js?v=hazard-polish-r72';
++import {operatorPower,REQUIRED_POWER,powerStatus} from './power.js?v=hazard-polish-r72';
++import {rankFromXP,RANK_PATH,RANK_GLYPHS,MAX_RANK,pendingRankPicks,rankOption} from './rank.js?v=hazard-polish-r72';
++import {normalizeSettings,DEFAULT_BINDINGS,ACTION_LABELS,BINDING_ACTIONS,validateBinding,formatKey} from './controls.js?v=hazard-polish-r72';
+ const SETTINGS_KEY='nulldelve.settings.v1';
+ const DEFAULT_SETTINGS=normalizeSettings();
+ const MISSIONS=[
+diff --git a/tmp/nulldelve-hazard-backup-2/src/guest-link.js b/src/guest-link.js
+index 2541278..d3af6ee 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/guest-link.js
++++ b/src/guest-link.js
+@@ -1,4 +1,4 @@
+-import {saveSummary} from './guest-start.js?v=hazard-rank-r71';
++import {saveSummary} from './guest-start.js?v=hazard-polish-r72';
+ /** The keep-which-save choice after a guest's Google link hit an account that already exists.
+  * It remembers the revision of the Google save the player was shown, so a choice never
+  * overwrites a save the player did not see. Progress is never merged. */
+diff --git a/tmp/nulldelve-hazard-backup-2/src/guest-start.js b/src/guest-start.js
+index 5bb73f0..d2fb0b5 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/guest-start.js
++++ b/src/guest-start.js
+@@ -1,4 +1,4 @@
+-import {guestIdentity} from './player-identity.js?v=hazard-rank-r71';
++import {guestIdentity} from './player-identity.js?v=hazard-polish-r72';
+ /** Set while a guest plays without a cloud account; the next launch retries quietly. */
+ export const GUEST_OFFLINE_KEY='nulldelve.guest.offline.v1';
+ const USERNAME_RETRIES=3;
+diff --git a/tmp/nulldelve-hazard-backup-2/src/hospital-layout.js b/src/hospital-layout.js
+index e169677..05f9e2c 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/hospital-layout.js
++++ b/src/hospital-layout.js
+@@ -1,4 +1,4 @@
+-import {EXPLORATION_ROOMS,carveExploration} from './exploration.js?v=hazard-rank-r71';
++import {EXPLORATION_ROOMS,carveExploration} from './exploration.js?v=hazard-polish-r72';
+ import * as THREE from '../vendor/three.module.js';
+ /** The clinical annex keeps old facility coordinates and door indices stable. */
+ export const HOSPITAL_ROOMS=Object.freeze([
+diff --git a/tmp/nulldelve-hazard-backup-2/src/lobby-art.js b/src/lobby-art.js
+index 5c26f33..42dc89d 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/lobby-art.js
++++ b/src/lobby-art.js
+@@ -1,6 +1,6 @@
+ import * as THREE from '../vendor/three.module.js';
+-import {soldier,animateSoldier} from './character.js?v=hazard-rank-r71';
+-import {weapon} from './weapons.js?v=hazard-rank-r71';
++import {soldier,animateSoldier} from './character.js?v=hazard-polish-r72';
++import {weapon} from './weapons.js?v=hazard-polish-r72';
+ 
+ const portraitCache=new Map();
+ /** Hero render of the operator holding the equipped primary. Static image: no render loop or lasting WebGL context. */
+diff --git a/tmp/nulldelve-hazard-backup-2/src/loot-view.js b/src/loot-view.js
+index b5c4f50..3c97347 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/loot-view.js
++++ b/src/loot-view.js
+@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.js';
+ /** Grounded field equipment, with shared meshes and no floating markers. */
+ export function createLootView(scene){
+  const views=new Map(),box=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(1,1,1,8),sphere=new THREE.SphereGeometry(1,10,7);
+- const materials={case:new THREE.MeshStandardMaterial({color:0x35413c,roughness:.76,metalness:.35}),edge:new THREE.MeshStandardMaterial({color:0x8d9584,roughness:.5,metalness:.65}),black:new THREE.MeshStandardMaterial({color:0x171e1c,roughness:.9}),brass:new THREE.MeshStandardMaterial({color:0xc0a36a,roughness:.48,metalness:.7}),cloth:new THREE.MeshStandardMaterial({color:0xb7ad8e,roughness:1}),strap:new THREE.MeshStandardMaterial({color:0x555e42,roughness:1}),patch:new THREE.MeshStandardMaterial({color:0xe7dfbe,roughness:.95,emissive:0x201c10}),red:new THREE.MeshStandardMaterial({color:0xaa4939,roughness:.9}),shadow:new THREE.MeshBasicMaterial({color:0x020605,transparent:true,opacity:.32,depthWrite:false})};
++ const materials={case:new THREE.MeshStandardMaterial({color:0x2c2a26,roughness:.76,metalness:.35}),edge:new THREE.MeshStandardMaterial({color:0xffc400,roughness:.45,metalness:.35}),black:new THREE.MeshStandardMaterial({color:0x171e1c,roughness:.9}),brass:new THREE.MeshStandardMaterial({color:0xc0a36a,roughness:.48,metalness:.7}),cloth:new THREE.MeshStandardMaterial({color:0xb7ad8e,roughness:1}),strap:new THREE.MeshStandardMaterial({color:0x555e42,roughness:1}),patch:new THREE.MeshStandardMaterial({color:0xe7dfbe,roughness:.95,emissive:0x201c10}),red:new THREE.MeshStandardMaterial({color:0xaa4939,roughness:.9}),shadow:new THREE.MeshBasicMaterial({color:0x020605,transparent:true,opacity:.32,depthWrite:false})};
+  function part(g,kind,mat,x,y,z,w,h,d,rotation=0){const mesh=new THREE.Mesh(kind,materials[mat]);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.rotation.y=rotation;mesh.castShadow=mat!=='shadow';mesh.receiveShadow=true;g.add(mesh);return mesh;}
+  function base(){const group=new THREE.Group();part(group,sphere,'shadow',0,.008,0,.43,.007,.34);return group;}
+  function ammo(){const g=base();g.name='loot-ammo';
+diff --git a/tmp/nulldelve-hazard-backup-2/src/loot.js b/src/loot.js
+index cd53870..c6cca86 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/loot.js
++++ b/src/loot.js
+@@ -1,6 +1,6 @@
+-import {ROACH_VARIANTS} from './roach.js?v=hazard-rank-r71';
+-import {projectileDamage} from './weapon-tuning.js?v=hazard-rank-r71';
+-import {DIFFICULTY_RULES} from './difficulty.js?v=hazard-rank-r71';
++import {ROACH_VARIANTS} from './roach.js?v=hazard-polish-r72';
++import {projectileDamage} from './weapon-tuning.js?v=hazard-polish-r72';
++import {DIFFICULTY_RULES} from './difficulty.js?v=hazard-polish-r72';
+ /** Persistent drops and finite ammunition, independent of rendering. */
+ export const RESERVE_LIMITS={rifle:300,pistol:150};
+ const MAX_PICKUP_ID=Number.MAX_SAFE_INTEGER-1;
+diff --git a/tmp/nulldelve-hazard-backup-2/src/main.js b/src/main.js
+index b14baae..1d5cf5d 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/main.js
++++ b/src/main.js
+@@ -1,103 +1,103 @@
+ import {playerLevel} from './player-level.js';
+-import {rankFromXP,rankEffects,rankAbilitySkill,MAX_RANK} from './rank.js?v=hazard-rank-r71';
+-import {createRankGadgets} from './rank-gadgets.js?v=hazard-rank-r71';
+-import {googleSignInRedirect} from './native-auth.js?v=hazard-rank-r71';
+-import {avatarPath,operatorAccessReady} from './player-identity.js?v=hazard-rank-r71';
+-import {createCloudAccount} from './cloud-account.js?v=hazard-rank-r71';
+-import {createCloudSync} from './cloud-sync.js?v=hazard-rank-r71';
+-import {startAsGuest,retryGuestSignIn,isOfflineGuest,GUEST_OFFLINE_KEY,createTurnstileCaptcha,clearOfflineGuest} from './guest-start.js?v=hazard-rank-r71';
+-import {chooseStage,keepPhoneProgress,useGoogleProgress,offlineGuestChoice,prepareGoogleLink} from './guest-link.js?v=hazard-rank-r71';
+-import {isTransientAccountError,rememberProfile,cachedProfile,forgetProfiles} from './account-offline.js?v=hazard-rank-r71';
+-import {createFieldAbility,abilityForSkill,fieldAbilitySummary} from './field-ability.js?v=hazard-rank-r71';
++import {rankFromXP,rankEffects,rankAbilitySkill,MAX_RANK} from './rank.js?v=hazard-polish-r72';
++import {createRankGadgets} from './rank-gadgets.js?v=hazard-polish-r72';
++import {googleSignInRedirect} from './native-auth.js?v=hazard-polish-r72';
++import {avatarPath,operatorAccessReady} from './player-identity.js?v=hazard-polish-r72';
++import {createCloudAccount} from './cloud-account.js?v=hazard-polish-r72';
++import {createCloudSync} from './cloud-sync.js?v=hazard-polish-r72';
++import {startAsGuest,retryGuestSignIn,isOfflineGuest,GUEST_OFFLINE_KEY,createTurnstileCaptcha,clearOfflineGuest} from './guest-start.js?v=hazard-polish-r72';
++import {chooseStage,keepPhoneProgress,useGoogleProgress,offlineGuestChoice,prepareGoogleLink} from './guest-link.js?v=hazard-polish-r72';
++import {isTransientAccountError,rememberProfile,cachedProfile,forgetProfiles} from './account-offline.js?v=hazard-polish-r72';
++import {createFieldAbility,abilityForSkill,fieldAbilitySummary} from './field-ability.js?v=hazard-polish-r72';
+ import {worldLandmarkVisible} from './world-landmarks.js';
+-import {checkpointPrimaryAmmo,checkpointLoot} from './checkpoint-ammo.js?v=hazard-rank-r71';
+-import {operatorMoveSpeed,createShotRecovery,resolveCreaturePressure} from './combat-movement.js?v=hazard-rank-r71';
+-import {canContinueSector} from './sector-continuity.js?v=hazard-rank-r71';
+-import {recoverWorldPosition} from './world-position-recovery.js?v=hazard-rank-r71';
+-import {projectileDamage} from './weapon-tuning.js?v=hazard-rank-r71';
+-import {encounterStats} from './campaign-threat.js?v=hazard-rank-r71';
+-import {createPuzzleSettingsUI} from './puzzle-settings-ui.js?v=hazard-rank-r71';
+-import {nextGuidanceStep,puzzleStatusFeedback,GUIDANCE_COST} from './paid-guidance.js?v=hazard-rank-r71';
+-import {EXPLORATION_CACHES,createExplorationEvents,explorationShortcutBlocked,explorationReleaseForReward,nestConduitBlocked} from './exploration.js?v=hazard-rank-r71';
+-import {createExplorationArt} from './exploration-art.js?v=hazard-rank-r71';
+-import {createLiftTransfer,stairHeightAt,liftWalkBlocked,recoverLiftLanding} from './transit.js?v=hazard-rank-r71';
+-import {buildTransitArt} from './transit-art.js?v=hazard-rank-r71';
+-import {SIGNAL_ROOMS,SIGNAL_DOORS,carveSignal,addSignalProps} from './signal-layout.js?v=hazard-rank-r71';
+-import {createBurstFire} from './weapon-actions.js?v=hazard-rank-r71';
+-import {campaignDebrief} from './campaign-story.js?v=hazard-rank-r71';
+-import {encounterStatus} from './encounter-status.js?v=hazard-rank-r71';
+-import {SALVAGE_CACHES} from './mission-salvage.js?v=hazard-rank-r71';
+-import {createSalvageArt} from './salvage-art.js?v=hazard-rank-r71';
+-import {FREIGHT_ROOMS,FREIGHT_DOORS,carveFreight,addFreightProps} from './freight-layout.js?v=hazard-rank-r71';
+-import {createFieldSkills,fieldSkillEffects,effectiveFieldStats,normalizeFieldSkill} from './field-skills.js?v=hazard-rank-r71';
+-import {applyWeaponAttachment} from './weapon-attachments.js?v=hazard-rank-r71';
+-import {createMutationNotes,roachIntroMarkup} from './mutation-notes.js?v=hazard-rank-r71';
+-import {grantHospitalAmmo,grantSignalAmmo,stageEncounterSupplies} from './mission-supplies.js?v=hazard-rank-r71';
+-import {WORLD_WIDTH,WORLD_HEIGHT,upgradeWorldSnapshot} from './world-layout.js?v=hazard-rank-r71';
+-import {HOSPITAL_ROOMS,HOSPITAL_DOORS,carveHospital,addHospitalProps} from './hospital-layout.js?v=hazard-rank-r71';
+-import {createGrenadeActions} from './grenade-actions.js?v=hazard-rank-r71';
+-import {createCameraFraming,renderPixelRatio} from './device-presentation.js?v=hazard-rank-r71';
+-import {attachGraphicsRecovery,renderGraphicsRecovery,graphicsRecoveryUrl} from './graphics-recovery.js?v=hazard-rank-r71';
+-import {compatibleStorage} from './storage-compat.js?v=hazard-rank-r71';
+-import {createTouchControls,touchAimDirection} from './touch-controls.js?v=hazard-rank-r71';
+-import {createHudFeedback} from './hud-feedback.js?v=hazard-rank-r71';
+-import {createPuzzleDiscovery,encounteredPuzzles} from './puzzle-discovery.js?v=hazard-rank-r71';
+-import {createRunPerks,perkEffects,perkInfo} from './run-perks.js?v=hazard-rank-r71';
+-import {createPerkPicker} from './perk-picker.js?v=hazard-rank-r71';
+-import {createCombo,critHit,shotOffset,comboBonus} from './combat-bonus.js?v=hazard-rank-r71';
+-import {enemyRewardCoins} from './economy.js?v=hazard-rank-r71';
+-import {createObjectiveMarker} from './objective-marker.js?v=hazard-rank-r71';
+-import {OBJECTIVE_RULES} from './room-objectives.js?v=hazard-rank-r71';
+-import {GUARD_SHOVE} from './field-ability.js?v=hazard-rank-r71';
++import {checkpointPrimaryAmmo,checkpointLoot} from './checkpoint-ammo.js?v=hazard-polish-r72';
++import {operatorMoveSpeed,createShotRecovery,resolveCreaturePressure} from './combat-movement.js?v=hazard-polish-r72';
++import {canContinueSector} from './sector-continuity.js?v=hazard-polish-r72';
++import {recoverWorldPosition} from './world-position-recovery.js?v=hazard-polish-r72';
++import {projectileDamage} from './weapon-tuning.js?v=hazard-polish-r72';
++import {encounterStats} from './campaign-threat.js?v=hazard-polish-r72';
++import {createPuzzleSettingsUI} from './puzzle-settings-ui.js?v=hazard-polish-r72';
++import {nextGuidanceStep,puzzleStatusFeedback,GUIDANCE_COST} from './paid-guidance.js?v=hazard-polish-r72';
++import {EXPLORATION_CACHES,createExplorationEvents,explorationShortcutBlocked,explorationReleaseForReward,nestConduitBlocked} from './exploration.js?v=hazard-polish-r72';
++import {createExplorationArt} from './exploration-art.js?v=hazard-polish-r72';
++import {createLiftTransfer,stairHeightAt,liftWalkBlocked,recoverLiftLanding} from './transit.js?v=hazard-polish-r72';
++import {buildTransitArt} from './transit-art.js?v=hazard-polish-r72';
++import {SIGNAL_ROOMS,SIGNAL_DOORS,carveSignal,addSignalProps} from './signal-layout.js?v=hazard-polish-r72';
++import {createBurstFire} from './weapon-actions.js?v=hazard-polish-r72';
++import {campaignDebrief} from './campaign-story.js?v=hazard-polish-r72';
++import {encounterStatus} from './encounter-status.js?v=hazard-polish-r72';
++import {SALVAGE_CACHES} from './mission-salvage.js?v=hazard-polish-r72';
++import {createSalvageArt} from './salvage-art.js?v=hazard-polish-r72';
++import {FREIGHT_ROOMS,FREIGHT_DOORS,carveFreight,addFreightProps} from './freight-layout.js?v=hazard-polish-r72';
++import {createFieldSkills,fieldSkillEffects,effectiveFieldStats,normalizeFieldSkill} from './field-skills.js?v=hazard-polish-r72';
++import {applyWeaponAttachment} from './weapon-attachments.js?v=hazard-polish-r72';
++import {createMutationNotes,roachIntroMarkup} from './mutation-notes.js?v=hazard-polish-r72';
++import {grantHospitalAmmo,grantSignalAmmo,stageEncounterSupplies} from './mission-supplies.js?v=hazard-polish-r72';
++import {WORLD_WIDTH,WORLD_HEIGHT,upgradeWorldSnapshot} from './world-layout.js?v=hazard-polish-r72';
++import {HOSPITAL_ROOMS,HOSPITAL_DOORS,carveHospital,addHospitalProps} from './hospital-layout.js?v=hazard-polish-r72';
++import {createGrenadeActions} from './grenade-actions.js?v=hazard-polish-r72';
++import {createCameraFraming,renderPixelRatio} from './device-presentation.js?v=hazard-polish-r72';
++import {attachGraphicsRecovery,renderGraphicsRecovery,graphicsRecoveryUrl} from './graphics-recovery.js?v=hazard-polish-r72';
++import {compatibleStorage} from './storage-compat.js?v=hazard-polish-r72';
++import {createTouchControls,touchAimDirection} from './touch-controls.js?v=hazard-polish-r72';
++import {createHudFeedback} from './hud-feedback.js?v=hazard-polish-r72';
++import {createPuzzleDiscovery,encounteredPuzzles} from './puzzle-discovery.js?v=hazard-polish-r72';
++import {createRunPerks,perkEffects,perkInfo} from './run-perks.js?v=hazard-polish-r72';
++import {createPerkPicker} from './perk-picker.js?v=hazard-polish-r72';
++import {createCombo,critHit,shotOffset,comboBonus} from './combat-bonus.js?v=hazard-polish-r72';
++import {enemyRewardCoins} from './economy.js?v=hazard-polish-r72';
++import {createObjectiveMarker} from './objective-marker.js?v=hazard-polish-r72';
++import {OBJECTIVE_RULES} from './room-objectives.js?v=hazard-polish-r72';
++import {GUARD_SHOVE} from './field-ability.js?v=hazard-polish-r72';
+ const puzzleDiscovery=createPuzzleDiscovery();
+ const mutationNotes=createMutationNotes();
+ import * as THREE from '../vendor/three.module.js';
+-import {buildArt} from './environment.js?v=hazard-rank-r71';
+-import {soldier, animateSoldier} from './character.js?v=hazard-rank-r71';
+-import {weapon, createCombatEffects, applyUpgradeLook} from './weapons.js?v=hazard-rank-r71';
+-import {addRoomDetails} from './room-details.js?v=hazard-rank-r71';
+-import {createMinimap} from './minimap.js?v=hazard-rank-r71';
+-import {createRoach,animateRoach,ROACH_VARIANTS} from './roach.js?v=hazard-rank-r71';
+-import {updateRoachEnemy,applyEnemyStagger} from './enemy-ai.js?v=hazard-rank-r71';
+-import {createPressurePuzzle,nearestPullableCrate,beginCrateGrab,releaseCrateGrab,overlapsCrate,moveWithCrates,updatePressurePuzzle,resetPressurePuzzle} from './pressure-puzzle.js?v=hazard-rank-r71';
+-import {createPuzzleArt} from './puzzle-art.js?v=hazard-rank-r71';
+-import {createWeaponPreview} from './weapon-preview.js?v=hazard-rank-r71';
+-import {createProgression} from './progression.js?v=hazard-rank-r71';
+-import {createProgressionArt} from './progression-art.js?v=hazard-rank-r71';
+-import {EXPANSION_ROOMS,EXPANSION_DOORS,carveExpansion,addExpansionProps} from './facility-expansion.js?v=hazard-rank-r71';
+-import {buildWorld} from './world-render.js?v=hazard-rank-r71';
+-import {createNavigator} from './navigation.js?v=hazard-rank-r71';
+-import {createGameMenu} from './game-menu.js?v=hazard-rank-r71';
+-import {createSaveSlots} from './save-slots.js?v=hazard-rank-r71';
+-import {attachEnemyHealthBar,updateEnemyHealthBar} from './enemy-health.js?v=hazard-rank-r71';
+-import {createEconomy} from './economy.js?v=hazard-rank-r71';
+-import {createExplosions} from './explosion.js?v=hazard-rank-r71';import {createCombatFeel} from './combat-feel.js?v=hazard-rank-r71';import {createMoodLighting,moodIntensity} from './mood-lighting.js?v=hazard-rank-r71';
+-import {createGameAudio} from './audio.js?v=hazard-rank-r71';
+-import {DEFAULT_BINDINGS,actionForCode,formatKey,pointerHasMoved,keyboardAimDirection} from './controls.js?v=hazard-rank-r71';
+-import {createFixedStepper,restartOperationUrl,combatIsActive,canCheckpoint,safeRegroup,missionGuidance,checkpointMatchesOperation,dailyRunUrl} from './session-rules.js?v=hazard-rank-r71';
+-import {dailyChallenge,dailyUnlocked,createDailyAttempts,dayKey,DAILY_TWISTS} from './daily-breach.js?v=hazard-rank-r71';
+-import {blackoutLevel} from './daily-rules.js?v=hazard-rank-r71';
+-import {DAILY_CHECKPOINT_KEY,parseDailyDay,dailyRunConfig,dailyTwist,dailyRunRules,reserveScale,visionRadius,scaleAmmoDrops,readOnlyProgress,takeUnlockLine,pendingLoadDaily,dailyMenuStatus,createDailySubmissions,createMemoryStorage,issueDailyKit,resumeDailyAttempt,DAILY_SAVE_OFF} from './daily-run.js?v=hazard-rank-r71';
+-import {createLootState,dropEnemyLoot,collectNearbyLoot,refillMagazine} from './loot.js?v=hazard-rank-r71';
+-import {observeHudLayout} from './interface-layout.js?v=hazard-rank-r71';
+-import {createMapFocus} from './map-accessibility.js?v=hazard-rank-r71';
+-import {encodeDeploymentState,decodeDeploymentState} from './deployment-state.js?v=hazard-rank-r71';
+-import {placeLootDrops} from './loot-placement.js?v=hazard-rank-r71';
+-import {createExplosiveBarrels} from './explosive-barrels.js?v=hazard-rank-r71';
+-import {createDoorHintCamera,previewFog} from './door-hint-camera.js?v=hazard-rank-r71';
+-import {createFireZones} from './fire-grenades.js?v=hazard-rank-r71';
+-import {itemIconPath} from './item-icons.js?v=hazard-rank-r71';
+-import {createLootView} from './loot-view.js?v=hazard-rank-r71';
+-import {meleeTargets} from './melee.js?v=hazard-rank-r71';
+-import {createOnboarding} from './onboarding.js?v=hazard-rank-r71';
+-import {createOperationStats,recordResult,formatDuration,readOperationRecords} from './operation-records.js?v=hazard-rank-r71';
+-import {validateSnapshot} from './snapshot-validation.js?v=hazard-rank-r71';
+-import {DIFFICULTY_RULES} from './difficulty.js?v=hazard-rank-r71';
+-import {createCampaignProfile} from './campaign-profile.js?v=hazard-rank-r71';
+-import {primaryWeapon,shotDirections,primaryReserve} from './arsenal.js?v=hazard-rank-r71';
+-import {createCampaignProgress} from './campaign-progress.js?v=hazard-rank-r71';
+-import {buildOperationEnvironment} from './operation-environments.js?v=hazard-rank-r71';
+-import {CAMPAIGN_OPERATIONS,normalizeCampaignOperation,deployCampaignOperation,campaignOperationComplete,campaignOperationObjectivesComplete,campaignOperationExit,campaignOperationGuidance} from './campaign-operations.js?v=hazard-rank-r71';
++import {buildArt} from './environment.js?v=hazard-polish-r72';
++import {soldier, animateSoldier} from './character.js?v=hazard-polish-r72';
++import {weapon, createCombatEffects, applyUpgradeLook} from './weapons.js?v=hazard-polish-r72';
++import {addRoomDetails} from './room-details.js?v=hazard-polish-r72';
++import {createMinimap} from './minimap.js?v=hazard-polish-r72';
++import {createRoach,animateRoach,ROACH_VARIANTS} from './roach.js?v=hazard-polish-r72';
++import {updateRoachEnemy,applyEnemyStagger} from './enemy-ai.js?v=hazard-polish-r72';
++import {createPressurePuzzle,nearestPullableCrate,beginCrateGrab,releaseCrateGrab,overlapsCrate,moveWithCrates,updatePressurePuzzle,resetPressurePuzzle} from './pressure-puzzle.js?v=hazard-polish-r72';
++import {createPuzzleArt} from './puzzle-art.js?v=hazard-polish-r72';
++import {createWeaponPreview} from './weapon-preview.js?v=hazard-polish-r72';
++import {createProgression} from './progression.js?v=hazard-polish-r72';
++import {createProgressionArt} from './progression-art.js?v=hazard-polish-r72';
++import {EXPANSION_ROOMS,EXPANSION_DOORS,carveExpansion,addExpansionProps} from './facility-expansion.js?v=hazard-polish-r72';
++import {buildWorld} from './world-render.js?v=hazard-polish-r72';
++import {createNavigator} from './navigation.js?v=hazard-polish-r72';
++import {createGameMenu} from './game-menu.js?v=hazard-polish-r72';
++import {createSaveSlots} from './save-slots.js?v=hazard-polish-r72';
++import {attachEnemyHealthBar,updateEnemyHealthBar} from './enemy-health.js?v=hazard-polish-r72';
++import {createEconomy} from './economy.js?v=hazard-polish-r72';
++import {createExplosions} from './explosion.js?v=hazard-polish-r72';import {createCombatFeel} from './combat-feel.js?v=hazard-polish-r72';import {createMoodLighting,moodIntensity} from './mood-lighting.js?v=hazard-polish-r72';
++import {createGameAudio} from './audio.js?v=hazard-polish-r72';
++import {DEFAULT_BINDINGS,actionForCode,formatKey,pointerHasMoved,keyboardAimDirection} from './controls.js?v=hazard-polish-r72';
++import {createFixedStepper,restartOperationUrl,combatIsActive,canCheckpoint,safeRegroup,missionGuidance,checkpointMatchesOperation,dailyRunUrl} from './session-rules.js?v=hazard-polish-r72';
++import {dailyChallenge,dailyUnlocked,createDailyAttempts,dayKey,DAILY_TWISTS} from './daily-breach.js?v=hazard-polish-r72';
++import {blackoutLevel} from './daily-rules.js?v=hazard-polish-r72';
++import {DAILY_CHECKPOINT_KEY,parseDailyDay,dailyRunConfig,dailyTwist,dailyRunRules,reserveScale,visionRadius,scaleAmmoDrops,readOnlyProgress,takeUnlockLine,pendingLoadDaily,dailyMenuStatus,createDailySubmissions,createMemoryStorage,issueDailyKit,resumeDailyAttempt,DAILY_SAVE_OFF} from './daily-run.js?v=hazard-polish-r72';
++import {createLootState,dropEnemyLoot,collectNearbyLoot,refillMagazine} from './loot.js?v=hazard-polish-r72';
++import {observeHudLayout} from './interface-layout.js?v=hazard-polish-r72';
++import {createMapFocus} from './map-accessibility.js?v=hazard-polish-r72';
++import {encodeDeploymentState,decodeDeploymentState} from './deployment-state.js?v=hazard-polish-r72';
++import {placeLootDrops} from './loot-placement.js?v=hazard-polish-r72';
++import {createExplosiveBarrels} from './explosive-barrels.js?v=hazard-polish-r72';
++import {createDoorHintCamera,previewFog} from './door-hint-camera.js?v=hazard-polish-r72';
++import {createFireZones} from './fire-grenades.js?v=hazard-polish-r72';
++import {itemIconPath} from './item-icons.js?v=hazard-polish-r72';
++import {createLootView} from './loot-view.js?v=hazard-polish-r72';
++import {meleeTargets} from './melee.js?v=hazard-polish-r72';
++import {createOnboarding} from './onboarding.js?v=hazard-polish-r72';
++import {createOperationStats,recordResult,formatDuration,readOperationRecords} from './operation-records.js?v=hazard-polish-r72';
++import {validateSnapshot} from './snapshot-validation.js?v=hazard-polish-r72';
++import {DIFFICULTY_RULES} from './difficulty.js?v=hazard-polish-r72';
++import {createCampaignProfile} from './campaign-profile.js?v=hazard-polish-r72';
++import {primaryWeapon,shotDirections,primaryReserve} from './arsenal.js?v=hazard-polish-r72';
++import {createCampaignProgress} from './campaign-progress.js?v=hazard-polish-r72';
++import {buildOperationEnvironment} from './operation-environments.js?v=hazard-polish-r72';
++import {CAMPAIGN_OPERATIONS,normalizeCampaignOperation,deployCampaignOperation,campaignOperationComplete,campaignOperationObjectivesComplete,campaignOperationExit,campaignOperationGuidance} from './campaign-operations.js?v=hazard-polish-r72';
+ const $=s=>document.querySelector(s), W=WORLD_WIDTH,H=WORLD_HEIGHT;
+ const hudFeedback=createHudFeedback({query:$});
+ function browserStorage(){try{return compatibleStorage(localStorage);}catch{return null;}}
+@@ -191,7 +191,7 @@ function applySidearmKit(){const smg=typeof rankKit==='function'&&rankKit().seco
+ function applyUpgrades(){for(const [type,gun] of Object.entries(weapons)){const id=type==='rifle'?(gun.id??campaignProfile.state.primary):'pistol',base=type==='rifle'?primaryWeapon(id):gun.kit==='smg'?primaryWeapon('smg'):{interval:.29,range:22,spread:0,stagger:.25};const stats=economy.stats(id,{capacity:gun.baseCapacity,reload:gun.baseReload,interval:base.interval,damage:gun.baseDamage});stats.damage*=(typeof operatorBonuses==='function'?operatorBonuses():{maxHp:100,damageMultiplier:1,moveMultiplier:1}).damageMultiplier;{const mags=typeof rankKit==='function'?rankKit().magMultiplier:1;if(mags>1)stats.capacity=Math.round(stats.capacity*mags);}const profile={...gun,...stats,interval:base.interval,range:base.range,spread:base.spread,stagger:base.stagger};Object.assign(gun,type==='rifle'?applyWeaponAttachment(profile,economy.state.attachments?.[id]):profile);}}
+ applyUpgrades();
+ function equip(type){if(type===selected||!['rifle','pistol'].includes(type))return;burstFire.cancel();reload=0;weapons[selected].ammo=player.ammo;selected=type;player.ammo=weapons[type].ammo;const old=playerMesh.getObjectByName('weapon');old.parent.remove(old);const gun=weapon(equippedModelType(type));if(typeof applyUpgradeLook==='function')applyUpgradeLook(gun,typeof gunUpgradeLevels==='function'?gunUpgradeLevels(type):0);gun.position.copy(playerMesh.userData.gunMount);playerMesh.add(gun);playerMesh.userData.flash.position.z=type==='rifle'?-1.56:-.77;hud();}
+-const player={x:7,z:29,hp:(typeof operatorBonuses==='function'?operatorBonuses():{maxHp:100,damageMultiplier:1,moveMultiplier:1}).maxHp,maxHp:(typeof operatorBonuses==='function'?operatorBonuses():{maxHp:100,damageMultiplier:1,moveMultiplier:1}).maxHp,ammo:weapons.rifle.capacity,hurtGrace:0,intel:false,angle:0};const playerMesh=actor(0xa4e4b4);const ring=new THREE.Mesh(new THREE.RingGeometry(.43,.46,32),new THREE.MeshBasicMaterial({color:0xb7f8c6,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;scene.add(ring);
++const player={x:7,z:29,hp:(typeof operatorBonuses==='function'?operatorBonuses():{maxHp:100,damageMultiplier:1,moveMultiplier:1}).maxHp,maxHp:(typeof operatorBonuses==='function'?operatorBonuses():{maxHp:100,damageMultiplier:1,moveMultiplier:1}).maxHp,ammo:weapons.rifle.capacity,hurtGrace:0,intel:false,angle:0};const playerMesh=actor(0xa4e4b4);const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.47,32),new THREE.MeshBasicMaterial({color:0xffc400,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;scene.add(ring);
+ function equippedModelType(type=selected){return type==='rifle'?(weapons.rifle.id??'carbine'):weapons.pistol.kit==='smg'?'smg':'pistol';}
+ function gunUpgradeLevels(type=selected){try{if(type!=='rifle')return 0;const id=weapons.rifle.id??'carbine',levels=economy.state.upgrades[id==='carbine'?'rifle':id]??{};return (levels.damage||0)+(levels.magazine||0)+(levels.reload||0);}catch{return 0;}}
+ function refreshPlayerWeapon(){const old=playerMesh.getObjectByName('weapon');if(old)old.parent.remove(old);const gun=weapon(equippedModelType());if(typeof applyUpgradeLook==='function')applyUpgradeLook(gun,typeof gunUpgradeLevels==='function'?gunUpgradeLevels():0);gun.position.copy(playerMesh.userData.gunMount);playerMesh.add(gun);}
+@@ -206,7 +206,7 @@ function spawnEnemy(x,z,variant='normal',{encounter,rewardIdentity,elite=false}=
+  const safe=(cx,cz)=>!solid(cx,cz,stats.radius)&&Math.hypot(cx-player.x,cz-player.z)>3&&!enemies.some(e=>e.hp>0&&Math.hypot(cx-e.x,cz-e.z)<stats.radius+(e.radius??.32)+.2)&&(!room||(cx>=room.x+.5&&cx<room.x+room.w-1&&cz>=room.z+.5&&cz<room.z+room.h-1));
+  let spawnFound=safe(x,z);if(!spawnFound){let found=false;for(let radius=.75;radius<8&&!found;radius+=.75)for(let i=0;i<16;i++){const a=i*Math.PI/8,cx=x+Math.cos(a)*radius,cz=z+Math.sin(a)*radius;if(safe(cx,cz)){x=cx;z=cz;found=true;spawnFound=true;break;}}}
+  if(!spawnFound)return null;
+- const enemy={encounter,rewardIdentity:rewardIdentity??`kill.static.${nextEnemyId-1}`,bossMechanic:encounter==='nest'&&variant==='boss'?'pulse':undefined,id:'e'+nextEnemyId++,alerted:true,x,z,...stats,variant,mesh:createRoach(scene,variant),cooldown:1,spawnDelay:.7,attackWindup:0,staggerTime:0};enemy.mesh.position.set(x,0,z);enemy.mesh.visible=visible(x,z);attachEnemyHealthBar(scene,enemy);enemy.mesh.visible=false;enemy.spawnCue=new THREE.Mesh(new THREE.RingGeometry(.38,.52,24),new THREE.MeshBasicMaterial({color:variant==='boss'?0xed7968:0xc9a568,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}));enemy.spawnCue.rotation.x=-Math.PI/2;enemy.spawnCue.position.set(x,.045,z);enemy.spawnCue.visible=visible(x,z);scene.add(enemy.spawnCue);if(elite)makeElite(enemy);enemies.push(enemy);return enemy;
++ const enemy={encounter,rewardIdentity:rewardIdentity??`kill.static.${nextEnemyId-1}`,bossMechanic:encounter==='nest'&&variant==='boss'?'pulse':undefined,id:'e'+nextEnemyId++,alerted:true,x,z,...stats,variant,mesh:createRoach(scene,variant),cooldown:1,spawnDelay:.7,attackWindup:0,staggerTime:0};enemy.mesh.position.set(x,0,z);enemy.mesh.visible=visible(x,z);attachEnemyHealthBar(scene,enemy);enemy.mesh.visible=false;enemy.spawnCue=new THREE.Mesh(new THREE.RingGeometry(.38,.52,24),new THREE.MeshBasicMaterial({color:variant==='boss'?0xff3b26:0xffc400,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}));enemy.spawnCue.rotation.x=-Math.PI/2;enemy.spawnCue.position.set(x,.045,z);enemy.spawnCue.visible=visible(x,z);scene.add(enemy.spawnCue);if(elite)makeElite(enemy);enemies.push(enemy);return enemy;
+ }
+ /** Hunt target: a tougher gold-ringed runner that flees instead of biting. */
+ function makeElite(enemy){enemy.elite=true;enemy.maxHp=enemy.hp=Math.max(enemy.hp,Math.ceil(enemy.hp*OBJECTIVE_RULES.hunt.eliteHpScale));if(enemy.mesh?.scale)enemy.mesh.scale.multiplyScalar(1.3);if(enemy.healthBar)enemy.healthBar.width*=1.2;}
+@@ -221,8 +221,8 @@ campaignProfile.migrateEnemyRewards(progression.state.zones.filter(zone=>paidZon
+ const updateProgressionArt=createProgressionArt(scene,box,progression.state);
+ const missionPoints={intel:{x:93,z:7},exit:{x:92,z:60}};
+ const intelMesh=box(93,.35,7,.7,.65,.7,0x51dfe5);const intelGlow=new THREE.Mesh(new THREE.RingGeometry(.65,.73,32),new THREE.MeshBasicMaterial({color:0x51dfe5,side:THREE.DoubleSide}));intelGlow.rotation.x=-Math.PI/2;intelGlow.position.set(93,.04,7);scene.add(intelGlow);
+-const sectorExitMarker=new THREE.Mesh(new THREE.RingGeometry(.65,.82,32),new THREE.MeshBasicMaterial({color:0xa7e0b5,transparent:true,opacity:.75,side:THREE.DoubleSide}));sectorExitMarker.rotation.x=-Math.PI/2;sectorExitMarker.position.y=.06;sectorExitMarker.visible=false;scene.add(sectorExitMarker);
+-const exit=box(92,.025,60,2,.04,2,0x294b3d);const exitRing=new THREE.Mesh(new THREE.RingGeometry(.8,.88,32),new THREE.MeshBasicMaterial({color:0x9fe6ae,side:THREE.DoubleSide}));exitRing.rotation.x=-Math.PI/2;exitRing.position.set(92,.06,60);scene.add(exitRing);
++const sectorExitMarker=new THREE.Mesh(new THREE.RingGeometry(.65,.82,32),new THREE.MeshBasicMaterial({color:0x7bd88f,transparent:true,opacity:.85,side:THREE.DoubleSide}));sectorExitMarker.rotation.x=-Math.PI/2;sectorExitMarker.position.y=.06;sectorExitMarker.visible=false;scene.add(sectorExitMarker);
++const exit=box(92,.025,60,2,.04,2,0x294b3d);const exitRing=new THREE.Mesh(new THREE.RingGeometry(.8,.88,32),new THREE.MeshBasicMaterial({color:0x7bd88f,side:THREE.DoubleSide}));exitRing.rotation.x=-Math.PI/2;exitRing.position.set(92,.06,60);scene.add(exitRing);
+ let sectorDeparture=null;
+ let active=false,paused=false,ended=false,shooting=false,reload=0,fire=0,meleeCooldown=0,time=0,fogTick=0;const shotRecovery=createShotRecovery(),fieldAbility=createFieldAbility(),overdriveAbility=createFieldAbility();
+ // Fun pass: per-run perks (never in Daily Breach), kill combo and the room-goal marker.
+@@ -523,13 +523,13 @@ let last=performance.now(),lastPausedRender=0;renderer.setAnimationLoop(()=>{
+  const dt=Math.min(elapsed,.1);if(liftTransfer.active&&active&&!paused&&!mapOpen&&!helpOpen&&!menu?.isOpen()){if(liftTransfer.update(dt,player)){touchControls?.reset();keys.clear();shooting=false;updateFog();audio.door(false);$('#hud-status').textContent='Service lift arrived';}liftCurtain.style.opacity=liftTransfer.active?String(Math.sin(liftTransfer.progress*Math.PI)*.9):'0';}else liftCurtain.style.opacity='0';let running=isRunning();if(running)time+=dt;audio.setPaused(!running);simulation.advance(running?gameFeel.consume(elapsed):elapsed,simulate,running);running=isRunning();if(!running&&!liftTransfer.active&&!doorHint?.isActive()&&now-lastPausedRender<250)return;if(!running)lastPausedRender=now;const hintFocus=doorHint?.update(dt,player);
+ 
+  transitArt.userData.update(liftTransfer.linkId);
+- for(const d of doors){d.group.visible=!d.open||d.slide<.92;d.group.position.set(d.x+(d.axis==='x'?d.slide*3:0),0,d.z+(d.axis==='z'?d.slide*3:0));if(d!==doors[0])d.status.material.color.set(d.progressLocked?0xe57c59:0x92d9a6);}
++ for(const d of doors){d.group.visible=!d.open||d.slide<.92;d.group.position.set(d.x+(d.axis==='x'?d.slide*3:0),0,d.z+(d.axis==='z'?d.slide*3:0));if(d!==doors[0])d.status.material.color.set(d.progressLocked?0xff3b26:0x7bd88f);}
+  const cameraButton=$('#replay-guidance');cameraButton.hidden=!active||ended||!!menu?.isOpen();cameraButton.disabled=guidanceBusy||!!doorHint?.isActive();cameraButton.classList.toggle('unaffordable',economy.state.credits<GUIDANCE_COST);
+  salvageArt.update();const explorationFrame=explorationEvents.update(dt,{player,operation:runConfig.operation,visible,enabled:running});explorationArt.update(explorationFrame.active);if(explorationFrame.started.length)queueCheckpoint('Service recess discovered');
+  const nearest=isRunning()?nearbyDoor():null;const cashCache=isRunning()?nearbySalvage():null;const devicePrompt=cashCache?`E · SALVAGE · ${cashCache.amount} coins`:isRunning()?progression.getPrompt(player):null;const sectorExit=runConfig.operation?campaignOperationExit(runConfig.operation):null,exitReady=!!sectorExit&&campaignOperationObjectivesComplete(runConfig.operation,{player,progression});missionPoints.exit=runConfig.operation?(exitReady?sectorExit:null):{x:92,z:60};missionPoints.intel=runConfig.operation&&runConfig.operation!=='nest'?null:{x:93,z:7};sectorExitMarker.visible=exitReady&&visible(sectorExit.x,sectorExit.z);if(exitReady)sectorExitMarker.position.set(sectorExit.x,.06,sectorExit.z);const exitPrompt=isRunning()&&exitReady&&Math.hypot(player.x-sectorExit.x,player.z-sectorExit.z)<=1.4?(runConfig.operation==='nest'?'E · EVACUATE':'E · LEAVE SECTOR'):null;const cratePrompt=isRunning()?(puzzle.grabbed!=null?'E · RELEASE TO LET GO':nearestPullableCrate(puzzle,player,(x,z,r)=>solid(x,z,r,true))?'E · HOLD TO GRAB CRATE':null):null;$('#interact').textContent=(exitPrompt||cratePrompt||(isRunning()&&!combatIsActive(player,enemies,progression.state.zones)&&liftTransfer.nearby(player,runConfig.operation)?'E · RIDE LIFT':null)||devicePrompt||(nearest?(nearest.progressLocked?'E · LOCKED':nearest.needsPower&&!nearest.unlocked?'E · LOCKED · NO POWER':`E · ${nearest.open?'CLOSE':'OPEN'} DOOR`):'')).replace(/^E · /,formatKey(bindings().interact)+' · ');
+  touchControls?.setInteractAvailable($('#interact').textContent);
+  for(const mesh of [playerMesh]){if(!paused)mesh.userData.flashTime=Math.max(0,mesh.userData.flashTime-dt);mesh.userData.flash.visible=mesh.userData.flashTime>0;}
+- const stairHeight=stairHeightAt(player.x,player.z);playerMesh.position.set(player.x,stairHeight,player.z);playerMesh.rotation.y=player.angle;if(isRunning()){animateSoldier(playerMesh,active?dt:0,reload>0?{progress:1-reload/reloadDuration(),type:equippedModelType()}:false);for(const e of enemies)if(e.hp>0&&e.mesh.visible)animateRoach(e.mesh,active?dt:0);}combatEffects.update(running?dt:0);explosions.update(running?dt:0);gameFeel.update(running?dt:0);if(running)gameFeel.pulse(dt,{hpRatio:player.hp/Math.max(1,player.maxHp),combat:combatIsActive(player,enemies,progression.state.zones)});moodLighting.update(running?dt:0,{x:player.x,z:player.z,floor:stairHeight});if(runConfig.daily)moodLighting.setBlackout(runDailyTwist()==='blackout'&&!ended?blackoutLevel(operationStats.elapsed,!!menu?.settings.reducedEffects):1);updateProgressionArt(time);ring.material.color.set(player.hurtGrace>0?0xf2b26f:fieldAbility.active?.id==='guard'?0x94cfe0:fieldAbility.active?.id==='escape'?0xd6e2ef:0xb7f8c6);ring.position.set(player.x,stairHeight+.05,player.z);if(hintFocus){focus.x=hintFocus.x;focus.z=hintFocus.z;}else{focus.x+=(player.x-focus.x)*(1-Math.exp(-7*dt));focus.z+=(player.z-focus.z)*(1-Math.exp(-7*dt));}frameCamera(dt);const shake=cameraShake=gameFeel.cameraOffset(running?dt:0);camera.position.set(focus.x+shake.x,40,focus.z+shake.z);camera.lookAt(focus.x+shake.x,0,focus.z+shake.z);camera.updateMatrixWorld();if(aimMode==='keyboard'&&active){const screen=aim.clone().project(camera);$('#crosshair').style.left=THREE.MathUtils.clamp((screen.x+1)*innerWidth/2,16,innerWidth-16)+'px';$('#crosshair').style.top=THREE.MathUtils.clamp((1-screen.y)*innerHeight/2,16,innerHeight-16)+'px';}sun.position.set(player.x-18,35,player.z+3);sun.target.position.set(player.x,0,player.z);if(running)fogTick+=dt;if(running&&fogTick>.07){updateFog();fogTick=0;}intelMesh.rotation.y=time;for(let i=tracers.length-1;i>=0;i--){tracers[i].life-=dt;if(tracers[i].maxLife)tracers[i].line.material.opacity=.95*Math.max(0,tracers[i].life/tracers[i].maxLife);if(tracers[i].life<=0){scene.remove(tracers[i].line);if(tracers[i].line.geometry!==tracerGeometry)tracers[i].line.geometry.dispose();tracers[i].line.material.dispose();tracers.splice(i,1);}}if(running){lootView.update(loot,visible,time);barrelSystem.update(visible);}renderer.render(scene,camera);
++ const stairHeight=stairHeightAt(player.x,player.z);playerMesh.position.set(player.x,stairHeight,player.z);playerMesh.rotation.y=player.angle;if(isRunning()){animateSoldier(playerMesh,active?dt:0,reload>0?{progress:1-reload/reloadDuration(),type:equippedModelType()}:false);for(const e of enemies)if(e.hp>0&&e.mesh.visible)animateRoach(e.mesh,active?dt:0);}combatEffects.update(running?dt:0);explosions.update(running?dt:0);gameFeel.update(running?dt:0);if(running)gameFeel.pulse(dt,{hpRatio:player.hp/Math.max(1,player.maxHp),combat:combatIsActive(player,enemies,progression.state.zones)});moodLighting.update(running?dt:0,{x:player.x,z:player.z,floor:stairHeight});if(runConfig.daily)moodLighting.setBlackout(runDailyTwist()==='blackout'&&!ended?blackoutLevel(operationStats.elapsed,!!menu?.settings.reducedEffects):1);updateProgressionArt(time);ring.material.color.set(player.hurtGrace>0?0xff3b26:fieldAbility.active?.id==='guard'?0xf6f4ee:fieldAbility.active?.id==='escape'?0xffffff:0xffc400);ring.position.set(player.x,stairHeight+.05,player.z);if(hintFocus){focus.x=hintFocus.x;focus.z=hintFocus.z;}else{focus.x+=(player.x-focus.x)*(1-Math.exp(-7*dt));focus.z+=(player.z-focus.z)*(1-Math.exp(-7*dt));}frameCamera(dt);const shake=cameraShake=gameFeel.cameraOffset(running?dt:0);camera.position.set(focus.x+shake.x,40,focus.z+shake.z);camera.lookAt(focus.x+shake.x,0,focus.z+shake.z);camera.updateMatrixWorld();if(aimMode==='keyboard'&&active){const screen=aim.clone().project(camera);$('#crosshair').style.left=THREE.MathUtils.clamp((screen.x+1)*innerWidth/2,16,innerWidth-16)+'px';$('#crosshair').style.top=THREE.MathUtils.clamp((1-screen.y)*innerHeight/2,16,innerHeight-16)+'px';}sun.position.set(player.x-18,35,player.z+3);sun.target.position.set(player.x,0,player.z);if(running)fogTick+=dt;if(running&&fogTick>.07){updateFog();fogTick=0;}intelMesh.rotation.y=time;for(let i=tracers.length-1;i>=0;i--){tracers[i].life-=dt;if(tracers[i].maxLife)tracers[i].line.material.opacity=.95*Math.max(0,tracers[i].life/tracers[i].maxLife);if(tracers[i].life<=0){scene.remove(tracers[i].line);if(tracers[i].line.geometry!==tracerGeometry)tracers[i].line.geometry.dispose();tracers[i].line.material.dispose();tracers.splice(i,1);}}if(running){lootView.update(loot,visible,time);barrelSystem.update(visible);}renderer.render(scene,camera);
+ });
+ Object.assign(window,{renderer,scene,gameDebug:{player,enemies,map,explored,seenRooms,los,solid,move,updateFog,doors,cover,puzzle,progression,rank:()=>({kit:rankKit(),plate:rankPlate,secondWindUsed,gadgets:rankGadgets?.state??null})}});enemies.forEach(e=>e.mesh.position.set(e.x,0,e.z));updateFog();hud();
+ 
+diff --git a/tmp/nulldelve-hazard-backup-2/src/minimap.js b/src/minimap.js
+index 99319d8..76f7743 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/minimap.js
++++ b/src/minimap.js
+@@ -24,7 +24,7 @@ export function createMinimap({canvas,map,width,height,explored,player,doors=[],
+     if(!explored.has(id))return;
+     const [x,z]=pixel(point.x,point.z);ctx.fillStyle=color;
+     ctx.fillRect(x-size/2,z-size/2,size,size);
+-    ctx.strokeStyle='#080f10';ctx.lineWidth=1;ctx.strokeRect(x-size/2,z-size/2,size,size);
++    ctx.strokeStyle='#0b0b0a';ctx.lineWidth=1;ctx.strokeRect(x-size/2,z-size/2,size,size);
+   }
+   function discoveryProgress(){
+     if(lastExploredSize===explored.size)return;
+@@ -43,41 +43,41 @@ export function createMinimap({canvas,map,width,height,explored,player,doors=[],
+     originX=expanded?0:Math.floor(player.x-localWidth/2);
+     originZ=expanded?0:Math.floor(player.z-localHeight/2);
+     ctx.clearRect(0,0,canvas.width,canvas.height);
+-    ctx.fillStyle='#080f10';ctx.fillRect(0,0,canvas.width,canvas.height);
++    ctx.fillStyle='#0b0b0a';ctx.fillRect(0,0,canvas.width,canvas.height);
+     const endX=Math.min(width,Math.ceil(originX+canvas.width/cell));
+     const endZ=Math.min(height,Math.ceil(originZ+canvas.height/cell));
+     // The small map touches only its 40x30 tile viewport, even in a much larger level.
+     for(let z=Math.max(0,originZ);z<endZ;z++)for(let x=Math.max(0,originX);x<endX;x++){
+       const id=z*width+x;if(!explored.has(id))continue;
+       const visible=visibleTiles[id];
+-      ctx.fillStyle=map[z][x]===0?(visible?'#729c83':'#344e44'):(visible?'#b0b5a0':'#5b695d');
++      ctx.fillStyle=map[z][x]===0?(visible?'#6b665a':'#38352e'):(visible?'#d8d2c2':'#6e6a60');
+       ctx.fillRect((x-originX)*cell,(z-originZ)*cell,cell,cell);
+     }
+     for(const door of doors){
+       if(!inView(door.x,door.z))continue;
+       const id=Math.round(door.z)*width+Math.round(door.x);
+       if(!explored.has(id))continue;
+-      ctx.strokeStyle=door.progressLocked||(door.needsPower&&!door.unlocked)?'#e18162':door.open?'#9ce8b4':'#d1ac70';ctx.lineWidth=expanded?2:3;
++      ctx.strokeStyle=door.progressLocked||(door.needsPower&&!door.unlocked)?'#ff3b26':door.open?'#7bd88f':'#ffc400';ctx.lineWidth=expanded?2:3;
+       const [x,z]=pixel(door.x,door.z),half=cell*1.15;
+       ctx.beginPath();
+       if(door.axis==='x'){ctx.moveTo(x-half,z);ctx.lineTo(x+half,z);}else{ctx.moveTo(x,z-half);ctx.lineTo(x,z+half);}ctx.stroke();
+     }
+     if(expanded){
+-      ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
++      ctx.font="13px 'Bebas Neue','Arial Narrow',sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';
+       for(const room of discoveredRooms){
+         const [x,z]=pixel(room.x+(room.w-1)/2,room.z+(room.h-1)/2);
+         const text=room.name??'';if(!text)continue;
+-        ctx.lineWidth=3;ctx.strokeStyle='#080f10';ctx.strokeText(text,x,z);
+-        ctx.fillStyle='#c2d6c6';ctx.fillText(text,x,z);
++        ctx.lineWidth=3;ctx.strokeStyle='#0b0b0a';ctx.strokeText(text,x,z);
++        ctx.fillStyle='#f6f4ee';ctx.fillText(text,x,z);
+       }
+     }
+-    for(const landmark of (typeof landmarks==='function'?landmarks():landmarks)){const complete=landmark.complete?landmark.complete():landmark.active;marker(landmark,complete?'#a6e7af':landmark.kind==='plate'?'#deb67a':'#77cfd4',expanded?5:5);if(expanded&&inView(landmark.x,landmark.z)&&explored.has(Math.round(landmark.z)*width+Math.round(landmark.x))){const [lx,lz]=pixel(landmark.x,landmark.z);ctx.font='bold 9px monospace';ctx.textAlign='left';ctx.fillStyle='#e1eadc';ctx.fillText(landmark.kind==='glyph'?landmark.label.slice(0,1):landmark.kind==='clue'?'?':landmark.label??'E',lx+5,lz-5);}}
+-    if(!player.intel)marker(mission.intel,'#75e4e8',expanded?7:8);
+-    marker(mission.exit,'#b7f4a1',expanded?8:9);
++    for(const landmark of (typeof landmarks==='function'?landmarks():landmarks)){const complete=landmark.complete?landmark.complete():landmark.active;marker(landmark,complete?'#7bd88f':landmark.kind==='plate'?'#ffc400':'#f6f4ee',expanded?5:5);if(expanded&&inView(landmark.x,landmark.z)&&explored.has(Math.round(landmark.z)*width+Math.round(landmark.x))){const [lx,lz]=pixel(landmark.x,landmark.z);ctx.font="12px 'Bebas Neue','Arial Narrow',sans-serif";ctx.textAlign='left';ctx.fillStyle='#e1eadc';ctx.fillText(landmark.kind==='glyph'?landmark.label.slice(0,1):landmark.kind==='clue'?'?':landmark.label??'E',lx+5,lz-5);}}
++    if(!player.intel)marker(mission.intel,'#f6f4ee',expanded?7:8);
++    marker(mission.exit,'#7bd88f',expanded?8:9);
+     const [x,z]=pixel(player.x,player.z);
+     ctx.save();ctx.translate(x,z);ctx.rotate(-player.angle);
+-    ctx.shadowColor='#bcffd1';ctx.shadowBlur=5;ctx.fillStyle='#f5fff7';
+-    ctx.strokeStyle='#14251b';ctx.lineWidth=1.25;
++    ctx.shadowColor='#000';ctx.shadowBlur=3;ctx.fillStyle='#ffc400';
++    ctx.strokeStyle='#000';ctx.lineWidth=1.5;
+     const size=expanded?7:8;
+     ctx.beginPath();ctx.moveTo(0,-size);ctx.lineTo(size*.65,size*.7);ctx.lineTo(0,size*.3);ctx.lineTo(-size*.65,size*.7);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+   }
+diff --git a/tmp/nulldelve-hazard-backup-2/src/mission-previews.js b/src/mission-previews.js
+index 64f1f33..2ee0aae 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/mission-previews.js
++++ b/src/mission-previews.js
+@@ -1,6 +1,6 @@
+ import * as THREE from '../vendor/three.module.js';
+-import {soldier} from './character.js?v=hazard-rank-r71';
+-import {createRoach} from './roach.js?v=hazard-rank-r71';
++import {soldier} from './character.js?v=hazard-polish-r72';
++import {createRoach} from './roach.js?v=hazard-polish-r72';
+ 
+ const cache=new Map();
+ let renderAttempted=false;
+diff --git a/tmp/nulldelve-hazard-backup-2/src/mission-salvage.js b/src/mission-salvage.js
+index 15f51da..0fb53f5 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/mission-salvage.js
++++ b/src/mission-salvage.js
+@@ -1,4 +1,4 @@
+-import {EXPLORATION_CACHES} from './exploration.js?v=hazard-rank-r71';
++import {EXPLORATION_CACHES} from './exploration.js?v=hazard-polish-r72';
+ /** Finite authored exploration coins and first-clear contracts; never random loot. */
+ export const SALVAGE_CACHES=Object.freeze([
+  ['breach','archive',8,14,20],['breach','storage',25,25,25],
+diff --git a/tmp/nulldelve-hazard-backup-2/src/objective-marker.js b/src/objective-marker.js
+index 379bc58..dec00bc 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/objective-marker.js
++++ b/src/objective-marker.js
+@@ -1,5 +1,5 @@
+ import * as THREE from '../vendor/three.module.js';
+-import {OBJECTIVE_RULES} from './room-objectives.js?v=hazard-rank-r71';
++import {OBJECTIVE_RULES} from './room-objectives.js?v=hazard-polish-r72';
+ /** World cues for the active room goal: a circle to hold, an exit, a console, or the elite's ring. */
+ // Hazard look: the hold zone is a yellow dashed ring, the exit a white one.
+ const COLORS={hold:0xffc400,escape:0xf6f4ee,protect:0x6fc6e8,hunt:0xf2c14e,gas:0xb7d96a,danger:0xee826a};
+diff --git a/tmp/nulldelve-hazard-backup-2/src/onboarding.js b/src/onboarding.js
+index e5e5d5e..72a1803 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/onboarding.js
++++ b/src/onboarding.js
+@@ -1,5 +1,5 @@
+-import {compatibleStorage} from './storage-compat.js?v=hazard-rank-r71';
+-import {formatKey} from './controls.js?v=hazard-rank-r71';
++import {compatibleStorage} from './storage-compat.js?v=hazard-polish-r72';
++import {formatKey} from './controls.js?v=hazard-polish-r72';
+ const LESSONS=['move','aim','push','pull','puzzle','door','fire','reload','ability','loot','checkpoint','armory','medkit','grenade'];
+ const BASICS=['move','aim','puzzle','door','fire','reload','ability'];
+ // Line icons for training cards (24x24, stroked). Pictures first; words only as one-word captions.
+diff --git a/tmp/nulldelve-hazard-backup-2/src/operation-records.js b/src/operation-records.js
+index a8db6ae..d21de66 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/operation-records.js
++++ b/src/operation-records.js
+@@ -1,5 +1,5 @@
+-import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=hazard-rank-r71';
+-import {compatibleStorage} from './storage-compat.js?v=hazard-rank-r71';
++import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=hazard-polish-r72';
++import {compatibleStorage} from './storage-compat.js?v=hazard-polish-r72';
+ const KEY='nulldelve.records.v1';
+ // Keep legacy normal keys readable; alternate puzzle layouts have separate best times.
+ export function operationRecordKey(config){return config.mission+(config.operation?':'+config.operation:'')+':'+config.difficulty+(config.remix?':remix':'');}
+diff --git a/tmp/nulldelve-hazard-backup-2/src/paid-guidance.js b/src/paid-guidance.js
+index 09dd3b2..9899597 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/paid-guidance.js
++++ b/src/paid-guidance.js
+@@ -1,11 +1,11 @@
+-import {nextAnnexMechanismAction} from './annex-mechanisms.js?v=hazard-rank-r71';
+-import {freightEscortPoint} from './freight-escort.js?v=hazard-rank-r71';
+-import {initialMechanism,nextMechanismAction} from './physical-puzzles.js?v=hazard-rank-r71';
+-import {campaignOperationGuidance,campaignOperationExit} from './campaign-operations.js?v=hazard-rank-r71';
+-import {missionGuidance} from './session-rules.js?v=hazard-rank-r71';
+-import {ARTIFACTS,hospitalAirlockTarget,freightTrackTarget} from './progression.js?v=hazard-rank-r71';
+-import {WIRE_LAYOUT,WIRE_SOLUTION} from './wire-circuit.js?v=hazard-rank-r71';
+-export {GUIDANCE_COST} from './economy.js?v=hazard-rank-r71';
++import {nextAnnexMechanismAction} from './annex-mechanisms.js?v=hazard-polish-r72';
++import {freightEscortPoint} from './freight-escort.js?v=hazard-polish-r72';
++import {initialMechanism,nextMechanismAction} from './physical-puzzles.js?v=hazard-polish-r72';
++import {campaignOperationGuidance,campaignOperationExit} from './campaign-operations.js?v=hazard-polish-r72';
++import {missionGuidance} from './session-rules.js?v=hazard-polish-r72';
++import {ARTIFACTS,hospitalAirlockTarget,freightTrackTarget} from './progression.js?v=hazard-polish-r72';
++import {WIRE_LAYOUT,WIRE_SOLUTION} from './wire-circuit.js?v=hazard-polish-r72';
++export {GUIDANCE_COST} from './economy.js?v=hazard-polish-r72';
+ const ZONES={security:[23,10],storage:[23,26],command:[38,10],generator:[35,53],lab:[59,10],reactor:[59,30],transit:[59,55],containment:[86,30],evacuation:[86,53],nest:[86,10],'hospital-triage':[112,10],'hospital-ward':[136,10],'hospital-isolation':[136,52],'freight-pumps':[162,30],'freight-yard':[186,30],'freight-cold':[186,10],'signal-yard':[212,30],'signal-relay':[236,30],'signal-uplink':[236,10]};
+ /** Resolve one live action, without changing a puzzle or relying on proximity to a door. */
+ export function nextGuidanceStep({operation,mission='campaign',player,puzzle,progression}){
+diff --git a/tmp/nulldelve-hazard-backup-2/src/perk-picker.js b/src/perk-picker.js
+index 64e4d01..600bc2b 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/perk-picker.js
++++ b/src/perk-picker.js
+@@ -1,4 +1,4 @@
+-import {perkInfo} from './run-perks.js?v=hazard-rank-r71';
++import {perkInfo} from './run-perks.js?v=hazard-polish-r72';
+ /** "Pick 1 of 3" overlay. Big icons, one short line each; keys 1-3 or a tap choose. */
+ export function createPerkPicker({parent=document.body,onChoose=()=>{}}={}){
+  const root=document.createElement('div');root.id='perk-pick';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','perk-pick-title');
+diff --git a/tmp/nulldelve-hazard-backup-2/src/progression-art.js b/src/progression-art.js
+index a11feb4..6a4c0de 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/progression-art.js
++++ b/src/progression-art.js
+@@ -1,6 +1,6 @@
+-import {freightEscortPoint} from './freight-escort.js?v=hazard-rank-r71';
+-import {puzzleAccessVisible} from './puzzle-access.js?v=hazard-rank-r71';
+-import {createWireCircuitArt} from './wire-circuit-art.js?v=hazard-rank-r71';
++import {freightEscortPoint} from './freight-escort.js?v=hazard-polish-r72';
++import {puzzleAccessVisible} from './puzzle-access.js?v=hazard-polish-r72';
++import {createWireCircuitArt} from './wire-circuit-art.js?v=hazard-polish-r72';
+ import * as THREE from '../vendor/three.module.js';
+ 
+ /** Physical interfaces for the progression puzzles; state and collision stay in the controller. */
+@@ -8,8 +8,8 @@ export function createProgressionArt(scene, box, state) {
+   const root=new THREE.Group();root.name='progression-puzzle-interfaces';scene.add(root);
+   const geometry=new THREE.BoxGeometry(1,1,1);
+   const materials={
+-    steel:new THREE.MeshStandardMaterial({color:0x596b7b,metalness:.45,roughness:.65}),
+-    dark:new THREE.MeshStandardMaterial({color:0x19232e,metalness:.3,roughness:.7}),
++    steel:new THREE.MeshStandardMaterial({color:0x4a463d,metalness:.45,roughness:.65}),
++    dark:new THREE.MeshStandardMaterial({color:0x1a1916,metalness:.3,roughness:.7}),
+     trim:new THREE.MeshStandardMaterial({color:0xad9c7d,metalness:.35,roughness:.7})
+   };
+   function part(group,x,y,z,w,h,d,material){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;}
+@@ -95,7 +95,7 @@ export function createProgressionArt(scene, box, state) {
+   for(const [x,z,axis] of [[71,10,'z'],[86,20,'x']]){
+     const g=new THREE.Group();g.name='nest-artifact-seal';g.position.set(x,0,z);root.add(g);
+     part(g,axis==='z'?.32:0,1.51,axis==='x'?.32:0,axis==='x'?1.7:.12,.10,axis==='z'?1.7:.12,materials.dark);
+-    ['artifact-archive','artifact-generator','artifact-containment'].forEach((id,i)=>{const material=new THREE.MeshBasicMaterial({color:0x4c5968}),sx=axis==='x'?(i-1)*.56:.32,sz=axis==='z'?(i-1)*.56:.32;part(g,sx,1.60,sz,.22,.10,.22,material);const collar=new THREE.Mesh(new THREE.TorusGeometry(.18,.035,6,16),materials.steel);collar.name='relic-socket-collar';collar.rotation.x=-Math.PI/2;collar.position.set(sx,1.66,sz);g.add(collar);sealMaterials.push({id,material});});
++    ['artifact-archive','artifact-generator','artifact-containment'].forEach((id,i)=>{const material=new THREE.MeshBasicMaterial({color:0x3a372f}),sx=axis==='x'?(i-1)*.56:.32,sz=axis==='z'?(i-1)*.56:.32;part(g,sx,1.60,sz,.22,.10,.22,material);const collar=new THREE.Mesh(new THREE.TorusGeometry(.18,.035,6,16),materials.steel);collar.name='relic-socket-collar';collar.rotation.x=-Math.PI/2;collar.position.set(sx,1.66,sz);g.add(collar);sealMaterials.push({id,material});});
+   }
+   const railBoard=new THREE.Group();railBoard.name='freight-routing-board';railBoard.position.set(186,.02,31);root.add(railBoard);
+   for(const x of [-1,1])part(railBoard,x,.03,0,.07,.06,5,materials.steel);
+@@ -105,18 +105,18 @@ export function createProgressionArt(scene, box, state) {
+   const railSignals=[0,1].map(index=>{const material=new THREE.MeshBasicMaterial({color:0xb67b50});part(railBoard,index?1.5:-1.5,.1,0,.2,.15,.2,material);return material;});
+   const pointHandles=[0,1].map(index=>{const pivot=new THREE.Group();pivot.name='freight-point-handle-'+index;pivot.position.set(index?1:-1,.09,index?1.5:-1.5);railBoard.add(pivot);part(pivot,0,0,0,.27,.07,.27,materials.dark);part(pivot,0,.07,-.18,.07,.08,.45,materials.steel);part(pivot,0,.10,-.39,.23,.08,.12,materials.trim);return pivot;});
+   function update(time=0){
+-    updateClues();circuitArt.update();const route=state.operationTasks?.freightRoute;if(route){const progress=route.delivered?1:route.running?1-Math.min(1,route.remaining/3):0;const cargoPoint=freightEscortPoint(route.delivered?0:route.running?route.remaining:8);cargoCar.position.set(cargoPoint.x-186,0,cargoPoint.z-31);cargoMarker.visible=route.running;cargoLamp.color.set(route.blocked?0xe28c7e:route.escorting?0x94cfe0:0xd5b774);cargoCar.rotation.y=route.running&&route.escorting===false?0:Math.sin(time*3)*.025;for(const signal of railSignals)signal.color.set(route.delivered?0x94cfe0:route.running?0xd5b774:0x8794a7);pointHandles.forEach((handle,i)=>handle.rotation.y=route.switches?.[i]?Math.PI/4:0);}
++    updateClues();circuitArt.update();const route=state.operationTasks?.freightRoute;if(route){const progress=route.delivered?1:route.running?1-Math.min(1,route.remaining/3):0;const cargoPoint=freightEscortPoint(route.delivered?0:route.running?route.remaining:8);cargoCar.position.set(cargoPoint.x-186,0,cargoPoint.z-31);cargoMarker.visible=route.running;cargoLamp.color.set(route.blocked?0xe28c7e:route.escorting?0xffc400:0xd5b774);cargoCar.rotation.y=route.running&&route.escorting===false?0:Math.sin(time*3)*.025;for(const signal of railSignals)signal.color.set(route.delivered?0xffc400:route.running?0xd5b774:0x6e6a60);pointHandles.forEach((handle,i)=>handle.rotation.y=route.switches?.[i]?Math.PI/4:0);}
+     const airlock=state.operationTasks?.hospitalAirlock,defense=state.operationTasks?.generatorDefense;
+     if(airlock){const label=JSON.stringify([airlock.settings,airlock.running,Math.ceil(airlock.remaining*10)/10,state.operationTasks.hospitalSterile]);if(label!==lastAirlock){const c=instrument(airlockScreen);c.textAlign='center';c.fillStyle=state.operationTasks.hospitalSterile?'#94cfe0':'#bac7d4';c.font='bold 19px monospace';c.fillText(state.operationTasks.hospitalSterile?'SEALED':airlock.running?'CYCLING':'PRESSURE',256,29);airlock.settings.forEach((value,i)=>gauge(c,[100,256,412][i],value,['OXYGEN','FILTER','EXHAUST'][i]));if(airlock.running)bar(c,38,148,436,4,1-airlock.remaining/4,'#dfb879');airlockScreen.texture.needsUpdate=true;lastAirlock=label;}}
+     if(defense){const progress=Math.max(0,Math.min(1,(Number(defense.progress)||0)/22)),label=JSON.stringify([defense.completed,defense.jammed,defense.started,Math.round(progress*100)]);if(label!==lastRestart){const c=instrument(restartScreen),color=defense.jammed?'#ef997c':defense.completed?'#94cfe0':'#dfb879';c.fillStyle=color;c.textAlign='center';c.font='bold 25px monospace';c.fillText(defense.completed?'STABLE':defense.jammed?'FAULT':defense.started?'STARTING':'OFFLINE',256,48);c.font='bold 20px monospace';c.fillText(Math.floor(progress*100)+'%',256,79);bar(c,48,96,416,12,defense.completed?1:progress,color);restartScreen.texture.needsUpdate=true;lastRestart=label;}
+      for(const marker of sabotageMarkers.values())marker.visible=false;const wave=state.zones.find(z=>z.id==='generator')?.wave??[];for(const e of wave){if(!defense.saboteurIds.includes(e.id))continue;let marker=sabotageMarkers.get(e.id);if(!marker){marker=new THREE.Mesh(new THREE.RingGeometry(.48,.57,20),new THREE.MeshBasicMaterial({color:0xf0bb64,side:THREE.DoubleSide,transparent:true,opacity:.8}));marker.rotation.x=-Math.PI/2;root.add(marker);sabotageMarkers.set(e.id,marker);}marker.visible=e.hp>0&&e.mesh?.visible!==false&&!defense.completed;marker.position.set(e.x,.07,e.z);}}
+ 
+-    for(const socket of sealMaterials)socket.material.color.set(state.artifacts?.includes(socket.id)?0x94cfe0:0x4c5968);
+-    for(const entry of devices){const {device,status,screenMaterial}=entry;if(entry.wheel){const index=state.devices.filter(d=>d.kind==='valve').indexOf(device),setting=state.valves.mechanism?.positions[index];entry.wheel.rotation.y=Number.isInteger(setting)?setting*Math.PI/2:device.progress*Math.PI*2;}if(entry.breaker){const index=state.devices.filter(d=>d.kind==='power').indexOf(device),setting=state.power.mechanism?.positions[index];entry.breaker.position.z=(setting===undefined?device.active:setting>0)?-.10:.10;}if(device.kind==='log'&&entry.group)entry.group.visible=!device.active;if(device.kind==='artifact'){const collected=state.artifacts?.includes(device.id);entry.artifact.visible=!collected;device.active=!!collected;}status.color.set(device.active?0x82cde0:device.kind==='relay'&&device.progress>0?0xdfab61:0x8794a7);screenMaterial.color.set(device.active?0x94def0:0xffffff);}
++    for(const socket of sealMaterials)socket.material.color.set(state.artifacts?.includes(socket.id)?0xffc400:0x3a372f);
++    for(const entry of devices){const {device,status,screenMaterial}=entry;if(entry.wheel){const index=state.devices.filter(d=>d.kind==='valve').indexOf(device),setting=state.valves.mechanism?.positions[index];entry.wheel.rotation.y=Number.isInteger(setting)?setting*Math.PI/2:device.progress*Math.PI*2;}if(entry.breaker){const index=state.devices.filter(d=>d.kind==='power').indexOf(device),setting=state.power.mechanism?.positions[index];entry.breaker.position.z=(setting===undefined?device.active:setting>0)?-.10:.10;}if(device.kind==='log'&&entry.group)entry.group.visible=!device.active;if(device.kind==='artifact'){const collected=state.artifacts?.includes(device.id);entry.artifact.visible=!collected;device.active=!!collected;}status.color.set(device.active?0xffc400:device.kind==='relay'&&device.progress>0?0xdfab61:0x6e6a60);screenMaterial.color.set(device.active?0xffd640:0xffffff);}
+     const relay=state.relay,completed=relay.completed||relay.solved;
+     const remaining=Math.max(0,Number(relay.remaining)||0),label=completed?'ONLINE':relay.started?remaining.toFixed(1)+' s':'OFFLINE';
+     if(label!==lastTimer){const c=instrument(timer),color=completed?'#94cfe0':relay.started?'#dfb879':'#8595a6';c.fillStyle=color;c.textAlign='center';c.font='bold 34px monospace';c.fillText(label,256,61);bar(c,48,86,416,14,completed?1:relay.started?remaining/Math.max(.1,relay.duration??8):0,color);timer.texture.needsUpdate=true;lastTimer=label;}
+-    for(const {zone,status} of zoneMaterials){status.color.set(zone.status==='cleared'?0x94cfe0:zone.status==='active'?0xf09058:0x967d47);status.opacity=zone.status==='active'?.55+Math.sin(time*5)*.2:.45;}
++    for(const {zone,status} of zoneMaterials){status.color.set(zone.status==='cleared'?0xffc400:zone.status==='active'?0xf09058:0x967d47);status.opacity=zone.status==='active'?.55+Math.sin(time*5)*.2:.45;}
+   }
+   update();return update;
+ }
+diff --git a/tmp/nulldelve-hazard-backup-2/src/progression.js b/src/progression.js
+index aeeaffb..318dc08 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/progression.js
++++ b/src/progression.js
+@@ -1,14 +1,14 @@
+-import {dailyVariant,DAILY_TWIST_IDS} from './daily-rules.js?v=hazard-rank-r71';
+-import {annexMechanismPanel,annexMechanismSolved} from './annex-mechanisms.js?v=hazard-rank-r71';
+-import {freightEscortStatus,FREIGHT_ESCORT_DURATION,freightEscortPhaseReady} from './freight-escort.js?v=hazard-rank-r71';
+-import {initialMechanism,mechanismAction,mechanismSolved,mechanismStateValid,mechanismPanel,nextMechanismAction} from './physical-puzzles.js?v=hazard-rank-r71';
+-import {puzzleAccessVisible,puzzleAccessPoint} from './puzzle-access.js?v=hazard-rank-r71';
+-import {OPERATION_ROUTES} from './operation-routes.js?v=hazard-rank-r71';
+-import {WIRE_LAYOUT,WIRE_SOLUTION,junctionPorts,createWireCircuit,rotateJunction,powerCircuit} from './wire-circuit.js?v=hazard-rank-r71';
+-import {DIFFICULTY_RULES} from './difficulty.js?v=hazard-rank-r71';
+-import {buildSquadQueue,hashSeed} from './enemy-squads.js?v=hazard-rank-r71';
+-import {campaignThreat,encounterDepth} from './campaign-threat.js?v=hazard-rank-r71';
+-import {ZONE_OBJECTIVES,OBJECTIVE_RULES,createObjective,stepObjective,damageObjective,isSaboteurSpawn,burstSize,finalBurst,normalizeObjective} from './room-objectives.js?v=hazard-rank-r71';
++import {dailyVariant,DAILY_TWIST_IDS} from './daily-rules.js?v=hazard-polish-r72';
++import {annexMechanismPanel,annexMechanismSolved} from './annex-mechanisms.js?v=hazard-polish-r72';
++import {freightEscortStatus,FREIGHT_ESCORT_DURATION,freightEscortPhaseReady} from './freight-escort.js?v=hazard-polish-r72';
++import {initialMechanism,mechanismAction,mechanismSolved,mechanismStateValid,mechanismPanel,nextMechanismAction} from './physical-puzzles.js?v=hazard-polish-r72';
++import {puzzleAccessVisible,puzzleAccessPoint} from './puzzle-access.js?v=hazard-polish-r72';
++import {OPERATION_ROUTES} from './operation-routes.js?v=hazard-polish-r72';
++import {WIRE_LAYOUT,WIRE_SOLUTION,junctionPorts,createWireCircuit,rotateJunction,powerCircuit} from './wire-circuit.js?v=hazard-polish-r72';
++import {DIFFICULTY_RULES} from './difficulty.js?v=hazard-polish-r72';
++import {buildSquadQueue,hashSeed} from './enemy-squads.js?v=hazard-polish-r72';
++import {campaignThreat,encounterDepth} from './campaign-threat.js?v=hazard-polish-r72';
++import {ZONE_OBJECTIVES,OBJECTIVE_RULES,createObjective,stepObjective,damageObjective,isSaboteurSpawn,burstSize,finalBurst,normalizeObjective} from './room-objectives.js?v=hazard-polish-r72';
+ export function progressionSequences(remix=false){return remix?{archive:['square','triangle','circle'],power:['power-c','power-a','power-b'],valves:['valve-b','valve-a','valve-b','valve-a']}:{archive:['triangle','circle','square'],power:['power-a','power-b','power-c'],valves:['valve-a','valve-b','valve-a','valve-b']};}
+ // Facility progression is pure state, independent of rendering and collision.
+ // Door 0's pressure-plate power requirement remains owned by pressure-puzzle.js.
+diff --git a/tmp/nulldelve-hazard-backup-2/src/puzzle-art.js b/src/puzzle-art.js
+index 9e6d31a..954b74f 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/puzzle-art.js
++++ b/src/puzzle-art.js
+@@ -3,16 +3,16 @@ import * as THREE from '../vendor/three.module.js';
+ /** Visuals only: the puzzle controller owns pushing, seating and unlocking. */
+ export function createPuzzleArt(scene, box, crates, plates, door) {
+   const root=new THREE.Group();root.name='pressure-plate-puzzle';scene.add(root);
+-  const dark=new THREE.MeshStandardMaterial({color:0x29313d,roughness:.8,metalness:.3});
+-  const yellow=new THREE.MeshStandardMaterial({color:0xc5a573,roughness:.65,metalness:.2});
+-  const bodyMaterial=new THREE.MeshStandardMaterial({color:0x778493,roughness:.75,metalness:.3});
++  const dark=new THREE.MeshStandardMaterial({color:0x141310,roughness:.8,metalness:.3});
++  const yellow=new THREE.MeshStandardMaterial({color:0xffc400,roughness:.55,metalness:.15});
++  const bodyMaterial=new THREE.MeshStandardMaterial({color:0x4a463d,roughness:.75,metalness:.3});
+   const cube=new THREE.BoxGeometry(1,1,1);
+   function part(parent,x,y,z,w,h,d,material){
+     const mesh=new THREE.Mesh(cube,material);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+   }
+-  function stencil(text,w,h,color='#d7c29e'){
++  function stencil(text,w,h,color='#ffc400'){
+     const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;
+-    const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.textAlign='center';ctx.font='bold 42px monospace';ctx.fillText(text,128,60);
++    const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.textAlign='center';ctx.font="64px 'Bebas Neue','Arial Narrow',sans-serif";ctx.fillText(text,128,60);
+ 
+     const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;
+     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));mesh.rotation.x=-Math.PI/2;return mesh;
+@@ -43,13 +43,14 @@ export function createPuzzleArt(scene, box, crates, plates, door) {
+   }
+   const indicators=[],marks=[];
+   const lampGeo=new THREE.CylinderGeometry(.085,.085,.035,12);
+-  const green=new THREE.Color(0x9acfe9),red=new THREE.Color(0xf07953);
++  // Hazard: green = seated, danger red = still waiting.
++  const green=new THREE.Color(0x7bd88f),red=new THREE.Color(0xff3b26);
+   const plateViews=plates.map((plate,index)=>{
+     const g=new THREE.Group();g.name=`pressure-sensor-${index?'B':'A'}`;g.position.set(plate.x,0,plate.z);root.add(g);
+     part(g,0,.04,0,1.5,.08,1.5,dark);
+     const platform=part(g,0,.095,0,1.31,.055,1.31,bodyMaterial);
+     const status=new THREE.MeshBasicMaterial({color:red});
+-    const outline=new THREE.MeshBasicMaterial({color:0xd7e1ee});
++    const outline=new THREE.MeshBasicMaterial({color:0xffc400});
+     for(const side of [-1,1])for(const end of [-1,1]){part(g,side*.57,.13,end*.47,.065,.025,.26,outline);part(g,side*.47,.13,end*.57,.26,.025,.065,outline);}
+     for(const x of [-.63,.63])for(const z of [-.63,.63]){
+       const lamp=new THREE.Mesh(lampGeo,status);lamp.position.set(x,.105,z);g.add(lamp);
+@@ -70,7 +71,7 @@ export function createPuzzleArt(scene, box, crates, plates, door) {
+       const color=plate.active?green:red;plateViews[index].status.color.copy(color);indicators[index].color.copy(color);
+       plateViews[index].platform.position.y=plate.active?.065:.095;
+     });
+-    if(door.status?.material){door.status.material.color.set(door.unlocked?0x9acfe9:0xf07953);}
++    if(door.status?.material){door.status.material.color.set(door.unlocked?0x7bd88f:0xff3b26);}
+   }
+   update();return update;
+ }
+diff --git a/tmp/nulldelve-hazard-backup-2/src/puzzle-discovery.js b/src/puzzle-discovery.js
+index d42d2cf..67106a7 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/puzzle-discovery.js
++++ b/src/puzzle-discovery.js
+@@ -1,4 +1,4 @@
+-import {compatibleStorage} from './storage-compat.js?v=hazard-rank-r71';
++import {compatibleStorage} from './storage-compat.js?v=hazard-polish-r72';
+ export const PUZZLE_DISCOVERY_KEY='nulldelve.puzzle-discovery.v1';
+ const kinds={glyph:'glyph-cipher',relay:'timed-relays',power:'power-sequence',valve:'pressure-balance',wire:'wire-network',artifact:'artifact-seal'};
+ export function encounteredPuzzles({player,devices=[],plates=[],visible=()=>false}){
+diff --git a/tmp/nulldelve-hazard-backup-2/src/puzzle-hints.js b/src/puzzle-hints.js
+index 8c113d4..f1aae34 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/puzzle-hints.js
++++ b/src/puzzle-hints.js
+@@ -1,4 +1,4 @@
+-import {ARTIFACTS} from './progression.js?v=hazard-rank-r71';
++import {ARTIFACTS} from './progression.js?v=hazard-polish-r72';
+ /** Player-requested hints reveal one layer at a time, only for the nearby puzzle. */
+ const PUZZLES=[
+  {id:'freight-drain',title:'Freight flood control',bounds:[154,171,23,37],unsolved:c=>c.state.operationId==='freight'&&!c.state.operationTasks?.freightDrain},
+diff --git a/tmp/nulldelve-hazard-backup-2/src/puzzle-lab.js b/src/puzzle-lab.js
+index 4093b7d..0048348 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/puzzle-lab.js
++++ b/src/puzzle-lab.js
+@@ -76,7 +76,7 @@ export function referencePuzzleHint(preset={},level=1){
+ }
+ async function startWorkshop(){
+  if(new URLSearchParams(location.search).has('embedded'))document.body.classList.add('embedded-journal');
+- const $=id=>document.getElementById(id),{PUZZLE_PRESETS:allPresets}=await import('./puzzle-presets.js?v=hazard-rank-r71'),{createPuzzleDiscovery}=await import('./puzzle-discovery.js?v=hazard-rank-r71');
++ const $=id=>document.getElementById(id),{PUZZLE_PRESETS:allPresets}=await import('./puzzle-presets.js?v=hazard-polish-r72'),{createPuzzleDiscovery}=await import('./puzzle-discovery.js?v=hazard-polish-r72');
+  const discovered=new Set(createPuzzleDiscovery().list()),presets=allPresets.filter(p=>discovered.has(p.id));
+  for(const id of ['setup-form','solution-details','puzzle-controls','puzzle-readouts','puzzle-state','puzzle-feedback','reset-puzzle','export-setup']){const element=$(id);if(element)element.hidden=true;}
+  if(!presets.length){$('catalog-count').textContent='Field notes';$('filter-count').textContent='';$('puzzle-title').textContent='No systems recorded';$('puzzle-objective').textContent='Discover systems while exploring.';document.body.classList.add('empty-journal');return;}
+diff --git a/tmp/nulldelve-hazard-backup-2/src/puzzle-presets.js b/src/puzzle-presets.js
+index d200fef..e929e2a 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/puzzle-presets.js
++++ b/src/puzzle-presets.js
+@@ -1,5 +1,5 @@
+-import {registerPuzzleController,registerPuzzleMetadata} from './puzzle-runtime.js?v=hazard-rank-r71';
+-export {createPuzzlePreset} from './puzzle-runtime.js?v=hazard-rank-r71';
++import {registerPuzzleController,registerPuzzleMetadata} from './puzzle-runtime.js?v=hazard-polish-r72';
++export {createPuzzlePreset} from './puzzle-runtime.js?v=hazard-polish-r72';
+ const entries=[
+  ['pressure-plates','Cargo counterweights','Distribute physical crate mass across two door circuits.','weights','Use the crate markings; each plate measures total mass.','A crate can occupy only one plate. Combine smaller masses when needed.','Match both plate totals to the posted circuit ratings.','Split three marked crates between the two rated plates.'],
+  ['glyph-cipher','Archive maintenance cipher','Decode a facility service code from ordered industrial markings.','sequence','The maintenance record gives an ordered set of symbols.','A wrong key clears the partial code. Read left to right.','Press the symbols in the service record order.','Enter the displayed service-record symbol order without a mismatch.'],
+diff --git a/tmp/nulldelve-hazard-backup-2/src/puzzle-settings-ui.js b/src/puzzle-settings-ui.js
+index 28adbe6..9fe6ef4 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/puzzle-settings-ui.js
++++ b/src/puzzle-settings-ui.js
+@@ -1,4 +1,4 @@
+-import {createHardwareControl,createMechanismInstrument} from './puzzle-hardware.js?v=hazard-rank-r71';
++import {createHardwareControl,createMechanismInstrument} from './puzzle-hardware.js?v=hazard-polish-r72';
+ /** The lever travel maps to discrete positions; no target settings enter this view. */
+ export function leverValueAt(clientY,rect,min,max){const compact=rect.height<=140,offset=compact?36:44,bottom=compact?50:79,top=rect.top+offset,travel=Math.max(1,rect.height-offset-bottom),t=Math.max(0,Math.min(1,(clientY-top)/travel));return Math.round(max-t*(max-min));}
+ export function createPuzzleSettingsUI({getPanel,onAdjust,onTest,onPress=()=>({ok:false}),onOpen=()=>{},onClose=()=>{}}){
+diff --git a/tmp/nulldelve-hazard-backup-2/src/roach-death.js b/src/roach-death.js
+index 99e7e03..870ac13 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/roach-death.js
++++ b/src/roach-death.js
+@@ -1,4 +1,4 @@
+-import {poseRoachDeath} from './roach.js?v=hazard-rank-r71';
++import {poseRoachDeath} from './roach.js?v=hazard-polish-r72';
+ /** Dead roaches play a short death animation, rest on the floor, then sink away. */
+ export function createCorpses(scene,{dying=.35,rest=8,sink=1}={}){
+  const corpses=[];let limit=18;
+diff --git a/tmp/nulldelve-hazard-backup-2/src/run-perks.js b/src/run-perks.js
+index 7a7a86d..ff29a69 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/run-perks.js
++++ b/src/run-perks.js
+@@ -3,7 +3,7 @@
+  * the current deployment only and are saved with checkpoints. Daily Breach
+  * never offers perks, so its leaderboard stays identical for every player.
+  */
+-import {createRng,hashSeed} from './enemy-squads.js?v=hazard-rank-r71';
++import {createRng,hashSeed} from './enemy-squads.js?v=hazard-polish-r72';
+ 
+ export const RUN_PERKS=Object.freeze([
+  {id:'rapid',name:'Hair trigger',icon:'⚡',text:'Fire 20% faster.'},
+diff --git a/tmp/nulldelve-hazard-backup-2/src/save-slots.js b/src/save-slots.js
+index ef0fc7e..f58fa07 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/save-slots.js
++++ b/src/save-slots.js
+@@ -1,10 +1,10 @@
+ import {earnedKillXP} from './player-level.js';
+-import {createFieldSkills,normalizeFieldSkill,FIELD_SKILLS_KEY} from './field-skills.js?v=hazard-rank-r71';
+-import {compatibleStorage,LEGACY_BACKUP_FORMAT} from './storage-compat.js?v=hazard-rank-r71';
+-import {normalizeCampaignProfile,defaultCampaignProfile,CAMPAIGN_PROFILE_KEY} from './campaign-profile.js?v=hazard-rank-r71';
+-import {createCampaignProgress,normalizeCampaignProgress,CAMPAIGN_PROGRESS_KEY} from './campaign-progress.js?v=hazard-rank-r71';
+-import {validateSnapshot} from './snapshot-validation.js?v=hazard-rank-r71';
+-import {normalizeSettings} from './controls.js?v=hazard-rank-r71';
++import {createFieldSkills,normalizeFieldSkill,FIELD_SKILLS_KEY} from './field-skills.js?v=hazard-polish-r72';
++import {compatibleStorage,LEGACY_BACKUP_FORMAT} from './storage-compat.js?v=hazard-polish-r72';
++import {normalizeCampaignProfile,defaultCampaignProfile,CAMPAIGN_PROFILE_KEY} from './campaign-profile.js?v=hazard-polish-r72';
++import {createCampaignProgress,normalizeCampaignProgress,CAMPAIGN_PROGRESS_KEY} from './campaign-progress.js?v=hazard-polish-r72';
++import {validateSnapshot} from './snapshot-validation.js?v=hazard-polish-r72';
++import {normalizeSettings} from './controls.js?v=hazard-polish-r72';
+ const KEY='nulldelve.saves.v2';
+ const VERSION=2;
+ const CHECKPOINT_KEY='nulldelve.autosave.v1';
+diff --git a/tmp/nulldelve-hazard-backup-2/src/session-rules.js b/src/session-rules.js
+index 6da6924..9858c9b 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/session-rules.js
++++ b/src/session-rules.js
+@@ -1,5 +1,5 @@
+-import {normalizeCampaignOperation} from './campaign-operations.js?v=hazard-rank-r71';
+-import {dailyChallenge} from './daily-breach.js?v=hazard-rank-r71';
++import {normalizeCampaignOperation} from './campaign-operations.js?v=hazard-polish-r72';
++import {dailyChallenge} from './daily-breach.js?v=hazard-polish-r72';
+ /** Session rules shared by the browser game and its regression checks. */
+ export function createFixedStepper(step=1/60,maxCatchup=.5){
+  let accumulator=0;
+diff --git a/tmp/nulldelve-hazard-backup-2/src/shop-ui.js b/src/shop-ui.js
+index cce5597..f737a5b 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/shop-ui.js
++++ b/src/shop-ui.js
+@@ -1,6 +1,6 @@
+-import {weaponThumbnail} from './weapon-preview.js?v=hazard-rank-r71';
+-import {createItemIcon} from './item-icons.js?v=hazard-rank-r71';
+-import {formatKey} from './controls.js?v=hazard-rank-r71';
++import {weaponThumbnail} from './weapon-preview.js?v=hazard-polish-r72';
++import {createItemIcon} from './item-icons.js?v=hazard-polish-r72';
++import {formatKey} from './controls.js?v=hazard-polish-r72';
+ const SVG_NS='http://www.w3.org/2000/svg';
+ function element(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
+ const integer=value=>Number.isFinite(Number(value))?Math.max(0,Math.floor(Number(value))):0;
+diff --git a/tmp/nulldelve-hazard-backup-2/src/signal-layout.js b/src/signal-layout.js
+index 37d712d..b4f73ec 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/signal-layout.js
++++ b/src/signal-layout.js
+@@ -1,4 +1,4 @@
+-import {EXPLORATION_ROOMS,carveExploration} from './exploration.js?v=hazard-rank-r71';
++import {EXPLORATION_ROOMS,carveExploration} from './exploration.js?v=hazard-polish-r72';
+ import * as THREE from '../vendor/three.module.js';
+ /** Communications annex keeps every earlier coordinate and door index stable. */
+ export const SIGNAL_ROOMS=Object.freeze([
+diff --git a/tmp/nulldelve-hazard-backup-2/src/snapshot-validation.js b/src/snapshot-validation.js
+index 3f967ae..0c4a121 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/snapshot-validation.js
++++ b/src/snapshot-validation.js
+@@ -1,11 +1,11 @@
+-import {createFieldAbility} from './field-ability.js?v=hazard-rank-r71';
+-import {EXPLORATION_EVENTS} from './exploration.js?v=hazard-rank-r71';
+-import {WORLD_WIDTH,WORLD_HEIGHT,WORLD_DOOR_COUNT,FREIGHT_WIDTH,FREIGHT_HEIGHT,FREIGHT_DOOR_COUNT,PREVIOUS_WIDTH,PREVIOUS_HEIGHT,PREVIOUS_DOOR_COUNT,LEGACY_WIDTH,LEGACY_HEIGHT,LEGACY_DOOR_COUNT} from './world-layout.js?v=hazard-rank-r71';
+-import {validateBarrelSnapshot} from './explosive-barrels.js?v=hazard-rank-r71';
+-import {PRIMARY_WEAPONS} from './arsenal.js?v=hazard-rank-r71';
+-import {normalizeCampaignOperation} from './campaign-operations.js?v=hazard-rank-r71';
+-import {createProgression} from './progression.js?v=hazard-rank-r71';
+-import {createRunPerks} from './run-perks.js?v=hazard-rank-r71';
++import {createFieldAbility} from './field-ability.js?v=hazard-polish-r72';
++import {EXPLORATION_EVENTS} from './exploration.js?v=hazard-polish-r72';
++import {WORLD_WIDTH,WORLD_HEIGHT,WORLD_DOOR_COUNT,FREIGHT_WIDTH,FREIGHT_HEIGHT,FREIGHT_DOOR_COUNT,PREVIOUS_WIDTH,PREVIOUS_HEIGHT,PREVIOUS_DOOR_COUNT,LEGACY_WIDTH,LEGACY_HEIGHT,LEGACY_DOOR_COUNT} from './world-layout.js?v=hazard-polish-r72';
++import {validateBarrelSnapshot} from './explosive-barrels.js?v=hazard-polish-r72';
++import {PRIMARY_WEAPONS} from './arsenal.js?v=hazard-polish-r72';
++import {normalizeCampaignOperation} from './campaign-operations.js?v=hazard-polish-r72';
++import {createProgression} from './progression.js?v=hazard-polish-r72';
++import {createRunPerks} from './run-perks.js?v=hazard-polish-r72';
+ const object=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
+ const finite=(value,min=-Infinity,max=Infinity)=>Number.isFinite(value)&&value>=min&&value<=max;
+ const variants=new Set(['normal','runner','brute','charger','sentinel','screecher','leaper','spitter','mender','boss']);
+diff --git a/tmp/nulldelve-hazard-backup-2/src/transit-art.js b/src/transit-art.js
+index d946b0d..0ed7078 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/transit-art.js
++++ b/src/transit-art.js
+@@ -1,5 +1,5 @@
+ import * as THREE from '../vendor/three.module.js';
+-import {LIFT_LINKS,STAIR_PASSAGES} from './transit.js?v=hazard-rank-r71';
++import {LIFT_LINKS,STAIR_PASSAGES} from './transit.js?v=hazard-polish-r72';
+ /** Shallow shafts and closed safety rails distinguish transfers from walking lanes. */
+ export function buildTransitArt(scene){
+  const root=new THREE.Group();root.name='facility-transit';scene.add(root);const geo=new THREE.BoxGeometry(1,1,1),materials=new Map(),batches=new Map();
+diff --git a/tmp/nulldelve-hazard-backup-2/src/weapon-attachments.js b/src/weapon-attachments.js
+index a2839e9..df20cb2 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/weapon-attachments.js
++++ b/src/weapon-attachments.js
+@@ -1,4 +1,4 @@
+-import {PRIMARY_WEAPONS} from './arsenal.js?v=hazard-rank-r71';
++import {PRIMARY_WEAPONS} from './arsenal.js?v=hazard-polish-r72';
+ const STANDARD=Object.freeze({id:'standard',name:'Standard',description:'Original weapon handling.'});
+ const SINGLE=Object.freeze([STANDARD,Object.freeze({id:'handling',name:'Fast handling',description:'Reload −0.25s · range −15%'}),Object.freeze({id:'precision',name:'Long barrel',description:'Range +20% · firing interval +15%'})]);
+ const PELLET=Object.freeze([STANDARD,Object.freeze({id:'choke',name:'Tight choke',description:'Spread −40% · stagger −35%'}),Object.freeze({id:'breacher',name:'Breaching kit',description:'Stagger +30% · spread +15%'})]);
+diff --git a/tmp/nulldelve-hazard-backup-2/src/weapon-preview.js b/src/weapon-preview.js
+index 8272654..a405472 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/weapon-preview.js
++++ b/src/weapon-preview.js
+@@ -1,5 +1,5 @@
+ import * as THREE from '../vendor/three.module.js';
+-import {weapon,applyUpgradeLook} from './weapons.js?v=hazard-rank-r71';
++import {weapon,applyUpgradeLook} from './weapons.js?v=hazard-polish-r72';
+ export const WEAPON_PREVIEW_LABELS=Object.freeze({rifle:'MK4 carbine',carbine:'MK4 carbine',smg:'VX9 SMG',shotgun:'BREACH-12 shotgun',marksman:'SABLE DMR marksman rifle',lmg:'M60 WARDEN light machine gun',hush:'HUSH-9 precision carbine',scattergun:'TWIN drum scattergun',kestrel:'KESTREL bullpup battle rifle',mantis:'MANTIS heavy anti-mutation rifle',jackal:'JACKAL riot slug launcher',vesper:'VESPER needle carbine',lancet:'LANCET penetration rifle',orison:'ORISON burst carbine',pistol:'P9 sidearm'});
+ /** Long barrels and bulky magazines fit the same preview without cropping. */
+ export function frameWeaponPreview(model){
+diff --git a/tmp/nulldelve-hazard-backup-2/src/wire-circuit-art.js b/src/wire-circuit-art.js
+index 2ccf13c..f81e792 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/wire-circuit-art.js
++++ b/src/wire-circuit-art.js
+@@ -1,5 +1,5 @@
+ import * as THREE from '../vendor/three.module.js';
+-import {WIRE_LAYOUT,WIRE_LINKS,junctionPorts,evaluateCircuit} from './wire-circuit.js?v=hazard-rank-r71';
++import {WIRE_LAYOUT,WIRE_LINKS,junctionPorts,evaluateCircuit} from './wire-circuit.js?v=hazard-polish-r72';
+ 
+ /** The actual cross-room cable follows the same authored port graph as the puzzle. */
+ export function createWireCircuitArt(scene,state){
+diff --git a/tmp/nulldelve-hazard-backup-2/src/world-landmarks.js b/src/world-landmarks.js
+index a396203..c6b2523 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/world-landmarks.js
++++ b/src/world-landmarks.js
+@@ -1,4 +1,4 @@
+-import {puzzleAccessVisible} from './puzzle-access.js?v=hazard-rank-r71';
++import {puzzleAccessVisible} from './puzzle-access.js?v=hazard-polish-r72';
+ const BANKS={glyph:'breach',relay:'breach',power:'research',valve:'containment',wire:'command'};
+ const TASKS={commandFuse:'command',commandRepair:'command',researchCoolant:'research',evacPower:'containment',nestStart:'nest',nestLink:'nest',nestDecode:'nest'};
+ export function worldLandmarkVisible(device,{operation}={}){
+diff --git a/tmp/nulldelve-hazard-backup-2/src/world-position-recovery.js b/src/world-position-recovery.js
+index f953761..075591f 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/world-position-recovery.js
++++ b/src/world-position-recovery.js
+@@ -1,5 +1,5 @@
+-import {FREIGHT_ROOMS} from './freight-layout.js?v=hazard-rank-r71';
+-import {SIGNAL_ROOMS} from './signal-layout.js?v=hazard-rank-r71';
++import {FREIGHT_ROOMS} from './freight-layout.js?v=hazard-polish-r72';
++import {SIGNAL_ROOMS} from './signal-layout.js?v=hazard-polish-r72';
+ /** Recover legacy checkpoints inside reshaped rooms without crossing a sector gate. */
+ export function recoverWorldPosition(player,{operation,blocked=()=>false,radius=.32}={}){
+  if(!player||!Number.isFinite(player.x)||!Number.isFinite(player.z)||!blocked(player.x,player.z,radius))return false;
+diff --git a/tmp/nulldelve-hazard-backup-2/src/world-render.js b/src/world-render.js
+index cb97e74..d120742 100644
+--- a/tmp/nulldelve-hazard-backup-2/src/world-render.js
++++ b/src/world-render.js
+@@ -1,5 +1,5 @@
+ import * as THREE from '../vendor/three.module.js';
+-import {HOSPITAL_ROOMS} from './hospital-layout.js?v=hazard-rank-r71';
++import {HOSPITAL_ROOMS} from './hospital-layout.js?v=hazard-polish-r72';
+ /** Hazard tape: one tiny shared yellow/black diagonal-stripe texture for the wall tops (null outside a browser). */
+ function hazardTape(){
+  if(typeof document==='undefined')return null;
+diff --git a/tmp/nulldelve-hazard-backup-2/index.html b/index.html
+index b5a4623..d34cb3d 100644
+--- a/tmp/nulldelve-hazard-backup-2/index.html
++++ b/index.html
+@@ -1 +1,20 @@
+-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>#overlay:has(>.startup-loading),#overlay:has(>.startup-error){position:fixed;inset:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:20px;background:#101620;color:#dbe2ec;z-index:100}#overlay>.startup-loading,#overlay>.startup-error{text-align:center}</style><title>NULLDELVE — Tactical breach</title><meta name="description" content="An early playable preview of Nulldelve: explore a dark facility, reroute its power, and survive mutated swarms. Free browser game with desktop and experimental touch controls."><meta name="theme-color" content="#0b0b0a"><link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><link rel="canonical" href="https://ajavadinezhad.github.io/nulldelve/"><meta property="og:type" content="website"><meta property="og:title" content="Nulldelve — Early playable preview"><meta property="og:description" content="Explore. Restore power. Survive the swarm. A tactical mystery shooter you can play in your browser."><meta property="og:url" content="https://ajavadinezhad.github.io/nulldelve/"><meta property="og:image" content="https://ajavadinezhad.github.io/nulldelve/assets/preview/share-card.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Nulldelve gameplay inside an infested industrial facility"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Nulldelve — Early playable preview"><meta name="twitter:description" content="Explore. Restore power. Survive the swarm. Play the early browser preview."><meta name="twitter:image" content="https://ajavadinezhad.github.io/nulldelve/assets/preview/share-card.jpg"><link rel="stylesheet" href="styles/style.css?v=hazard-rank-r71"><link rel="stylesheet" href="styles/game-menu.css?v=hazard-rank-r71"><link rel="stylesheet" href="styles/shop.css?v=hazard-rank-r71"><link rel="stylesheet" href="styles/ui-theme.css?v=hazard-rank-r71"><link rel="stylesheet" href="styles/touch-controls.css?v=android-cloud-r62-phone3"><link rel="stylesheet" href="styles/field-journal.css?v=hazard-rank-r71"><link rel="stylesheet" href="styles/puzzle-settings.css?v=hazard-rank-r71"><link rel="stylesheet" href="styles/lobby.css?v=hazard-rank-r71"><link rel="stylesheet" href="styles/visual-hud.css?v=hazard-rank-r71"><link rel="stylesheet" href="styles/hazard.css?v=hazard-rank-r71"></head><body><canvas id="game" tabindex="0"></canvas><div class="hud"><header><div class="brand">NULL<span>DELVE</span><small>TACTICAL BREACH / OPERATION 01</small></div><div class="hud-menu-controls"><button id="replay-guidance" type="button" hidden aria-label="Buy next-step camera assistance for 20 coins" title="Next step · 20 coins"><img src="assets/camera.svg" alt=""><small>20</small></button><button id="help-button" aria-expanded="false" aria-controls="controls-help" aria-label="Controls help" title="Help (H)"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.6V15M12 18.5v.5"/></svg></button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></div></header><section class="map-panel" aria-label="Discovered facility map"><div class="map-heading"><span class="sector" id="sector">INSERTION</span><span id="map-progress">0% MAPPED</span></div><canvas id="minimap" role="img" aria-label="Minimap of discovered areas. The arrow marks your position and aim direction; dark areas are unexplored."></canvas><button id="toggle-map" type="button" aria-label="Open map" title="Map (M)"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><div class="map-key"><span>▲ YOU</span><span>DIM · EXPLORED</span></div></section><aside class="mission-note" hidden><div class="mission-guidance" aria-label="Current mission objective"><h2 id="objective" data-cue="search"></h2><p id="hint" hidden></p></div><span id="intel">◇ INTEL NOT RECOVERED</span><span id="rooms" hidden>1 / 14</span></aside><div class="player-status"><div class="vital"><span class="status-caption visually-hidden">Health</span><strong class="health-readout"><svg class="hud-glyph heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.5A4 4 0 0 1 12 8a4 4 0 0 1 8 1.5C20 15 12 20 12 20z"/></svg><b id="health">100</b></strong><div class="track"><i id="healthbar"></i></div><div class="armor-meter"><span class="armor-readout"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg><span id="armor" aria-label="Armor">0</span></span><div class="track armor-track" role="progressbar" aria-label="Armor" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0"><i id="armorbar"></i></div></div><span id="credits" aria-label="Coins"><img src="./assets/cash.svg" alt="" aria-hidden="true"><span id="cash-amount">150</span></span></div><div class="weapon-status"><canvas id="weapon-preview" role="img" aria-label="Equipped weapon preview"></canvas><div class="ammo-status"><span class="status-caption" id="weapon">MK4 CARBINE</span><div class="ammo-readout"><svg class="ammo-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 13V9l4-6 4 6v4m-8 0h8v15H6zm12 0V9l4-6 4 6v4m-8 0h8v15h-8zM6 24h8m4 0h8"/></svg><strong id="ammo">24 / 24</strong></div><small id="reserve" class="reserve-count" aria-label="Reserve ammo">120</small></div></div><div class="gear-line"><span id="items" class="inventory-items"><button id="use-skill" class="inventory-item field-ability" type="button" hidden aria-label="Field ability"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m18 3-9 14h8l-4 12 12-17h-9z"/></svg><b>V</b></button><button id="use-medkit" class="inventory-item" type="button" aria-label="Use medkit"><img src="./assets/medkit.svg" alt="" aria-hidden="true"><span class="item-name">Medkit</span><b id="medkit-count">0</b><kbd id="medkit-key">Q</kbd></button><span class="grenade-controls"><button id="use-grenade" class="inventory-item" type="button" aria-label="Throw grenade"><img id="grenade-icon" src="./assets/grenade.svg" alt="" aria-hidden="true"><span id="grenade-name" class="item-name">Frag grenade</span><b id="grenade-count">0</b><kbd id="grenade-key">G</kbd></button><button id="switch-grenade" type="button" aria-label="Switch grenade type" title="Switch grenade type" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-3-3M16 13H4l3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="grenade-type-label">Swap</span></button></span></span></div><div class="xp-meter"><span id="player-level">Lv 1</span><span id="player-xp-count">0 / 150 XP</span><progress id="player-xp" aria-label="XP to next level" value="0" max="150"></progress></div></div><section id="touch-controls" hidden aria-label="Touch controls"></section><footer id="controls-help" hidden><span><kbd>W A S D</kbd> Move</span><span><kbd>MOUSE / ARROWS</kbd> Aim</span><span><kbd>CLICK / SPACE</kbd> Fire</span><span><kbd>R</kbd> Reload</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>E</kbd> Door</span><span><kbd>1 / 2</kbd> Weapons</span><span><kbd>SCROLL</kbd> Zoom</span><span><kbd>T</kbd> Reset puzzle crates</span><span><kbd>B</kbd> Armory</span><span><kbd>Q</kbd> Medkit</span><span><kbd>G</kbd> Grenade</span><span><kbd>M</kbd> Full map</span><span><kbd>H</kbd> Close help</span></footer><div id="hud-status" class="screen-reader-only" role="status" aria-live="polite" aria-atomic="true"></div><div class="hud-feedback"><p id="level-up-notice" class="level-up-notice" role="status" aria-atomic="true"></p><section id="tutorial" hidden aria-label="Field training"></section><div id="toast" role="status" aria-atomic="true"></div><div id="checkpoint-note" role="status"></div></div><div id="horde-status" hidden></div><div id="combo-meter" hidden aria-live="off"><b></b><i aria-hidden="true"></i></div><div id="run-perks" hidden aria-label="Run perks"></div><div id="interact"></div><div class="crosshair" id="crosshair"></div></div><section id="overlay"><div class="startup-loading" role="status" aria-live="polite"><span class="loading-mark" aria-hidden="true"></span><h1>NULLDELVE</h1><p>Preparing the facility…</p><noscript>Enable JavaScript to play.</noscript></div></section><script type="module" src="src/bootstrap.js?v=hazard-rank-r71"></script></body></html>
++<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="preload" href="assets/fonts/bebas-neue-400.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'Bebas Neue';font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/bebas-neue-400.woff2) format('woff2')}
++/* Hazard first-launch screen: no panel, just the logo, a taped loading bar and a status line. */
++#overlay:has(>.startup-loading),#overlay:has(>.startup-error){position:fixed;inset:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;background:radial-gradient(ellipse 90% 80% at 62% 40%,#2c2a26 0,#141311 55%,#0b0b0a 100%);color:#f6f4ee;z-index:100;overflow:hidden}
++#overlay:has(>.startup-loading)::before,#overlay:has(>.startup-loading)::after,#overlay:has(>.startup-error)::before,#overlay:has(>.startup-error)::after{content:"";position:absolute;left:0;right:0;height:14px;background:repeating-linear-gradient(-45deg,#ffc400 0 14px,#0b0b0a 14px 28px)}
++#overlay:has(>.startup-loading)::before,#overlay:has(>.startup-error)::before{top:0}#overlay:has(>.startup-loading)::after,#overlay:has(>.startup-error)::after{bottom:0}
++#overlay>.startup-loading{position:relative;width:min(560px,100%)!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;text-align:left!important;display:flex;flex-direction:column;gap:14px;font-family:'Bebas Neue','Arial Narrow',Impact,sans-serif}
++.startup-loading .boot-roach{position:fixed;right:-6vw;bottom:4vh;width:min(58vw,560px);opacity:.28;filter:drop-shadow(10px 14px 0 #000);pointer-events:none;z-index:-1}
++.startup-loading .boot-tag{margin:0;font-size:clamp(16px,2.4vw,22px);letter-spacing:.16em;color:#ffc400}
++#overlay>.startup-loading h1{margin:0!important;display:flex;flex-direction:column;font-family:inherit!important;font-weight:400!important;font-size:clamp(78px,17vw,150px)!important;line-height:.82;letter-spacing:.01em!important;text-shadow:6px 6px 0 #000}
++.startup-loading h1 span:first-child{color:#f6f4ee}.startup-loading h1 span:last-child{color:#ffc400}
++.startup-loading .boot-bar{position:relative;height:26px;margin-top:10px;transform:skewX(-14deg);background:#000;border:3px solid #000;box-shadow:6px 6px 0 #000;overflow:hidden}
++.startup-loading .boot-bar i{position:absolute;inset:0;background:repeating-linear-gradient(-45deg,#ffc400 0 16px,#141310 16px 32px);background-size:45.25px 45.25px;animation:boot-slide .6s linear infinite}
++.startup-loading .boot-bar i::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;background:#ffc400;animation:boot-sweep 1.6s cubic-bezier(.6,0,.4,1) infinite}
++#overlay>.startup-loading p{margin:0!important;font-size:22px!important;letter-spacing:.14em;text-transform:uppercase;color:#b5afa2!important}#overlay>.startup-loading p.boot-tag{color:#ffc400!important;font-size:20px!important}
++.startup-loading .loading-mark{display:none!important}
++@keyframes boot-slide{to{background-position:45.25px 0}}@keyframes boot-sweep{0%{left:-30%}100%{left:100%}}
++@media (max-height:480px){#overlay>.startup-loading h1{font-size:clamp(48px,16vh,90px)!important;flex-direction:row;gap:.12em}.startup-loading .boot-roach{width:40vw;bottom:2vh}}
++@media (prefers-reduced-motion:reduce){.startup-loading .boot-bar i,.startup-loading .boot-bar i::after{animation:none}}
++#overlay>.startup-error{text-align:center;font-family:'Bebas Neue','Arial Narrow',sans-serif;background:#1d1c1a!important;border:3px solid #000!important;border-top:12px solid #ffc400!important;border-radius:0!important;box-shadow:8px 8px 0 #000!important;padding:24px!important;color:#f6f4ee}
++#overlay>.startup-error h1{font-family:inherit;font-weight:400;font-size:44px;margin:0 0 8px}#overlay>.startup-error button{font-family:inherit;font-size:22px;letter-spacing:.06em;background:#ffc400;color:#0b0b0a;border:2px solid #000;border-radius:0;box-shadow:4px 4px 0 #000;padding:8px 22px;cursor:pointer}#overlay>.startup-error button:focus-visible{outline:3px solid #fff;outline-offset:3px}</style><title>NULLDELVE — Tactical breach</title><meta name="description" content="An early playable preview of Nulldelve: explore a dark facility, reroute its power, and survive mutated swarms. Free browser game with desktop and experimental touch controls."><meta name="theme-color" content="#0b0b0a"><link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><link rel="canonical" href="https://ajavadinezhad.github.io/nulldelve/"><meta property="og:type" content="website"><meta property="og:title" content="Nulldelve — Early playable preview"><meta property="og:description" content="Explore. Restore power. Survive the swarm. A tactical mystery shooter you can play in your browser."><meta property="og:url" content="https://ajavadinezhad.github.io/nulldelve/"><meta property="og:image" content="https://ajavadinezhad.github.io/nulldelve/assets/preview/share-card.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Nulldelve gameplay inside an infested industrial facility"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Nulldelve — Early playable preview"><meta name="twitter:description" content="Explore. Restore power. Survive the swarm. Play the early browser preview."><meta name="twitter:image" content="https://ajavadinezhad.github.io/nulldelve/assets/preview/share-card.jpg"><link rel="stylesheet" href="styles/style.css?v=hazard-polish-r72"><link rel="stylesheet" href="styles/game-menu.css?v=hazard-polish-r72"><link rel="stylesheet" href="styles/shop.css?v=hazard-polish-r72"><link rel="stylesheet" href="styles/ui-theme.css?v=hazard-polish-r72"><link rel="stylesheet" href="styles/touch-controls.css?v=android-cloud-r62-phone3"><link rel="stylesheet" href="styles/field-journal.css?v=hazard-polish-r72"><link rel="stylesheet" href="styles/puzzle-settings.css?v=hazard-polish-r72"><link rel="stylesheet" href="styles/lobby.css?v=hazard-polish-r72"><link rel="stylesheet" href="styles/visual-hud.css?v=hazard-polish-r72"><link rel="stylesheet" href="styles/hazard.css?v=hazard-polish-r72"></head><body><canvas id="game" tabindex="0"></canvas><div class="hud"><header><div class="brand">NULL<span>DELVE</span><small>TACTICAL BREACH / OPERATION 01</small></div><div class="hud-menu-controls"><button id="replay-guidance" type="button" hidden aria-label="Buy next-step camera assistance for 20 coins" title="Next step · 20 coins"><img src="assets/camera.svg" alt=""><small>20</small></button><button id="help-button" aria-expanded="false" aria-controls="controls-help" aria-label="Controls help" title="Help (H)"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.6V15M12 18.5v.5"/></svg></button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></div></header><section class="map-panel" aria-label="Discovered facility map"><div class="map-heading"><span class="sector" id="sector">INSERTION</span><span id="map-progress">0% MAPPED</span></div><canvas id="minimap" role="img" aria-label="Minimap of discovered areas. The arrow marks your position and aim direction; dark areas are unexplored."></canvas><button id="toggle-map" type="button" aria-label="Open map" title="Map (M)"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><div class="map-key"><span>▲ YOU</span><span>DIM · EXPLORED</span></div></section><aside class="mission-note" hidden><div class="mission-guidance" aria-label="Current mission objective"><h2 id="objective" data-cue="search"></h2><p id="hint" hidden></p></div><span id="intel">◇ INTEL NOT RECOVERED</span><span id="rooms" hidden>1 / 14</span></aside><div class="player-status"><div class="vital"><span class="status-caption visually-hidden">Health</span><strong class="health-readout"><svg class="hud-glyph heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.5A4 4 0 0 1 12 8a4 4 0 0 1 8 1.5C20 15 12 20 12 20z"/></svg><b id="health">100</b></strong><div class="track"><i id="healthbar"></i></div><div class="armor-meter"><span class="armor-readout"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg><span id="armor" aria-label="Armor">0</span></span><div class="track armor-track" role="progressbar" aria-label="Armor" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0"><i id="armorbar"></i></div></div><span id="credits" aria-label="Coins"><img src="./assets/cash.svg" alt="" aria-hidden="true"><span id="cash-amount">150</span></span></div><div class="weapon-status"><canvas id="weapon-preview" role="img" aria-label="Equipped weapon preview"></canvas><div class="ammo-status"><span class="status-caption" id="weapon">MK4 CARBINE</span><div class="ammo-readout"><svg class="ammo-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 13V9l4-6 4 6v4m-8 0h8v15H6zm12 0V9l4-6 4 6v4m-8 0h8v15h-8zM6 24h8m4 0h8"/></svg><strong id="ammo">24 / 24</strong></div><small id="reserve" class="reserve-count" aria-label="Reserve ammo">120</small></div></div><div class="gear-line"><span id="items" class="inventory-items"><button id="use-skill" class="inventory-item field-ability" type="button" hidden aria-label="Field ability"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m18 3-9 14h8l-4 12 12-17h-9z"/></svg><b>V</b></button><button id="use-medkit" class="inventory-item" type="button" aria-label="Use medkit"><img src="./assets/medkit.svg" alt="" aria-hidden="true"><span class="item-name">Medkit</span><b id="medkit-count">0</b><kbd id="medkit-key">Q</kbd></button><span class="grenade-controls"><button id="use-grenade" class="inventory-item" type="button" aria-label="Throw grenade"><img id="grenade-icon" src="./assets/grenade.svg" alt="" aria-hidden="true"><span id="grenade-name" class="item-name">Frag grenade</span><b id="grenade-count">0</b><kbd id="grenade-key">G</kbd></button><button id="switch-grenade" type="button" aria-label="Switch grenade type" title="Switch grenade type" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-3-3M16 13H4l3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="grenade-type-label">Swap</span></button></span></span></div><div class="xp-meter"><span id="player-level">Lv 1</span><span id="player-xp-count">0 / 150 XP</span><progress id="player-xp" aria-label="XP to next level" value="0" max="150"></progress></div></div><section id="touch-controls" hidden aria-label="Touch controls"></section><footer id="controls-help" hidden><span><kbd>W A S D</kbd> Move</span><span><kbd>MOUSE / ARROWS</kbd> Aim</span><span><kbd>CLICK / SPACE</kbd> Fire</span><span><kbd>R</kbd> Reload</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>E</kbd> Door</span><span><kbd>1 / 2</kbd> Weapons</span><span><kbd>SCROLL</kbd> Zoom</span><span><kbd>T</kbd> Reset puzzle crates</span><span><kbd>B</kbd> Armory</span><span><kbd>Q</kbd> Medkit</span><span><kbd>G</kbd> Grenade</span><span><kbd>M</kbd> Full map</span><span><kbd>H</kbd> Close help</span></footer><div id="hud-status" class="screen-reader-only" role="status" aria-live="polite" aria-atomic="true"></div><div class="hud-feedback"><p id="level-up-notice" class="level-up-notice" role="status" aria-atomic="true"></p><section id="tutorial" hidden aria-label="Field training"></section><div id="toast" role="status" aria-atomic="true"></div><div id="checkpoint-note" role="status"></div></div><div id="horde-status" hidden></div><div id="combo-meter" hidden aria-live="off"><b></b><i aria-hidden="true"></i></div><div id="run-perks" hidden aria-label="Run perks"></div><div id="interact"></div><div class="crosshair" id="crosshair"></div></div><section id="overlay"><div class="startup-loading" role="status" aria-live="polite"><img class="boot-roach" src="assets/hazard-roach.svg" alt="" aria-hidden="true"><p class="boot-tag" aria-hidden="true">Tactical breach</p><h1 aria-label="NULLDELVE"><span>NULL</span><span>DELVE</span></h1><div class="boot-bar" aria-hidden="true"><i></i></div><p>Preparing the facility…</p><noscript>Enable JavaScript to play.</noscript></div></section><script type="module" src="src/bootstrap.js?v=hazard-polish-r72"></script></body></html>
+diff --git a/docs/hazard-rank/backup-before/tests/progression-art.test.cjs b/tests/progression-art.test.cjs
+index 0134f81..ba919a6 100644
+--- a/docs/hazard-rank/backup-before/tests/progression-art.test.cjs
++++ b/tests/progression-art.test.cjs
+@@ -9,7 +9,7 @@ test('physical puzzle diagrams expose state and constraints without printing sol
+  const remixed=createProgression({doors:[],enemies:[],spawnEnemy:()=>null,remix:true});p.restoreState(remixed.serializeState(),new Map());update();assert.ok(!texts().some(t=>/POWER ROUTE|VENT ORDER|INPUT ORDER|→/.test(t)));
+  }finally{global.document=previous;}
+ });
+-test('global relic collection updates both three-socket seals and removes only the collected pedestal item',()=>{const previous=global.document;global.document={createElement:()=>({getContext:()=>new Proxy({},{get:(target,key)=>target[key]??(()=>{}),set:(target,key,value)=>(target[key]=value,true)})})};try{const scene=new THREE.Scene(),p=createProgression({doors:[],enemies:[],spawnEnemy:()=>null}),update=createProgressionArt(scene,null,p.state);p.state.artifacts=['artifact-archive'];update();const seals=[];scene.traverse(object=>{if(object.name==='nest-artifact-seal')seals.push(object);});assert.equal(seals.length,2);for(const seal of seals){const sockets=seal.children.filter(child=>child.material?.isMeshBasicMaterial);assert.equal(sockets.length,3);assert.equal(sockets[0].material.color.getHex(),0x94cfe0);assert.equal(sockets[1].material.color.getHex(),0x4c5968);}const archive=scene.getObjectByName('interface-artifact-archive'),generator=scene.getObjectByName('interface-artifact-generator');assert.equal(archive.children.find(c=>c.geometry?.type==='OctahedronGeometry').visible,false);assert.equal(generator.children.find(c=>c.geometry?.type==='OctahedronGeometry').visible,true);}finally{global.document=previous;}});
++test('global relic collection updates both three-socket seals and removes only the collected pedestal item',()=>{const previous=global.document;global.document={createElement:()=>({getContext:()=>new Proxy({},{get:(target,key)=>target[key]??(()=>{}),set:(target,key,value)=>(target[key]=value,true)})})};try{const scene=new THREE.Scene(),p=createProgression({doors:[],enemies:[],spawnEnemy:()=>null}),update=createProgressionArt(scene,null,p.state);p.state.artifacts=['artifact-archive'];update();const seals=[];scene.traverse(object=>{if(object.name==='nest-artifact-seal')seals.push(object);});assert.equal(seals.length,2);for(const seal of seals){const sockets=seal.children.filter(child=>child.material?.isMeshBasicMaterial);assert.equal(sockets.length,3);assert.equal(sockets[0].material.color.getHex(),0xffc400);assert.equal(sockets[1].material.color.getHex(),0x3a372f);}const archive=scene.getObjectByName('interface-artifact-archive'),generator=scene.getObjectByName('interface-artifact-generator');assert.equal(archive.children.find(c=>c.geometry?.type==='OctahedronGeometry').visible,false);assert.equal(generator.children.find(c=>c.geometry?.type==='OctahedronGeometry').visible,true);}finally{global.document=previous;}});
+ 
+ test('collected research logs disappear, cannot be picked again, and stay gone after restore',()=>{
+  const previous=global.document;global.document={createElement:()=>({getContext:()=>new Proxy({},{get:(target,key)=>target[key]??(()=>{}),set:(target,key,value)=>(target[key]=value,true)})})};

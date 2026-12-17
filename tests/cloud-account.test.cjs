@@ -45,3 +45,16 @@ test('Google uses PKCE and completes without an email-code form; profiles are va
 test('disabled Google provider stays in the game with a clear message instead of opening a broken login page',async()=>{const client=createCloudAccount({storage:memory(),fetcher:async()=>response({external:{google:false}})});await client.init(CONFIG);await assert.rejects(client.beginGoogleSignIn('https://game.example/'),e=>e.code==='PROVIDER_UNAVAILABLE');assert.match(client.getState().status,/not configured/);assert.equal(client.getState().signedIn,false);});
 
 test('mandatory Google verification checks the authenticated server user, not a local welcome marker or email-only session',async()=>{let provider='email';const {client}=await signed(async url=>url.endsWith('/auth/v1/user')?response({id:UID,email:'a@example.com',app_metadata:{providers:[provider]}}):response({}));assert.equal(await client.verifyGoogleSession(),false);assert.equal(client.getState().googleVerified,false);provider='google';assert.equal(await client.verifyGoogleSession(),true);assert.equal(client.getState().googleVerified,true);await client.signOut();assert.equal(client.getState().googleVerified,false);});
+
+test('Android Google PKCE survives app restart and redeems only from the native asset entry',async()=>{
+ const {ANDROID_AUTH_REDIRECT}=require('../src/native-auth.js'),storage=memory(),calls=[];
+ const fetcher=async(url,request)=>{calls.push({url,request});return response(url.endsWith('/auth/v1/settings')?{external:{google:true}}:tokens());};
+ const a=createCloudAccount({storage,fetcher});await a.init(CONFIG);const login=await a.beginGoogleSignIn(ANDROID_AUTH_REDIRECT);
+ assert.equal(new URL(login.url).searchParams.get('redirect_to'),ANDROID_AUTH_REDIRECT);
+ const b=createCloudAccount({storage,fetcher});await b.init(CONFIG);
+ await assert.rejects(b.consumeSignInLink({href:'https://evil.example/?code=test',redirectTo:ANDROID_AUTH_REDIRECT,replaceURL:()=>{}}),e=>e.code==='INVALID_LINK');
+ await b.consumeSignInLink({href:'https://appassets.androidplatform.net/assets/game/index.html?code=native-code',redirectTo:ANDROID_AUTH_REDIRECT,replaceURL:()=>{}});
+ assert.equal(b.getState().signedIn,true);const exchange=calls.find(c=>c.url.includes('grant_type=pkce'));assert.equal(JSON.parse(exchange.request.body).auth_code,'native-code');assert.match(JSON.parse(exchange.request.body).code_verifier,/^[\w-]{43}$/);
+ assert.doesNotMatch(login.url,/code_verifier|private-access/);
+ for(const redirect of ['other://auth/callback','com.ajavadinezhad.nulldelve://evil/callback',ANDROID_AUTH_REDIRECT+'?anything=1'])await assert.rejects(a.beginGoogleSignIn(redirect),e=>e.code==='INVALID_REDIRECT');
+});

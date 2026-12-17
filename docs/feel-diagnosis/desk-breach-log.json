@@ -1,0 +1,1602 @@
+{
+ "summary": {
+  "name": "desk-breach",
+  "mobile": false,
+  "firstShot": 10.4,
+  "firstSeen": 10.2,
+  "firstKill": 10.4,
+  "kills": 25,
+  "samples": 2436,
+  "emptyPct": 98.3,
+  "pausedPct": 0.4,
+  "peak": 2,
+  "hpLow": 100,
+  "fps": {
+   "avgFps": 103.9,
+   "p95ms": 22.5,
+   "frames": 24933
+  },
+  "popupCount": 135,
+  "errors": []
+ },
+ "ev": [
+  {
+   "t": 2.7,
+   "k": "shot",
+   "f": "desk-breach-01-menu.png"
+  },
+  {
+   "t": 2.8,
+   "k": "tap-deploy"
+  },
+  {
+   "t": 3.5,
+   "k": "active"
+  },
+  {
+   "t": 3.6,
+   "k": "cam",
+   "ex": {
+    "x": 32.727272727272634,
+    "y": 0
+   },
+   "ez": {
+    "x": 0,
+    "y": 32.72727272727269
+   }
+  },
+  {
+   "t": 3.6,
+   "k": "step",
+   "step": "zone:security:dormant",
+   "obj": "Power the insertion door"
+  },
+  {
+   "t": 3.8,
+   "k": "text",
+   "text": "H2#objective: Link the Security relays"
+  },
+  {
+   "t": 3.8,
+   "k": "text",
+   "text": "SECTION#tutorial: Move with W / A / S / D. Hold Shift to sprint. ✓ ✕ W A S D MOVE Shift SPRINT"
+  },
+  {
+   "t": 3.8,
+   "k": "text",
+   "text": "BUTTON.training-ok: ✓"
+  },
+  {
+   "t": 3.8,
+   "k": "text",
+   "text": "BUTTON.training-skip: ✕"
+  },
+  {
+   "t": 3.8,
+   "k": "text",
+   "text": "DIV#toast: BREACH"
+  },
+  {
+   "t": 3.8,
+   "k": "text",
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 4.2,
+   "k": "text",
+   "text": "SECTION#tutorial: V: a free short escape through the swarm. It needs time to recharge. ✓ ✕ V"
+  },
+  {
+   "t": 6,
+   "k": "stuck",
+   "p": {
+    "x": 6.292893218813458,
+    "z": 27.07336700422598,
+    "hp": 100,
+    "ammo": 30
+   },
+   "step": "zone:security:dormant",
+   "obj": "Link the Security relays"
+  },
+  {
+   "t": 9,
+   "k": "text",
+   "text": "SECTION#tutorial: E operates a nearby door or console. ✓ ✕ E"
+  },
+  {
+   "t": 9,
+   "k": "text",
+   "text": "DIV#interact: E · OPEN DOOR"
+  },
+  {
+   "t": 9.2,
+   "k": "door-E"
+  },
+  {
+   "t": 9.3,
+   "k": "text",
+   "text": "SECTION#tutorial: V: a free short escape through the swarm. It needs time to recharge. ✓ ✕ V"
+  },
+  {
+   "t": 9.3,
+   "k": "text",
+   "text": "DIV#interact: E · CLOSE DOOR"
+  },
+  {
+   "t": 10.1,
+   "k": "shot",
+   "f": "desk-breach-02-t10.png"
+  },
+  {
+   "t": 10.2,
+   "k": "first-enemy-seen",
+   "n": 1
+  },
+  {
+   "t": 10.3,
+   "k": "shot",
+   "f": "desk-breach-03-first-enemy.png"
+  },
+  {
+   "t": 10.4,
+   "k": "first-shot"
+  },
+  {
+   "t": 10.4,
+   "k": "first-kill"
+  },
+  {
+   "t": 10.5,
+   "k": "shot",
+   "f": "desk-breach-04-first-kill.png"
+  },
+  {
+   "t": 10.6,
+   "k": "text",
+   "text": "SECTION#tutorial: R reloads from reserve. Find a safe moment; it takes time. ✓ ✕ R RELOAD"
+  },
+  {
+   "t": 10.6,
+   "k": "text",
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 10.6,
+   "k": "text",
+   "text": "DIV#interact: E · SALVAGE · 20 coins"
+  },
+  {
+   "t": 11.6,
+   "k": "text",
+   "text": "DIV#interact: E · ETCHED ARCHIVE RELIC"
+  },
+  {
+   "t": 12.3,
+   "k": "text",
+   "text": "DIV#interact: E · OPEN DOOR"
+  },
+  {
+   "t": 12.6,
+   "k": "door-E"
+  },
+  {
+   "t": 12.7,
+   "k": "text",
+   "text": "DIV#interact: E · CLOSE DOOR"
+  },
+  {
+   "t": 13.3,
+   "k": "text",
+   "text": "DIV#combo-meter: 3 COMBO"
+  },
+  {
+   "t": 14.1,
+   "k": "text",
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 14.6,
+   "k": "door-E"
+  },
+  {
+   "t": 14.8,
+   "k": "text",
+   "text": "DIV#interact: E · CHARGE RELAY · COMPLETE"
+  },
+  {
+   "t": 17.1,
+   "k": "text",
+   "text": "DIV#interact: E · RECEIVING RELAY"
+  },
+  {
+   "t": 17.1,
+   "k": "door-E"
+  },
+  {
+   "t": 17.3,
+   "k": "shot",
+   "f": "desk-breach-05-t17.png"
+  },
+  {
+   "t": 17.4,
+   "k": "step",
+   "step": "zone:security:active",
+   "obj": "Clear security purge"
+  },
+  {
+   "t": 17.6,
+   "k": "text",
+   "text": "H2#objective: Clear security purge"
+  },
+  {
+   "t": 17.6,
+   "k": "text",
+   "text": "DIV#toast: RELAYS LINKED · SECURITY PURGE INCOMING"
+  },
+  {
+   "t": 17.6,
+   "k": "text",
+   "text": "DIV#horde-status: SECURITY PURGE · 8 LEFT"
+  },
+  {
+   "t": 18,
+   "k": "text",
+   "text": "DIV#horde-status: SECURITY PURGE · 7 LEFT"
+  },
+  {
+   "t": 18.4,
+   "k": "text",
+   "text": "DIV#horde-status: SECURITY PURGE · 6 LEFT"
+  },
+  {
+   "t": 18.4,
+   "k": "text",
+   "text": "DIV#combo-meter: 2 COMBO"
+  },
+  {
+   "t": 20.4,
+   "k": "text",
+   "text": "DIV#horde-status: SECURITY PURGE · 5 LEFT"
+  },
+  {
+   "t": 20.4,
+   "k": "text",
+   "text": "DIV#combo-meter: 3 COMBO"
+  },
+  {
+   "t": 21.2,
+   "k": "text",
+   "text": "DIV#horde-status: SECURITY PURGE · 4 LEFT"
+  },
+  {
+   "t": 21.2,
+   "k": "text",
+   "text": "DIV#combo-meter: 4 COMBO"
+  },
+  {
+   "t": 21.6,
+   "k": "text",
+   "text": "DIV#horde-status: SECURITY PURGE · 3 LEFT"
+  },
+  {
+   "t": 21.6,
+   "k": "text",
+   "text": "DIV#combo-meter: 5 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 23.1,
+   "k": "text",
+   "text": "DIV#horde-status: SECURITY PURGE · 2 LEFT"
+  },
+  {
+   "t": 23.1,
+   "k": "text",
+   "text": "DIV#combo-meter: 6 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 25.2,
+   "k": "text",
+   "text": "DIV#horde-status: SECURITY PURGE · 1 LEFT"
+  },
+  {
+   "t": 25.2,
+   "k": "text",
+   "text": "DIV#combo-meter: 7 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 25.3,
+   "k": "shot",
+   "f": "desk-breach-06-t25.png"
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "H2#objective: Survive the Storage ambush"
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "DIV#toast: NOT READY"
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "DIV#combo-meter: 8 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "DIV#perk-pick: ROOM CLEARED · PICK ONE Lasts until this operation ends. 1 ⚡ Hair trigger Fire 20% faster. 2 ◉ Keen eye +10% critical hi"
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "DIV.perk-panel: ROOM CLEARED · PICK ONE Lasts until this operation ends. 1 ⚡ Hair trigger Fire 20% faster. 2 ◉ Keen eye +10% critical hi"
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "H2#perk-pick-title: ROOM CLEARED · PICK ONE"
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "DIV.perk-cards: 1 ⚡ Hair trigger Fire 20% faster. 2 ◉ Keen eye +10% critical hit chance. 3 ▤ Scavenger Every 3rd kill refills 4 rounds."
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "BUTTON.perk-card: 1 ⚡ Hair trigger Fire 20% faster."
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "SPAN.perk-icon: ⚡"
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "BUTTON.perk-card: 2 ◉ Keen eye +10% critical hit chance."
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "SPAN.perk-icon: ◉"
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "BUTTON.perk-card: 3 ▤ Scavenger Every 3rd kill refills 4 rounds."
+  },
+  {
+   "t": 25.7,
+   "k": "text",
+   "text": "SPAN.perk-icon: ▤"
+  },
+  {
+   "t": 25.7,
+   "k": "step",
+   "step": "zone:storage:dormant",
+   "obj": "Survive the Storage ambush"
+  },
+  {
+   "t": 26.8,
+   "k": "shot",
+   "f": "desk-breach-07-paused.png"
+  },
+  {
+   "t": 26.8,
+   "k": "modal",
+   "texts": [
+    "BUTTON#replay-guidance: 20",
+    "BUTTON#help-button: Controls help, H",
+    "BUTTON#pause: Pause, Esc",
+    "BUTTON#toggle-map: Open map, M",
+    "H2#objective: Survive the Storage ambush",
+    "BUTTON#use-skill.inventory-item: 21",
+    "BUTTON#use-medkit.inventory-item: 0 Q",
+    "BUTTON#use-grenade.inventory-item: 0 G"
+   ]
+  },
+  {
+   "t": 26.9,
+   "k": "modal-click"
+  },
+  {
+   "t": 27.2,
+   "k": "text",
+   "text": "DIV#toast: PERK · HAIR TRIGGER · FIRE 20% FASTER."
+  },
+  {
+   "t": 28.6,
+   "k": "text",
+   "text": "DIV#interact: E · OPEN DOOR"
+  },
+  {
+   "t": 28.6,
+   "k": "door-E"
+  },
+  {
+   "t": 29,
+   "k": "text",
+   "text": "DIV#interact: E · CLOSE DOOR"
+  },
+  {
+   "t": 30.4,
+   "k": "text",
+   "text": "H2#objective: Clear storage ambush"
+  },
+  {
+   "t": 30.4,
+   "k": "text",
+   "text": "DIV#toast: STORAGE AMBUSH · HOLD THE ZONE"
+  },
+  {
+   "t": 30.4,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 0%"
+  },
+  {
+   "t": 30.4,
+   "k": "step",
+   "step": "zone:storage:active",
+   "obj": "Clear storage ambush"
+  },
+  {
+   "t": 30.8,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 1%"
+  },
+  {
+   "t": 30.8,
+   "k": "text",
+   "text": "DIV#interact: E · SALVAGE · 25 coins"
+  },
+  {
+   "t": 31.1,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 3%"
+  },
+  {
+   "t": 31.6,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 6%"
+  },
+  {
+   "t": 31.6,
+   "k": "text",
+   "text": "DIV#combo-meter: 2 COMBO"
+  },
+  {
+   "t": 32,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 9%"
+  },
+  {
+   "t": 32.3,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 12%"
+  },
+  {
+   "t": 32.3,
+   "k": "text",
+   "text": "DIV#combo-meter: 4 COMBO"
+  },
+  {
+   "t": 32.7,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 15%"
+  },
+  {
+   "t": 33.1,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 17%"
+  },
+  {
+   "t": 33.3,
+   "k": "shot",
+   "f": "desk-breach-08-t33.png"
+  },
+  {
+   "t": 33.6,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 21%"
+  },
+  {
+   "t": 33.6,
+   "k": "text",
+   "text": "DIV#interact: E · SALVAGE · 25 coins"
+  },
+  {
+   "t": 34,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 24%"
+  },
+  {
+   "t": 34.4,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 27%"
+  },
+  {
+   "t": 34.8,
+   "k": "text",
+   "text": "SECTION#tutorial: Checkpoint saved. Continue returns here; you do not need to save manually. ✓ ✕"
+  },
+  {
+   "t": 34.8,
+   "k": "text",
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 34.8,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 29%"
+  },
+  {
+   "t": 34.8,
+   "k": "text",
+   "text": "DIV#combo-meter: 5 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 35.2,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 32%"
+  },
+  {
+   "t": 35.6,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 35%"
+  },
+  {
+   "t": 36,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 38%"
+  },
+  {
+   "t": 36.4,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 41%"
+  },
+  {
+   "t": 36.8,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 44%"
+  },
+  {
+   "t": 37.2,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 47%"
+  },
+  {
+   "t": 37.6,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 50%"
+  },
+  {
+   "t": 38,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 53%"
+  },
+  {
+   "t": 38,
+   "k": "text",
+   "text": "DIV#interact: E · SALVAGE · 25 coins"
+  },
+  {
+   "t": 38.4,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 55%"
+  },
+  {
+   "t": 38.8,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 58%"
+  },
+  {
+   "t": 38.8,
+   "k": "text",
+   "text": "DIV#interact: E · SALVAGE · 25 coins"
+  },
+  {
+   "t": 39.2,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 61%"
+  },
+  {
+   "t": 39.5,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 63%"
+  },
+  {
+   "t": 39.9,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 66%"
+  },
+  {
+   "t": 40.3,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 69%"
+  },
+  {
+   "t": 40.3,
+   "k": "text",
+   "text": "DIV#interact: E · SALVAGE · 25 coins"
+  },
+  {
+   "t": 40.8,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 72%"
+  },
+  {
+   "t": 41.1,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 75%"
+  },
+  {
+   "t": 41.1,
+   "k": "text",
+   "text": "DIV#interact: E · SALVAGE · 25 coins"
+  },
+  {
+   "t": 41.3,
+   "k": "shot",
+   "f": "desk-breach-09-t41.png"
+  },
+  {
+   "t": 41.6,
+   "k": "text",
+   "text": "SECTION#tutorial: Checkpoint saved. Continue returns here; you do not need to save manually. ✓ ✕"
+  },
+  {
+   "t": 41.6,
+   "k": "text",
+   "text": "BUTTON.training-ok: ✓"
+  },
+  {
+   "t": 41.6,
+   "k": "text",
+   "text": "BUTTON.training-skip: ✕"
+  },
+  {
+   "t": 41.6,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 78%"
+  },
+  {
+   "t": 42,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 81%"
+  },
+  {
+   "t": 42,
+   "k": "text",
+   "text": "DIV#combo-meter: 3 COMBO"
+  },
+  {
+   "t": 42.5,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 84%"
+  },
+  {
+   "t": 42.9,
+   "k": "text",
+   "text": "SECTION#tutorial: Walk over ammo cases and medical pouches to collect what you can use. ✓ ✕"
+  },
+  {
+   "t": 42.9,
+   "k": "text",
+   "text": "BUTTON.training-ok: ✓"
+  },
+  {
+   "t": 42.9,
+   "k": "text",
+   "text": "BUTTON.training-skip: ✕"
+  },
+  {
+   "t": 42.9,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 87%"
+  },
+  {
+   "t": 42.9,
+   "k": "text",
+   "text": "DIV#combo-meter: 4 COMBO"
+  },
+  {
+   "t": 43.3,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 90%"
+  },
+  {
+   "t": 43.7,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 93%"
+  },
+  {
+   "t": 44.2,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 96%"
+  },
+  {
+   "t": 44.6,
+   "k": "text",
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 99%"
+  },
+  {
+   "t": 45,
+   "k": "text",
+   "text": "SECTION#tutorial: Walk over ammo cases and medical pouches to collect what you can use. ✓ ✕"
+  },
+  {
+   "t": 45,
+   "k": "text",
+   "text": "BUTTON.training-ok: ✓"
+  },
+  {
+   "t": 45,
+   "k": "text",
+   "text": "BUTTON.training-skip: ✕"
+  },
+  {
+   "t": 45,
+   "k": "text",
+   "text": "DIV#toast: ZONE HELD · FINAL WAVE"
+  },
+  {
+   "t": 45,
+   "k": "text",
+   "text": "DIV#horde-status: FINAL WAVE · 4 LEFT"
+  },
+  {
+   "t": 45,
+   "k": "text",
+   "text": "DIV#combo-meter: 5 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 46.3,
+   "k": "text",
+   "text": "DIV#horde-status: FINAL WAVE · 3 LEFT"
+  },
+  {
+   "t": 46.3,
+   "k": "text",
+   "text": "DIV#combo-meter: 6 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 46.7,
+   "k": "text",
+   "text": "DIV#horde-status: FINAL WAVE · 2 LEFT"
+  },
+  {
+   "t": 46.7,
+   "k": "text",
+   "text": "DIV#combo-meter: 7 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 47.1,
+   "k": "text",
+   "text": "SECTION#tutorial: Walk over ammo cases and medical pouches to collect what you can use. ✓ ✕"
+  },
+  {
+   "t": 47.1,
+   "k": "text",
+   "text": "BUTTON.training-ok: ✓"
+  },
+  {
+   "t": 47.1,
+   "k": "text",
+   "text": "BUTTON.training-skip: ✕"
+  },
+  {
+   "t": 47.1,
+   "k": "text",
+   "text": "DIV#horde-status: FINAL WAVE · 1 LEFT"
+  },
+  {
+   "t": 47.1,
+   "k": "text",
+   "text": "DIV#combo-meter: 8 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 47.8,
+   "k": "text",
+   "text": "DIV#combo-meter: 9 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 47.8,
+   "k": "text",
+   "text": "DIV#interact: E · AUTHORIZE STORAGE TRANSFER"
+  },
+  {
+   "t": 47.9,
+   "k": "step",
+   "step": "zone:done",
+   "obj": "recover archive access manifest"
+  },
+  {
+   "t": 48.1,
+   "k": "shot",
+   "f": "desk-breach-10-paused.png"
+  },
+  {
+   "t": 48.1,
+   "k": "modal",
+   "texts": [
+    "BUTTON#replay-guidance: 20",
+    "BUTTON#help-button: Controls help, H",
+    "BUTTON#pause: Pause, Esc",
+    "BUTTON#toggle-map: Open map, M",
+    "H2#objective: recover archive access manifest",
+    "BUTTON#use-skill.inventory-item: 1",
+    "BUTTON#use-medkit.inventory-item: 0 Q",
+    "BUTTON#use-grenade.inventory-item: 0 G"
+   ]
+  },
+  {
+   "t": 48.1,
+   "k": "modal-click"
+  },
+  {
+   "t": 48.3,
+   "k": "text",
+   "text": "H2#objective: recover archive access manifest"
+  },
+  {
+   "t": 48.3,
+   "k": "text",
+   "text": "SECTION#tutorial: Walk over ammo cases and medical pouches to collect what you can use. ✓ ✕"
+  },
+  {
+   "t": 48.3,
+   "k": "text",
+   "text": "BUTTON.training-ok: ✓"
+  },
+  {
+   "t": 48.3,
+   "k": "text",
+   "text": "BUTTON.training-skip: ✕"
+  },
+  {
+   "t": 48.3,
+   "k": "text",
+   "text": "DIV#toast: PERK · THICK SKIN · TAKE 15% LESS DAMAGE."
+  },
+  {
+   "t": 48.3,
+   "k": "text",
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 49.2,
+   "k": "shot",
+   "f": "desk-breach-11-t49.png"
+  },
+  {
+   "t": 54.8,
+   "k": "shot",
+   "f": "desk-breach-12-t55.png"
+  },
+  {
+   "t": 60.3,
+   "k": "shot",
+   "f": "desk-breach-13-t60.png"
+  },
+  {
+   "t": 65.9,
+   "k": "shot",
+   "f": "desk-breach-14-t66.png"
+  },
+  {
+   "t": 71.4,
+   "k": "shot",
+   "f": "desk-breach-15-t71.png"
+  },
+  {
+   "t": 76.9,
+   "k": "shot",
+   "f": "desk-breach-16-t77.png"
+  },
+  {
+   "t": 82.4,
+   "k": "shot",
+   "f": "desk-breach-17-t82.png"
+  },
+  {
+   "t": 88.2,
+   "k": "shot",
+   "f": "desk-breach-18-t88.png"
+  },
+  {
+   "t": 93.9,
+   "k": "shot",
+   "f": "desk-breach-19-t94.png"
+  },
+  {
+   "t": 99.5,
+   "k": "shot",
+   "f": "desk-breach-20-t99.png"
+  },
+  {
+   "t": 105.2,
+   "k": "shot",
+   "f": "desk-breach-21-t105.png"
+  },
+  {
+   "t": 111,
+   "k": "shot",
+   "f": "desk-breach-22-t111.png"
+  },
+  {
+   "t": 116.8,
+   "k": "shot",
+   "f": "desk-breach-23-t117.png"
+  },
+  {
+   "t": 122.5,
+   "k": "shot",
+   "f": "desk-breach-24-t122.png"
+  },
+  {
+   "t": 128.2,
+   "k": "shot",
+   "f": "desk-breach-25-t128.png"
+  },
+  {
+   "t": 133.9,
+   "k": "shot",
+   "f": "desk-breach-26-t134.png"
+  },
+  {
+   "t": 139.7,
+   "k": "shot",
+   "f": "desk-breach-27-t140.png"
+  },
+  {
+   "t": 145.3,
+   "k": "shot",
+   "f": "desk-breach-28-t145.png"
+  },
+  {
+   "t": 151,
+   "k": "shot",
+   "f": "desk-breach-29-t151.png"
+  },
+  {
+   "t": 156.6,
+   "k": "shot",
+   "f": "desk-breach-30-t157.png"
+  },
+  {
+   "t": 162.3,
+   "k": "shot",
+   "f": "desk-breach-31-t162.png"
+  },
+  {
+   "t": 168,
+   "k": "shot",
+   "f": "desk-breach-32-t168.png"
+  },
+  {
+   "t": 168.3,
+   "k": "text",
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 173.7,
+   "k": "shot",
+   "f": "desk-breach-33-t174.png"
+  },
+  {
+   "t": 179.4,
+   "k": "shot",
+   "f": "desk-breach-34-t179.png"
+  },
+  {
+   "t": 185,
+   "k": "shot",
+   "f": "desk-breach-35-t185.png"
+  },
+  {
+   "t": 190.5,
+   "k": "shot",
+   "f": "desk-breach-36-t190.png"
+  },
+  {
+   "t": 196.1,
+   "k": "shot",
+   "f": "desk-breach-37-t196.png"
+  },
+  {
+   "t": 201.6,
+   "k": "shot",
+   "f": "desk-breach-38-t202.png"
+  },
+  {
+   "t": 207.1,
+   "k": "shot",
+   "f": "desk-breach-39-t207.png"
+  },
+  {
+   "t": 212.6,
+   "k": "shot",
+   "f": "desk-breach-40-t213.png"
+  },
+  {
+   "t": 218.2,
+   "k": "shot",
+   "f": "desk-breach-41-t218.png"
+  },
+  {
+   "t": 223.7,
+   "k": "shot",
+   "f": "desk-breach-42-t224.png"
+  },
+  {
+   "t": 229.2,
+   "k": "shot",
+   "f": "desk-breach-43-t229.png"
+  },
+  {
+   "t": 234.7,
+   "k": "shot",
+   "f": "desk-breach-44-t235.png"
+  },
+  {
+   "t": 240.2,
+   "k": "shot",
+   "f": "desk-breach-45-t240.png"
+  },
+  {
+   "t": 243.7,
+   "k": "shot",
+   "f": "desk-breach-46-final.png"
+  }
+ ],
+ "popups": [
+  {
+   "t": 3.8,
+   "text": "H2#objective: Link the Security relays"
+  },
+  {
+   "t": 3.8,
+   "text": "SECTION#tutorial: Move with W / A / S / D. Hold Shift to sprint. ✓ ✕ W A S D MOVE Shift SPRINT"
+  },
+  {
+   "t": 3.8,
+   "text": "BUTTON.training-ok: ✓"
+  },
+  {
+   "t": 3.8,
+   "text": "BUTTON.training-skip: ✕"
+  },
+  {
+   "t": 3.8,
+   "text": "DIV#toast: BREACH"
+  },
+  {
+   "t": 3.8,
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 4.2,
+   "text": "SECTION#tutorial: V: a free short escape through the swarm. It needs time to recharge. ✓ ✕ V"
+  },
+  {
+   "t": 9,
+   "text": "SECTION#tutorial: E operates a nearby door or console. ✓ ✕ E"
+  },
+  {
+   "t": 9,
+   "text": "DIV#interact: E · OPEN DOOR"
+  },
+  {
+   "t": 9.3,
+   "text": "SECTION#tutorial: V: a free short escape through the swarm. It needs time to recharge. ✓ ✕ V"
+  },
+  {
+   "t": 9.3,
+   "text": "DIV#interact: E · CLOSE DOOR"
+  },
+  {
+   "t": 10.6,
+   "text": "SECTION#tutorial: R reloads from reserve. Find a safe moment; it takes time. ✓ ✕ R RELOAD"
+  },
+  {
+   "t": 10.6,
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 10.6,
+   "text": "DIV#interact: E · SALVAGE · 20 coins"
+  },
+  {
+   "t": 11.6,
+   "text": "DIV#interact: E · ETCHED ARCHIVE RELIC"
+  },
+  {
+   "t": 12.3,
+   "text": "DIV#interact: E · OPEN DOOR"
+  },
+  {
+   "t": 12.7,
+   "text": "DIV#interact: E · CLOSE DOOR"
+  },
+  {
+   "t": 13.3,
+   "text": "DIV#combo-meter: 3 COMBO"
+  },
+  {
+   "t": 14.1,
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 14.8,
+   "text": "DIV#interact: E · CHARGE RELAY · COMPLETE"
+  },
+  {
+   "t": 17.1,
+   "text": "DIV#interact: E · RECEIVING RELAY"
+  },
+  {
+   "t": 17.6,
+   "text": "H2#objective: Clear security purge"
+  },
+  {
+   "t": 17.6,
+   "text": "DIV#toast: RELAYS LINKED · SECURITY PURGE INCOMING"
+  },
+  {
+   "t": 17.6,
+   "text": "DIV#horde-status: SECURITY PURGE · 8 LEFT"
+  },
+  {
+   "t": 18,
+   "text": "DIV#horde-status: SECURITY PURGE · 7 LEFT"
+  },
+  {
+   "t": 18.4,
+   "text": "DIV#horde-status: SECURITY PURGE · 6 LEFT"
+  },
+  {
+   "t": 18.4,
+   "text": "DIV#combo-meter: 2 COMBO"
+  },
+  {
+   "t": 20.4,
+   "text": "DIV#horde-status: SECURITY PURGE · 5 LEFT"
+  },
+  {
+   "t": 20.4,
+   "text": "DIV#combo-meter: 3 COMBO"
+  },
+  {
+   "t": 21.2,
+   "text": "DIV#horde-status: SECURITY PURGE · 4 LEFT"
+  },
+  {
+   "t": 21.2,
+   "text": "DIV#combo-meter: 4 COMBO"
+  },
+  {
+   "t": 21.6,
+   "text": "DIV#horde-status: SECURITY PURGE · 3 LEFT"
+  },
+  {
+   "t": 21.6,
+   "text": "DIV#combo-meter: 5 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 23.1,
+   "text": "DIV#horde-status: SECURITY PURGE · 2 LEFT"
+  },
+  {
+   "t": 23.1,
+   "text": "DIV#combo-meter: 6 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 25.2,
+   "text": "DIV#horde-status: SECURITY PURGE · 1 LEFT"
+  },
+  {
+   "t": 25.2,
+   "text": "DIV#combo-meter: 7 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 25.7,
+   "text": "H2#objective: Survive the Storage ambush"
+  },
+  {
+   "t": 25.7,
+   "text": "DIV#toast: NOT READY"
+  },
+  {
+   "t": 25.7,
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 25.7,
+   "text": "DIV#combo-meter: 8 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 25.7,
+   "text": "DIV#perk-pick: ROOM CLEARED · PICK ONE Lasts until this operation ends. 1 ⚡ Hair trigger Fire 20% faster. 2 ◉ Keen eye +10% critical hi"
+  },
+  {
+   "t": 25.7,
+   "text": "DIV.perk-panel: ROOM CLEARED · PICK ONE Lasts until this operation ends. 1 ⚡ Hair trigger Fire 20% faster. 2 ◉ Keen eye +10% critical hi"
+  },
+  {
+   "t": 25.7,
+   "text": "H2#perk-pick-title: ROOM CLEARED · PICK ONE"
+  },
+  {
+   "t": 25.7,
+   "text": "DIV.perk-cards: 1 ⚡ Hair trigger Fire 20% faster. 2 ◉ Keen eye +10% critical hit chance. 3 ▤ Scavenger Every 3rd kill refills 4 rounds."
+  },
+  {
+   "t": 25.7,
+   "text": "BUTTON.perk-card: 1 ⚡ Hair trigger Fire 20% faster."
+  },
+  {
+   "t": 25.7,
+   "text": "SPAN.perk-icon: ⚡"
+  },
+  {
+   "t": 25.7,
+   "text": "BUTTON.perk-card: 2 ◉ Keen eye +10% critical hit chance."
+  },
+  {
+   "t": 25.7,
+   "text": "SPAN.perk-icon: ◉"
+  },
+  {
+   "t": 25.7,
+   "text": "BUTTON.perk-card: 3 ▤ Scavenger Every 3rd kill refills 4 rounds."
+  },
+  {
+   "t": 25.7,
+   "text": "SPAN.perk-icon: ▤"
+  },
+  {
+   "t": 27.2,
+   "text": "DIV#toast: PERK · HAIR TRIGGER · FIRE 20% FASTER."
+  },
+  {
+   "t": 28.6,
+   "text": "DIV#interact: E · OPEN DOOR"
+  },
+  {
+   "t": 29,
+   "text": "DIV#interact: E · CLOSE DOOR"
+  },
+  {
+   "t": 30.4,
+   "text": "H2#objective: Clear storage ambush"
+  },
+  {
+   "t": 30.4,
+   "text": "DIV#toast: STORAGE AMBUSH · HOLD THE ZONE"
+  },
+  {
+   "t": 30.4,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 0%"
+  },
+  {
+   "t": 30.8,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 1%"
+  },
+  {
+   "t": 30.8,
+   "text": "DIV#interact: E · SALVAGE · 25 coins"
+  },
+  {
+   "t": 31.1,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 3%"
+  },
+  {
+   "t": 31.6,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 6%"
+  },
+  {
+   "t": 31.6,
+   "text": "DIV#combo-meter: 2 COMBO"
+  },
+  {
+   "t": 32,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 9%"
+  },
+  {
+   "t": 32.3,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 12%"
+  },
+  {
+   "t": 32.3,
+   "text": "DIV#combo-meter: 4 COMBO"
+  },
+  {
+   "t": 32.7,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 15%"
+  },
+  {
+   "t": 33.1,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 17%"
+  },
+  {
+   "t": 33.6,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 21%"
+  },
+  {
+   "t": 33.6,
+   "text": "DIV#interact: E · SALVAGE · 25 coins"
+  },
+  {
+   "t": 34,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 24%"
+  },
+  {
+   "t": 34.4,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 27%"
+  },
+  {
+   "t": 34.8,
+   "text": "SECTION#tutorial: Checkpoint saved. Continue returns here; you do not need to save manually. ✓ ✕"
+  },
+  {
+   "t": 34.8,
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 34.8,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 29%"
+  },
+  {
+   "t": 34.8,
+   "text": "DIV#combo-meter: 5 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 35.2,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 32%"
+  },
+  {
+   "t": 35.6,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 35%"
+  },
+  {
+   "t": 36,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 38%"
+  },
+  {
+   "t": 36.4,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 41%"
+  },
+  {
+   "t": 36.8,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 44%"
+  },
+  {
+   "t": 37.2,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 47%"
+  },
+  {
+   "t": 37.6,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 50%"
+  },
+  {
+   "t": 38,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 53%"
+  },
+  {
+   "t": 38,
+   "text": "DIV#interact: E · SALVAGE · 25 coins"
+  },
+  {
+   "t": 38.4,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 55%"
+  },
+  {
+   "t": 38.8,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 58%"
+  },
+  {
+   "t": 38.8,
+   "text": "DIV#interact: E · SALVAGE · 25 coins"
+  },
+  {
+   "t": 39.2,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 61%"
+  },
+  {
+   "t": 39.5,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 63%"
+  },
+  {
+   "t": 39.9,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 66%"
+  },
+  {
+   "t": 40.3,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 69%"
+  },
+  {
+   "t": 40.3,
+   "text": "DIV#interact: E · SALVAGE · 25 coins"
+  },
+  {
+   "t": 40.8,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 72%"
+  },
+  {
+   "t": 41.1,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 75%"
+  },
+  {
+   "t": 41.1,
+   "text": "DIV#interact: E · SALVAGE · 25 coins"
+  },
+  {
+   "t": 41.6,
+   "text": "SECTION#tutorial: Checkpoint saved. Continue returns here; you do not need to save manually. ✓ ✕"
+  },
+  {
+   "t": 41.6,
+   "text": "BUTTON.training-ok: ✓"
+  },
+  {
+   "t": 41.6,
+   "text": "BUTTON.training-skip: ✕"
+  },
+  {
+   "t": 41.6,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 78%"
+  },
+  {
+   "t": 42,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 81%"
+  },
+  {
+   "t": 42,
+   "text": "DIV#combo-meter: 3 COMBO"
+  },
+  {
+   "t": 42.5,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 84%"
+  },
+  {
+   "t": 42.9,
+   "text": "SECTION#tutorial: Walk over ammo cases and medical pouches to collect what you can use. ✓ ✕"
+  },
+  {
+   "t": 42.9,
+   "text": "BUTTON.training-ok: ✓"
+  },
+  {
+   "t": 42.9,
+   "text": "BUTTON.training-skip: ✕"
+  },
+  {
+   "t": 42.9,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 87%"
+  },
+  {
+   "t": 42.9,
+   "text": "DIV#combo-meter: 4 COMBO"
+  },
+  {
+   "t": 43.3,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 90%"
+  },
+  {
+   "t": 43.7,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 93%"
+  },
+  {
+   "t": 44.2,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 96%"
+  },
+  {
+   "t": 44.6,
+   "text": "DIV#horde-status.has-goal: ◎ HOLD THE ZONE 99%"
+  },
+  {
+   "t": 45,
+   "text": "SECTION#tutorial: Walk over ammo cases and medical pouches to collect what you can use. ✓ ✕"
+  },
+  {
+   "t": 45,
+   "text": "BUTTON.training-ok: ✓"
+  },
+  {
+   "t": 45,
+   "text": "BUTTON.training-skip: ✕"
+  },
+  {
+   "t": 45,
+   "text": "DIV#toast: ZONE HELD · FINAL WAVE"
+  },
+  {
+   "t": 45,
+   "text": "DIV#horde-status: FINAL WAVE · 4 LEFT"
+  },
+  {
+   "t": 45,
+   "text": "DIV#combo-meter: 5 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 46.3,
+   "text": "DIV#horde-status: FINAL WAVE · 3 LEFT"
+  },
+  {
+   "t": 46.3,
+   "text": "DIV#combo-meter: 6 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 46.7,
+   "text": "DIV#horde-status: FINAL WAVE · 2 LEFT"
+  },
+  {
+   "t": 46.7,
+   "text": "DIV#combo-meter: 7 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 47.1,
+   "text": "SECTION#tutorial: Walk over ammo cases and medical pouches to collect what you can use. ✓ ✕"
+  },
+  {
+   "t": 47.1,
+   "text": "BUTTON.training-ok: ✓"
+  },
+  {
+   "t": 47.1,
+   "text": "BUTTON.training-skip: ✕"
+  },
+  {
+   "t": 47.1,
+   "text": "DIV#horde-status: FINAL WAVE · 1 LEFT"
+  },
+  {
+   "t": 47.1,
+   "text": "DIV#combo-meter: 8 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 47.8,
+   "text": "DIV#combo-meter: 9 COMBO · COINS ×1.5"
+  },
+  {
+   "t": 47.8,
+   "text": "DIV#interact: E · AUTHORIZE STORAGE TRANSFER"
+  },
+  {
+   "t": 48.3,
+   "text": "H2#objective: recover archive access manifest"
+  },
+  {
+   "t": 48.3,
+   "text": "SECTION#tutorial: Walk over ammo cases and medical pouches to collect what you can use. ✓ ✕"
+  },
+  {
+   "t": 48.3,
+   "text": "BUTTON.training-ok: ✓"
+  },
+  {
+   "t": 48.3,
+   "text": "BUTTON.training-skip: ✕"
+  },
+  {
+   "t": 48.3,
+   "text": "DIV#toast: PERK · THICK SKIN · TAKE 15% LESS DAMAGE."
+  },
+  {
+   "t": 48.3,
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  },
+  {
+   "t": 168.3,
+   "text": "DIV#checkpoint-note: ⚑ ✓"
+  }
+ ]
+}

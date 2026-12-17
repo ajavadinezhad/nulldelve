@@ -1,0 +1,517 @@
+/* HAZARD visual style: charcoal, hazard yellow, white type, hard black shadows, diagonal tape.
+   Loaded last so it re-skins the menus, armory, map, dialogs and HUD without touching their layout code. */
+@font-face{font-family:'Bebas Neue';font-style:normal;font-weight:400;font-display:swap;src:url(../assets/fonts/bebas-neue-400.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(../assets/fonts/barlow-condensed-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:800;font-display:swap;src:url(../assets/fonts/barlow-condensed-800.woff2) format('woff2')}
+:root{
+ --hz-yellow:#ffc400;--hz-yellow-hot:#ffd640;--hz-black:#0b0b0a;--hz-char:#2c2a26;--hz-panel:#1d1c1a;--hz-raised:#272522;--hz-line:#3d3a34;--hz-white:#f6f4ee;--hz-muted:#b5afa2;--hz-red:#ff3b26;--hz-green:#7bd88f;
+ --hz-shadow:6px 6px 0 #000;--hz-shadow-sm:4px 4px 0 #000;
+ --hz-display:'Bebas Neue','Barlow Condensed',Impact,'Arial Narrow',sans-serif;--hz-body:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+ --hz-tape:repeating-linear-gradient(-45deg,var(--hz-yellow) 0 14px,var(--hz-black) 14px 28px);
+ --ui-bg:#0b0b0a;--ui-panel:#1d1c1a;--ui-raised:#272522;--ui-border:#3d3a34;--ui-text:#f6f4ee;--ui-muted:#b5afa2;--ui-accent:#ffc400;--ui-blue:#ffc400;
+ font-family:var(--hz-body)
+}
+body{font-family:var(--hz-body);font-weight:600;color:var(--hz-white);background:var(--hz-black)}
+button,input,select,kbd{font-family:var(--hz-body)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #fff!important;outline-offset:3px!important}
+
+/* ---------- Menu shell ---------- */
+#overlay.menu-overlay,#overlay:has(>.game-menu){background:radial-gradient(ellipse 90% 80% at 62% 40%,#2c2a26 0,#141311 55%,#0b0b0a 100%)!important;color:var(--hz-white)}
+#overlay.menu-overlay::before,#overlay.menu-overlay::after{content:"";position:fixed;left:0;right:0;height:14px;background:var(--hz-tape);z-index:0;pointer-events:none}
+#overlay.menu-overlay::before{top:0}#overlay.menu-overlay::after{bottom:0}
+.game-menu{position:relative;z-index:1;--menu-green:var(--hz-yellow);--menu-muted:var(--hz-muted);--menu-border:var(--hz-line);font-family:var(--hz-body);font-size:16px;color:var(--hz-white)}
+.game-menu h1,.game-menu h2,.game-menu h3,.game-menu .menu-title,.game-menu .menu-navigation-title{font-family:var(--hz-display);font-weight:400;letter-spacing:.04em;color:var(--hz-white)}
+.game-menu .menu-brand{border-bottom:0!important}
+.game-menu .menu-brand h1{font-family:var(--hz-display);font-size:34px!important;letter-spacing:.06em!important;color:var(--hz-white)!important}
+.game-menu .menu-brand h1 span:not(.logo-null){color:var(--hz-yellow)!important}
+.game-menu .menu-description,.game-menu p{color:var(--hz-muted)}
+.game-menu .menu-button,.game-menu .result-action{font-family:var(--hz-display)!important;font-size:21px!important;font-weight:400!important;letter-spacing:.06em;text-transform:uppercase;border-radius:0!important;background:var(--hz-panel)!important;color:var(--hz-white)!important;border:2px solid #000!important;border-left:8px solid var(--hz-yellow)!important;box-shadow:var(--hz-shadow-sm)!important;transition:transform .1s,background .1s}
+.game-menu .menu-button:hover{background:var(--hz-raised)!important;transform:translate(-2px,-2px)}
+.game-menu .menu-button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000!important}
+.game-menu .menu-button.primary,.game-menu .menu-button.result-primary{background:var(--hz-yellow)!important;color:var(--hz-black)!important;border-left-color:#000!important}
+.game-menu .menu-button.primary:hover{background:var(--hz-yellow-hot)!important}
+.game-menu .menu-button.secondary{background:var(--hz-black)!important;color:var(--hz-muted)!important;border-left-color:var(--hz-line)!important}
+.game-menu .menu-button.selected,.game-menu .menu-button[aria-pressed="true"]{background:var(--hz-yellow)!important;color:var(--hz-black)!important;border-left-color:#000!important}
+.game-menu .menu-button:disabled{opacity:.45;transform:none}
+.game-menu .menu-navigation{border-bottom:4px solid var(--hz-yellow)!important;padding-bottom:10px}
+.game-menu .menu-navigation-title{font-size:40px!important;line-height:1}
+.game-menu .menu-back-control{font-size:18px!important}
+.game-menu .menu-status:not(:empty){font-family:var(--hz-display)!important;font-size:22px!important;line-height:1.1;letter-spacing:.06em;color:var(--hz-black)!important;background:var(--hz-yellow)!important;padding:6px 16px!important;width:fit-content!important;max-width:100%;margin-left:auto!important;margin-right:auto!important;border:0!important;border-radius:0!important;box-shadow:var(--hz-shadow-sm)}
+.game-menu *{scrollbar-color:var(--hz-yellow) #000;scrollbar-width:thin}
+.game-menu .preview-footer{font-family:var(--hz-body);color:var(--hz-muted)}
+.game-menu .preview-footer a{color:var(--hz-yellow)}
+.game-menu section,.game-menu .menu-guidance,.game-menu details{border-radius:0}
+.game-menu input[type=range]{accent-color:var(--hz-yellow)}
+.game-menu input[type=radio],.game-menu input[type=checkbox]{accent-color:var(--hz-yellow)}
+.game-menu kbd{font-family:var(--hz-display);font-size:16px;border-radius:0;background:var(--hz-black);color:var(--hz-yellow);border:2px solid var(--hz-yellow)}
+
+/* ---------- Main menu (lobby) ---------- */
+.game-menu[data-view="main"]{width:min(1280px,100%);height:min(100%,800px);padding-top:26px!important;padding-bottom:22px!important}
+.game-menu[data-view="main"] .menu-brand h1{display:none}
+.game-menu[data-view="main"] .menu-brand{position:absolute;top:18px;left:0;z-index:4;margin:0;padding:0}
+.game-menu[data-view="main"] .preview-footer{position:relative;z-index:2}
+.hazard-lobby{position:relative;display:grid!important;grid-template-columns:minmax(300px,520px) minmax(0,1fr)!important;gap:clamp(12px,3vw,40px)!important;height:100%;padding:20px 0 4px!important}
+.hazard-lobby .lobby-stats{position:absolute;top:6px;right:0;display:flex;align-items:stretch;gap:12px;z-index:3}
+.hazard-lobby .lobby-rank,.hazard-lobby .lobby-power,.hazard-lobby .lobby-coins{display:flex;align-items:center;gap:10px;padding:6px 14px;background:var(--hz-panel);border:2px solid var(--hz-line);box-shadow:var(--hz-shadow-sm);font-family:var(--hz-display);font-size:26px;line-height:1;color:var(--hz-white);border-radius:0}
+.hazard-lobby .lobby-rank{position:relative;flex-direction:column;align-items:stretch;gap:5px;border-color:var(--hz-yellow);cursor:pointer;min-width:132px;text-align:left}
+.hazard-lobby .lobby-rank b{font-family:var(--hz-display);font-weight:400;font-size:28px;color:var(--hz-yellow);letter-spacing:.06em;width:auto;height:auto;border:0;background:none;display:block;border-radius:0}
+.hazard-lobby .lobby-rank:hover{background:var(--hz-raised)}
+.hazard-lobby .lobby-xp{display:block;width:100%;height:6px;background:#000;border-radius:0}
+.hazard-lobby .lobby-xp span{display:block;height:100%;background:var(--hz-yellow);border-radius:0}
+.lobby-rank-pick{position:absolute;top:-12px;right:-12px;width:26px;height:26px;display:grid;place-items:center;background:var(--hz-red);color:#fff;font-style:normal;font-family:var(--hz-display);font-size:20px;border:2px solid #000;animation:hz-blink 1s steps(2) infinite}
+.hazard-lobby .lobby-power .power-bolt{width:16px;height:22px;background:var(--hz-yellow);clip-path:polygon(60% 0,0 58%,45% 58%,35% 100%,100% 40%,55% 40%)}
+.hazard-lobby .lobby-coins img{width:26px;height:26px}
+.lobby-left{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;min-height:0;gap:10px}
+.lobby-tag{margin:0;font-family:var(--hz-display);font-size:clamp(18px,2vw,24px);letter-spacing:.12em;color:var(--hz-yellow)!important}
+.lobby-logo{margin:0 0 10px;font-family:var(--hz-display);font-weight:400;font-size:clamp(64px,min(11vw,14.5vh),150px);line-height:.82;letter-spacing:.01em;display:flex;flex-direction:column;text-shadow:6px 6px 0 #000}
+.lobby-logo .logo-null{color:var(--hz-white)}
+.lobby-logo .logo-delve{color:var(--hz-yellow)}
+.lobby-slabs{display:flex;flex-direction:column;gap:min(12px,1.4vh);align-items:flex-start;padding-left:14px}
+.hazard-lobby .slab,.hazard-lobby .daily-tile{position:relative;transform:skewX(-12deg);border-radius:0!important;border:2px solid #000!important;border-left:10px solid var(--hz-yellow)!important;background:var(--hz-panel)!important;box-shadow:var(--hz-shadow);color:var(--hz-white);cursor:pointer;transition:transform .1s,background .1s,box-shadow .1s;width:min(380px,100%);min-height:min(54px,6.6vh);height:auto;padding:0;display:flex;align-items:center;filter:none;opacity:1;overflow:visible}
+.hazard-lobby .slab>*,.hazard-lobby .daily-tile>*{transform:skewX(12deg)}
+.hazard-lobby .lobby-play,.hazard-lobby .lobby-rail-button{flex:none!important;flex-direction:row!important;height:auto!important;border-radius:0!important;overflow:visible!important;justify-content:flex-start!important;display:flex!important;place-items:initial!important}
+.hazard-lobby .lobby-play:hover,.hazard-lobby .lobby-play:focus-visible{transform:skewX(-12deg) translate(4px,-2px)}
+.hazard-lobby .lobby-play{min-height:min(78px,9.5vh)!important}
+.hazard-lobby .slab:hover,.hazard-lobby .daily-tile:hover{transform:skewX(-12deg) translate(4px,-2px);background:var(--hz-raised)!important;box-shadow:8px 8px 0 #000}
+.hazard-lobby .slab:focus-visible{outline:none!important;box-shadow:var(--hz-shadow),0 0 0 4px #fff!important}
+.hazard-lobby .slab-label{font-family:var(--hz-display);font-size:min(30px,3.8vh);letter-spacing:.08em;padding:8px 22px;line-height:1}
+.hazard-lobby .slab-primary{background:var(--hz-yellow)!important;border-left-color:#000!important;min-height:78px;width:min(440px,100%)}
+.hazard-lobby .slab-primary:hover{background:var(--hz-yellow-hot)!important}
+.hazard-lobby .slab-primary .lobby-play-bar{display:flex;align-items:center;gap:14px;height:auto;background:none;color:var(--hz-black);padding:10px 22px}
+.hazard-lobby .slab-primary .lobby-play-bar strong{font-family:var(--hz-display);font-weight:400;font-size:min(48px,6vh);letter-spacing:.06em;color:var(--hz-black)}
+.hazard-lobby .lobby-play-icon{border-left:24px solid var(--hz-black);border-top:15px solid transparent;border-bottom:15px solid transparent}
+.hazard-lobby .lobby-power-need{position:static!important;align-self:center;margin-left:auto;margin-right:22px;display:flex;align-items:baseline;gap:2px;background:var(--hz-black)!important;color:var(--hz-white);padding:4px 10px;font-family:var(--hz-display);font-size:22px;border:0;border-radius:0;box-shadow:none}
+.hazard-lobby .lobby-power-need small{color:var(--hz-muted);font-size:16px}
+.hazard-lobby .lobby-power-need .power-bolt{width:11px;height:16px;background:var(--hz-yellow);clip-path:polygon(60% 0,0 58%,45% 58%,35% 100%,100% 40%,55% 40%);margin-right:4px}
+.hazard-lobby .lobby-play.power-danger .lobby-power-need b{color:var(--hz-red)}
+.hazard-lobby .lobby-play.power-risky .lobby-power-need b{color:#ffa133}
+.hazard-lobby .lobby-play.power-ready .lobby-power-need b{color:var(--hz-green)}
+.hazard-lobby .daily-tile{min-height:min(54px,6.6vh);align-items:stretch}
+.hazard-lobby .daily-tile-play{padding:6px 18px;gap:12px;background:none}
+.hazard-lobby .daily-tile-icon{width:34px;height:34px;color:var(--hz-yellow)}
+.hazard-lobby .daily-tile-name{font-family:var(--hz-display);font-weight:400;font-size:30px;letter-spacing:.08em;color:var(--hz-white)}
+.hazard-lobby .daily-tile-twist,.hazard-lobby .daily-tile-timer{font-family:var(--hz-body);font-size:14px;color:var(--hz-muted)}
+.hazard-lobby .daily-tile-board{width:58px;border-left:2px solid #000;background:var(--hz-black);color:var(--hz-yellow)}
+.hazard-lobby .daily-tile.locked{opacity:.55;cursor:default;padding:0 22px;gap:12px}
+.hazard-lobby .daily-tile.locked:hover{transform:skewX(-12deg);background:var(--hz-panel)!important}
+.hazard-lobby .daily-tile-lock{border-color:var(--hz-muted)}
+.hazard-lobby .lobby-stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;overflow:visible;pointer-events:none}
+.hazard-lobby .lobby-stage::before{content:"";position:absolute;inset:6% 4%;background:radial-gradient(closest-side,#ffc40022,transparent 70%);pointer-events:none}
+.lobby-roach{position:relative;width:min(100%,640px);max-height:100%;object-fit:contain;filter:drop-shadow(10px 14px 0 #000);animation:hz-roach 5s ease-in-out infinite;user-select:none}
+@keyframes hz-roach{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(1deg)}}
+@keyframes hz-blink{50%{opacity:.35}}
+
+/* ---------- Rank up (full screen) ---------- */
+.game-menu[data-view="rank-up"]{width:min(1100px,100%)}
+.game-menu[data-view="rank-up"] .menu-navigation,.game-menu[data-view="rank-up"] .preview-footer{display:none}
+.rank-up{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 0 20px}
+.rank-up-tag{margin:0;font-family:var(--hz-display);font-size:26px;letter-spacing:.2em;color:var(--hz-black)!important;background:var(--hz-yellow);padding:4px 18px;box-shadow:var(--hz-shadow-sm);transform:skewX(-12deg)}
+.rank-up-title{margin:6px 0 0;font-family:var(--hz-display);font-weight:400;font-size:clamp(96px,16vw,190px);line-height:.85;color:var(--hz-white);text-shadow:8px 8px 0 #000;animation:hz-slam .45s cubic-bezier(.2,1.6,.4,1) both}
+.rank-up-hint{margin:0 0 18px;font-family:var(--hz-display);font-size:22px;letter-spacing:.14em;color:var(--hz-muted)!important}
+.rank-up-cards{display:flex;align-items:stretch;justify-content:center;gap:18px;width:100%}
+.rank-up-or{align-self:center;font-family:var(--hz-display);font-size:40px;color:var(--hz-yellow)}
+.rank-card{position:relative;flex:1 1 0;max-width:400px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px 22px;background:var(--hz-panel);border:3px solid #000;border-top:12px solid var(--hz-yellow);border-radius:0;box-shadow:var(--hz-shadow);color:var(--hz-white);cursor:pointer;transition:transform .12s,background .12s,box-shadow .12s;animation:hz-card .4s ease-out both}
+.rank-card:nth-child(3){animation-delay:.08s}
+.rank-card:hover,.rank-card:focus-visible{transform:translateY(-6px);background:var(--hz-raised);box-shadow:10px 12px 0 #000}
+.rank-card:focus-visible{outline:none!important;box-shadow:10px 12px 0 #000,0 0 0 4px #fff!important}
+.rank-card-key{position:absolute;top:10px;left:12px}
+.rank-card-glyph{width:96px;height:96px;display:grid;place-items:center;background:var(--hz-yellow);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.rank-card-glyph svg,.rank-option-glyph svg,.rank-glyph svg{width:56%;height:56%;fill:none;stroke:var(--hz-black);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rank-card-name{font-family:var(--hz-display);font-weight:400;font-size:44px;line-height:1;letter-spacing:.04em;color:var(--hz-white)}
+.rank-card-text{font-family:var(--hz-body);font-size:19px;line-height:1.25;color:var(--hz-muted);max-width:28ch}
+.rank-up-later{margin-top:18px;background:none;border:0;color:var(--hz-muted);font-family:var(--hz-display);font-size:20px;letter-spacing:.12em;cursor:pointer;text-decoration:underline}
+@keyframes hz-slam{from{transform:scale(1.8);opacity:0}to{transform:none;opacity:1}}
+@keyframes hz-card{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- Armory → Rank path ---------- */
+.rank-path{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.rank-path-head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.rank-path-rank{font-family:var(--hz-display);font-weight:400;font-size:40px;color:var(--hz-yellow);line-height:1}
+.rank-path-head .lobby-xp{display:block;flex:1;max-width:320px;height:8px;background:#000}
+.rank-path-head .lobby-xp span{display:block;height:100%;background:var(--hz-yellow)}
+.rank-path-head small{font-family:var(--hz-display);font-size:20px;color:var(--hz-muted)}
+.rank-path-note{color:var(--hz-yellow)!important;font-size:16px}
+.rank-row{display:grid;grid-template-columns:46px 1fr 1fr;gap:8px;align-items:stretch}
+.rank-row-number{display:grid;place-items:center;font-family:var(--hz-display);font-weight:400;font-size:30px;background:var(--hz-yellow);color:var(--hz-black);clip-path:polygon(0 0,100% 0,100% 80%,80% 100%,0 100%)}
+.rank-row.locked .rank-row-number{background:var(--hz-line);color:var(--hz-muted)}
+.rank-option{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:8px 12px;background:var(--hz-panel);border:2px solid #000;border-left:6px solid var(--hz-line);border-radius:0;color:var(--hz-white);box-shadow:var(--hz-shadow-sm);cursor:pointer}
+.rank-option .rank-option-glyph{grid-row:1/3;width:44px;height:44px;display:grid;place-items:center;background:var(--hz-line)}
+.rank-option strong{font-family:var(--hz-display);font-weight:400;font-size:24px;letter-spacing:.04em;line-height:1}
+.rank-option small{font-family:var(--hz-display);font-size:15px;letter-spacing:.1em;color:var(--hz-muted)}
+.rank-option.rank-taken{border-left-color:var(--hz-yellow);background:#2b2614;cursor:default;opacity:1}
+.rank-option.rank-taken .rank-option-glyph{background:var(--hz-yellow)}
+.rank-option.rank-taken small{color:var(--hz-yellow)}
+.rank-option.rank-open{border-left-color:var(--hz-yellow);animation:hz-pulse-edge 1.2s ease-in-out infinite}
+.rank-option.rank-open .rank-option-glyph{background:var(--hz-yellow)}
+.rank-option.rank-other{opacity:.7}
+.rank-option.rank-other:hover{opacity:1;background:var(--hz-raised)}
+.rank-option.rank-locked{opacity:.38;cursor:default}
+.rank-option.rank-locked .rank-option-glyph svg{stroke:var(--hz-muted)}
+@keyframes hz-pulse-edge{50%{box-shadow:4px 4px 0 #000,0 0 0 3px #ffc40066}}
+
+/* ---------- Armory, map, settings, saves, dialogs ---------- */
+.game-menu .shop-tabs .menu-button{font-size:22px!important}
+.game-menu .shop-toolbar,.game-menu .shop-balance{font-family:var(--hz-display);letter-spacing:.04em}
+.game-menu .shop-balance{font-size:26px;color:var(--hz-yellow)}
+.game-menu .weapon-card,.game-menu .shop-item,.game-menu .supply-card,.game-menu .menu-guidance,.game-menu .settings-panel,.game-menu .save-slot,.game-menu .mission-card,.game-menu .operation-detail,.game-menu .campaign-detail,.game-menu .backup-panel,.game-menu .shop-detail,.game-menu .weapon-detail,.game-menu .daily-board,.game-menu .account-panel,.game-menu .result-story{background:var(--hz-panel)!important;border:2px solid #000!important;border-radius:0!important;box-shadow:var(--hz-shadow-sm)}
+.game-menu [class*="card"]:not(.rank-card):not(.daily-card),.game-menu [class*="panel"]{border-radius:0!important}
+.game-menu [class*="selected"]:not(.menu-button){border-color:var(--hz-yellow)!important}
+.game-menu progress{accent-color:var(--hz-yellow)}
+.game-menu .power-badge{font-family:var(--hz-display);border-radius:0}
+.game-menu .menu-equipment-item,.game-menu .difficulty-option{border-radius:0!important;background:var(--hz-panel);border:2px solid #000}
+.game-menu .difficulty-option.selected{background:var(--hz-yellow)!important;color:var(--hz-black)!important}
+.game-menu .difficulty-option.selected *{color:var(--hz-black)!important}
+
+/* Remaining navy surfaces → charcoal slabs */
+.game-menu :is(.setting-row,.binding-row,.weapon-row,.supply-row,.inline-upgrade,.mission-gear,.operation-best,.backup-preview,.account-card,.daily-board-row,.mutation-note,.daily-card,.menu-equipment-item),
+.card,#tutorial,.puzzle-settings-dialog,.link-conflict-side,.result-daily,.result-daily-unlock,.result-link-prompt{background:var(--hz-panel)!important;border:2px solid #000!important;border-radius:0!important;box-shadow:var(--hz-shadow-sm)}
+.game-menu :is(.weapon-row.equipped,.mission-card.selected,.difficulty-option:has(input:checked)){border-color:var(--hz-yellow)!important;background:#2b2614!important}
+.game-menu :is(.weapon-row,.supply-row){border-left:6px solid var(--hz-line)!important}
+.game-menu .weapon-row.equipped{border-left-color:var(--hz-yellow)!important}
+.game-menu select,.game-menu input[type=text],.game-menu input:not([type]){background:#000!important;color:var(--hz-white)!important;border:2px solid var(--hz-line)!important;border-radius:0!important;font-family:var(--hz-body);font-weight:800}
+.game-menu .binding-button{border-radius:0!important;background:#000!important;color:var(--hz-yellow)!important;font-family:var(--hz-display)!important;font-size:24px!important;border:2px solid var(--hz-line)!important}
+.game-menu .binding-button.capturing{background:var(--hz-yellow)!important;color:#000!important}
+.game-menu :is(b,strong,small,span,p,li,dd,dt,label,td,th,summary,h4){font-family:inherit}
+.game-menu :is(.shop-balance,.weapon-stat b,.weapon-stats b,dd,.stat-value){font-family:var(--hz-display)!important;letter-spacing:.04em}
+.game-menu .operator-chip{border-radius:0!important;background:var(--hz-panel)!important;border:2px solid #000!important;box-shadow:var(--hz-shadow-sm)}
+.game-menu .menu-back-control{background:var(--hz-panel)!important}
+.game-menu .campaign-node-label{font-family:var(--hz-display)!important;font-size:18px!important;letter-spacing:.05em;border-radius:0!important}
+.rank-option.rank-taken,.rank-option.rank-taken:disabled{opacity:1!important;color:var(--hz-white)!important}
+.rank-option.rank-taken strong{color:var(--hz-white)}
+.game-menu dd{font-size:max(1em,24px)}
+/* Pause */
+.game-menu[data-view="pause"] .menu-title{font-size:72px;color:var(--hz-yellow);text-shadow:6px 6px 0 #000}
+.game-menu .home-action{border-radius:0!important}
+.game-menu .home-action strong{font-family:var(--hz-display);font-weight:400;font-size:28px;letter-spacing:.06em}
+.game-menu .home-action .menu-action-icon{filter:grayscale(1) brightness(2.2)}
+.game-menu .home-action.primary .menu-action-icon{filter:brightness(0)}
+
+/* Result panel (end of an operation) */
+.result-panel{font-family:var(--hz-body);background:var(--hz-panel)!important;border:3px solid #000!important;border-top:14px solid var(--hz-yellow)!important;border-radius:0!important;box-shadow:10px 10px 0 #000!important;color:var(--hz-white)}
+.result-panel h1{font-family:var(--hz-display)!important;font-weight:400!important;font-size:clamp(48px,7vw,84px)!important;letter-spacing:.04em;line-height:.95;color:var(--hz-white)}
+.result-panel.result-success h1{color:var(--hz-yellow)}
+.result-panel .result-symbol{color:var(--hz-yellow)}
+.result-panel .result-context{font-family:var(--hz-display);font-size:20px;letter-spacing:.08em;color:var(--hz-muted)}
+.result-panel .result-action{font-family:var(--hz-display)!important;font-size:22px!important;letter-spacing:.06em;border-radius:0!important;background:var(--hz-black)!important;color:var(--hz-white)!important;border:2px solid #000!important;border-left:8px solid var(--hz-yellow)!important;box-shadow:var(--hz-shadow-sm)}
+.result-panel .result-action.result-primary{background:var(--hz-yellow)!important;color:var(--hz-black)!important;border-left-color:#000!important}
+.level-up-notice:not(:empty){font-family:var(--hz-display)!important;font-size:30px!important;letter-spacing:.08em;color:var(--hz-black)!important;background:var(--hz-yellow)!important;padding:6px 18px!important;border:0!important;border-radius:0!important;box-shadow:var(--hz-shadow-sm)}
+#overlay:has(.result-panel){background:radial-gradient(ellipse 90% 80% at 50% 40%,#2c2a26f0,#0b0b0af5)!important}
+.perk-picker,.roach-intro{font-family:var(--hz-body)}
+.perk-picker h2,.perk-picker strong,.roach-intro strong{font-family:var(--hz-display)!important;font-weight:400!important;letter-spacing:.04em}
+.perk-picker button,.perk-card{border-radius:0!important;background:var(--hz-panel)!important;border:2px solid #000!important;border-top:8px solid var(--hz-yellow)!important;box-shadow:var(--hz-shadow)!important;color:var(--hz-white)!important}
+.roach-intro{border-radius:0!important;background:var(--hz-panel)!important;border:2px solid #000!important;border-left:10px solid var(--hz-red)!important;box-shadow:var(--hz-shadow)!important}
+.roach-intro small{background:var(--hz-red);color:#fff;font-family:var(--hz-display);letter-spacing:.1em;padding:0 6px}
+
+/* ---------- In-game HUD ---------- */
+.hud{font-family:var(--hz-body)}
+.hud kbd{font-family:var(--hz-display);border-radius:0;background:#000;color:var(--hz-yellow);border:1.5px solid var(--hz-yellow)}
+.hud-menu-controls button{border-radius:0!important;background:var(--hz-panel)!important;border:2px solid #000!important;box-shadow:var(--hz-shadow-sm);color:var(--hz-white)}
+/* Objective: a yellow banner top-center with taped ends. */
+#horde-status{font-family:var(--hz-display)!important;font-size:26px!important;letter-spacing:.06em;line-height:1!important;color:var(--hz-black)!important;background:var(--hz-yellow)!important;border:0!important;border-radius:0!important;padding:10px 54px 12px!important;box-shadow:var(--hz-shadow);max-width:min(70vw,720px)!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#horde-status::before,#horde-status::after{content:"";position:absolute;top:0;bottom:0;width:38px;background:var(--hz-tape)}
+#horde-status::before{left:0}#horde-status::after,#horde-status.has-goal::after{right:0;left:auto;top:0;bottom:0;width:38px;height:auto;border-radius:0;background:var(--hz-tape)!important}
+#horde-status.has-goal{padding-bottom:16px!important;background-image:linear-gradient(#000,#000)!important;background-size:calc(var(--objective,0) * (100% - 76px)) 5px!important;background-position:38px 100%!important;background-repeat:no-repeat!important}
+aside.mission-note{background:#0b0b0ad9!important;border:0!important;border-left:8px solid var(--hz-yellow)!important;border-radius:0!important;box-shadow:var(--hz-shadow-sm)}
+aside.mission-note h2{font-family:var(--hz-display);font-weight:400;font-size:22px!important;letter-spacing:.05em;color:var(--hz-white)!important}
+#combo-meter{font-family:var(--hz-display)!important;color:var(--hz-yellow)!important;background:none!important;border:0!important;text-shadow:3px 3px 0 #000}
+#combo-meter b{font-family:var(--hz-display)!important;font-weight:400!important;font-size:34px!important;letter-spacing:.04em;color:var(--hz-yellow)!important}
+#combo-meter i{background:#000!important;border-radius:0!important;height:5px!important}
+#combo-meter i::before,#combo-meter i::after{background:var(--hz-yellow)!important;border-radius:0!important}
+#toast{font-family:var(--hz-display)!important;font-size:20px!important;letter-spacing:.06em;color:var(--hz-white)!important;background:#0b0b0ae6!important;border-left:6px solid var(--hz-yellow);border-radius:0!important;box-shadow:var(--hz-shadow-sm)}
+#interact{font-family:var(--hz-display)!important;font-size:20px!important;letter-spacing:.08em;color:var(--hz-black)!important;background:var(--hz-yellow)!important;border:2px solid #000!important;border-radius:0!important;box-shadow:var(--hz-shadow-sm)}
+#checkpoint-note:not(:empty){font-family:var(--hz-display);color:var(--hz-yellow)!important;text-shadow:3px 3px 0 #000}
+.crosshair{filter:drop-shadow(0 0 0 #000) sepia(1) saturate(8) hue-rotate(5deg)}
+body:not(.touch-controls-enabled) #horde-status{top:16px!important}
+.touch-controls-enabled #horde-status{font-size:17px!important;padding:6px 34px 8px!important;height:auto!important}
+.touch-controls-enabled #horde-status::before,.touch-controls-enabled #horde-status::after,.touch-controls-enabled #horde-status.has-goal::after{width:24px}
+.touch-controls-enabled #combo-meter b{font-size:22px!important}
+.touch-controls-enabled .player-status #weapon{font-size:12px!important}
+.touch-controls-enabled .player-status #weapon::after{content:''}
+/* Minimap */
+.map-panel{background:#0b0b0ad9!important;border:2px solid #000!important;border-top:6px solid var(--hz-yellow)!important;border-radius:0!important;box-shadow:var(--hz-shadow-sm)}
+.map-panel .sector{font-family:var(--hz-display);font-size:18px;letter-spacing:.08em;color:var(--hz-yellow)}
+.map-panel #toggle-map{border-radius:0;background:var(--hz-panel);border:0;color:var(--hz-yellow)}
+/* Bottom bar: one dark slab, health and gear left, ammo right */
+.player-status{background:#0b0b0ae6!important;border:2px solid #000!important;border-radius:0!important;box-shadow:var(--hz-shadow)}
+.player-status.damaged{background:#5a1610ee!important}
+.player-status .health-readout .heart{color:var(--hz-yellow);fill:#ffc40033}
+.player-status #health{font-family:var(--hz-display);font-size:30px;line-height:1;color:var(--hz-white)}
+.player-status .vital>.track{height:14px!important;background:#000!important;border-radius:0!important;transform:skewX(-14deg);border:2px solid #000;
+ -webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent calc(10% - 3px) 10%);mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent calc(10% - 3px) 10%)}
+.player-status .vital>.track{background:#3a372f!important}
+.player-status #healthbar{background:var(--hz-yellow)!important;border-radius:0!important;height:100%}
+.player-status.low-health #healthbar{background:var(--hz-red)!important}
+.player-status.low-health #health{color:var(--hz-red)!important}
+.player-status .armor-track{border-radius:0!important;background:#000!important;transform:skewX(-14deg)}
+.player-status #armorbar{background:#e8e4da!important;border-radius:0!important}
+.player-status .armor-readout{color:#e8e4da!important;font-family:var(--hz-display);font-size:18px}
+.player-status #credits{font-family:var(--hz-display);font-size:22px;color:var(--hz-yellow)}
+.player-status #weapon{display:block!important;font-family:var(--hz-display);font-size:16px!important;letter-spacing:.1em;color:var(--hz-muted)}
+.player-status #weapon::after{content:" ★";color:var(--hz-yellow)}
+.player-status #ammo{font-family:var(--hz-display)!important;font-size:28px!important;line-height:.95;color:var(--hz-white)}
+.player-status .reserve-count{font-family:var(--hz-display)!important;font-size:18px!important;color:var(--hz-yellow)!important}
+.player-status .reserve-count::before{content:"/"!important;background:none!important;width:auto!important;height:auto!important;opacity:1!important;color:var(--hz-yellow)}
+.player-status .ammo-icon{display:none}
+.player-status .ammo-status.low-ammo #ammo,.player-status .ammo-status.empty-magazine #ammo{color:#ffa133!important}
+.player-status .ammo-status.out-of-ammo #ammo{color:var(--hz-red)!important}
+.player-status .gear-line{border-top:2px solid var(--hz-line)!important}
+.player-status .inventory-item,.player-status #switch-grenade{border-radius:0!important;background:var(--hz-panel)!important;border:2px solid #000!important;border-bottom:3px solid var(--hz-yellow)!important;color:var(--hz-white)}
+.player-status .inventory-item b{font-family:var(--hz-display);font-size:22px;font-weight:400}
+.player-status .field-ability{background:var(--hz-yellow)!important;color:var(--hz-black)!important}
+.player-status .field-ability svg{stroke:var(--hz-black)!important;fill:none}
+.player-status .field-ability.cooling{background:var(--hz-panel)!important;color:var(--hz-muted)!important}
+.player-status .xp-meter{font-family:var(--hz-display)}
+.player-status #player-level{border-radius:0!important;border:2px solid var(--hz-yellow)!important;color:var(--hz-yellow)!important;font-family:var(--hz-display);font-size:16px!important;font-weight:400!important;min-width:30px}
+.player-status #player-level::before{content:"R"}
+.player-status progress{accent-color:var(--hz-yellow)}
+#run-perks span{border-radius:0!important;background:var(--hz-panel)!important;border:2px solid #000!important;border-bottom:3px solid var(--hz-yellow)!important}
+#lift-transition{background:repeating-linear-gradient(-45deg,#1a1814 0 40px,#0b0b0a 40px 80px)!important}
+
+/* Desktop: split the bottom bar. Health + gear bottom-left, big ammo bottom-right. */
+@media (min-width:900px) and (min-height:560px){
+ body:not(.touch-controls-enabled) .player-status{left:22px!important;right:22px;bottom:22px!important;width:auto!important;max-width:none!important;display:flex!important;justify-content:space-between;align-items:flex-end;gap:16px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;pointer-events:none;transform:none!important}
+ body:not(.touch-controls-enabled) .player-status>*{pointer-events:auto}
+ body:not(.touch-controls-enabled) .player-status .vital{order:0;width:330px;padding:12px 16px;background:#0b0b0ae6;border:2px solid #000;box-shadow:var(--hz-shadow);border-left:8px solid var(--hz-yellow)}
+ body:not(.touch-controls-enabled) .player-status .gear-line{order:1;flex:1;justify-content:center;border:0!important;padding:0!important;align-self:flex-end}
+ body:not(.touch-controls-enabled) .player-status .xp-meter{display:none!important}
+ body:not(.touch-controls-enabled) .player-status .inventory-items{width:auto}
+ body:not(.touch-controls-enabled) .player-status .inventory-item{flex:none!important;min-width:92px;padding:6px 12px!important;box-shadow:var(--hz-shadow-sm)}
+ body:not(.touch-controls-enabled) .player-status .weapon-status{order:2;border:0!important;padding:12px 18px!important;background:#0b0b0ae6;border-right:8px solid var(--hz-yellow)!important;box-shadow:var(--hz-shadow);grid-template-columns:96px auto!important;min-width:280px}
+ body:not(.touch-controls-enabled) .player-status .ammo-status{display:flex;flex-direction:column;align-items:flex-end}
+ body:not(.touch-controls-enabled) .player-status #health{font-size:38px}
+ body:not(.touch-controls-enabled) .player-status #ammo{font-size:46px!important}
+ body:not(.touch-controls-enabled) .player-status .reserve-count{font-size:24px!important}
+ body:not(.touch-controls-enabled) .player-status .ammo-readout{display:flex;align-items:baseline;gap:4px}
+ body:not(.touch-controls-enabled) .player-status .reserve-count{margin-top:-4px}
+ body:not(.touch-controls-enabled) #combo-meter{top:120px;right:240px;left:auto!important;transform:none!important}
+}
+
+/* ---------- Phone layouts ---------- */
+@media (max-width:760px){
+ .hazard-lobby{grid-template-columns:1fr!important;grid-template-rows:auto 1fr;padding-top:64px!important}
+ .hazard-lobby .lobby-stage{position:absolute;right:-12%;top:18%;width:78%;height:62%;opacity:.42;z-index:0}
+ .hazard-lobby .lobby-stats{left:0;right:0;justify-content:flex-end;gap:8px}
+ .hazard-lobby .lobby-rank,.hazard-lobby .lobby-power,.hazard-lobby .lobby-coins{font-size:20px;padding:5px 9px}
+ .hazard-lobby .lobby-rank{min-width:96px}.hazard-lobby .lobby-rank b{font-size:22px}
+ .lobby-logo{font-size:clamp(64px,22vw,108px)}
+ .lobby-slabs{gap:10px;padding-left:10px}
+ .hazard-lobby .slab,.hazard-lobby .daily-tile{width:calc(100% - 20px)}
+ .hazard-lobby .slab-primary .lobby-play-bar strong{font-size:40px}
+ .hazard-lobby .slab-label{font-size:26px}
+ .rank-up-cards{flex-direction:column;align-items:stretch}
+ .rank-card{min-height:0;max-width:none;display:grid;grid-template-columns:68px 1fr;grid-template-rows:auto auto;align-items:center;justify-items:start;text-align:left;padding:16px 14px;column-gap:14px;row-gap:4px;flex:none}
+ .rank-card-glyph{width:68px;height:68px;grid-row:1/3}
+ .rank-card-key{top:6px;left:auto;right:8px}
+ .rank-up-tag{font-size:20px}.rank-up-hint{font-size:17px}
+ .rank-card-name{font-size:34px}.rank-card-text{font-size:17px}
+ .rank-up-or{font-size:28px}
+ .rank-up-title{font-size:96px}
+ .rank-row{grid-template-columns:38px 1fr;}
+ .rank-row .rank-option:last-child{grid-column:2}
+ #horde-status{font-size:18px!important;padding:8px 40px 10px!important;max-width:calc(100vw - 28px)!important}
+ #horde-status::before,#horde-status::after{width:28px}
+}
+@media (max-height:520px) and (orientation:landscape){
+ .hazard-lobby{padding-top:46px!important;grid-template-columns:minmax(260px,440px) 1fr!important}
+ .lobby-logo{font-size:clamp(40px,12vh,72px);margin-bottom:2px;flex-direction:row;gap:.1em}
+ .lobby-tag{display:none}
+ .lobby-slabs{gap:6px}
+ .hazard-lobby .slab,.hazard-lobby .daily-tile{min-height:34px!important}
+ .hazard-lobby .lobby-play{min-height:46px!important}
+ .hazard-lobby .slab-primary .lobby-play-bar{padding:2px 18px}
+ .hazard-lobby .slab-primary .lobby-play-bar strong{font-size:30px}
+ .hazard-lobby .slab-label{font-size:20px;padding:4px 18px}
+ .hazard-lobby .daily-tile-icon{width:24px;height:24px}
+ .game-menu[data-view="main"] .preview-footer{display:none}
+ .game-menu[data-view="main"]{padding-top:18px!important;padding-bottom:16px!important}
+ .hazard-lobby .daily-tile-name{font-size:22px}
+ .hazard-lobby .daily-tile-twist,.hazard-lobby .daily-tile-timer{display:none}
+ .rank-up-title{font-size:72px}.rank-card{min-height:0;padding:14px}
+ .rank-card-glyph{width:60px;height:60px}.rank-card-name{font-size:30px}
+}
+.reduced-effects .lobby-roach,.reduced-effects .rank-card,.reduced-effects .rank-up-title,.reduced-effects .lobby-rank-pick,.reduced-effects .rank-option.rank-open{animation:none!important}
+@media (prefers-reduced-motion:reduce){.lobby-roach,.rank-card,.rank-up-title,.lobby-rank-pick,.rank-option.rank-open{animation:none!important}}
+.game-menu .home-action.primary strong{font-size:28px!important;color:var(--hz-black)!important}
+.player-status #player-level{display:inline-flex!important;width:auto!important;padding:0 5px;white-space:nowrap;gap:1px}
+.game-menu :is(.rank-option strong,.rank-card-name,.lobby-rank b,.slab-label,.lobby-play-bar strong,.daily-tile-name,.home-action strong){font-family:var(--hz-display)!important;font-weight:400!important}
+
+/* ---------- Touch controls (phones): charcoal bases, hazard-yellow rims, Bebas labels, hard edges ---------- */
+.touch-controls-enabled .touch-stick{background:radial-gradient(circle,#2c2a26aa,#0b0b0a99)!important;border:3px solid #ffc400!important;box-shadow:4px 4px 0 #000!important}
+.touch-controls-enabled .touch-stick-track{border:2px dashed #ffc40066!important}
+.touch-controls-enabled .touch-stick-knob{background:#ffc400!important;border:3px solid #000!important;box-shadow:3px 3px 0 #000!important}
+.touch-controls-enabled .touch-stick.engaged{background:radial-gradient(circle,#4a3d10cc,#0b0b0acc)!important}
+.touch-controls-enabled .touch-stick-label{font-family:var(--hz-display)!important;font-size:12px!important;letter-spacing:.1em!important;color:#ffc400!important;opacity:1!important;text-shadow:1px 1px 0 #000}
+.touch-controls-enabled .touch-action{border-radius:0!important;background:#0b0b0acc!important;border:2px solid #000!important;border-bottom:4px solid #ffc400!important;color:#f6f4ee!important;box-shadow:3px 3px 0 #000!important}
+.touch-controls-enabled .touch-action span{font-family:var(--hz-display)!important;font-size:12px!important;letter-spacing:.06em}
+.touch-controls-enabled .touch-action svg{stroke:#ffc400!important}
+.touch-controls-enabled .touch-action.available{background:#ffc400!important;color:#0b0b0a!important;border-color:#000!important}
+.touch-controls-enabled .touch-action.available svg{stroke:#0b0b0a!important}
+.touch-controls-enabled .touch-action:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000!important}
+.touch-controls-enabled .touch-fire{border-radius:50%!important;background:radial-gradient(circle,#2c2a26ee,#0b0b0aee)!important;border:4px solid #ffc400!important;box-shadow:4px 4px 0 #000!important}
+.touch-controls-enabled .touch-fire.held{background:#ffc400!important;color:#0b0b0a!important}
+.touch-controls-enabled .touch-fire.held svg{stroke:#0b0b0a!important}
+.touch-controls-enabled .touch-fire[data-ammo]::before{content:attr(data-ammo);position:absolute;top:10px;left:0;right:0;text-align:center;font-family:var(--hz-display);font-size:26px;line-height:1;color:#ffc400;text-shadow:2px 2px 0 #000;pointer-events:none}
+.touch-controls-enabled .touch-fire.held[data-ammo]::before{color:#0b0b0a;text-shadow:none}
+.touch-controls-enabled .touch-fire[data-ammo] svg{margin-top:22px;width:20px;height:20px}
+.touch-controls-enabled .touch-fire[data-ammo="0"]::before{color:#ff3b26}
+.touch-controls-enabled #use-skill,.touch-controls-enabled .field-ability{border-radius:0!important}
+
+/* ==========================================================================
+   LEVEL SELECT: "Mission deck" (gapfix-r79)
+   Big hero picture of the selected operation, a deploy column (difficulty,
+   loadout, Deploy, Armory) and a strip of numbered operation tiles.
+   Desktop ≥900px: hero | side, strip below. Phone: strip, hero, side, Deploy pinned.
+   Markup: src/game-menu.js drawCampaignMap() + src/campaign-map.js.
+   ========================================================================== */
+.game-menu[data-view="campaign-map"]{width:min(1360px,100%)}
+.game-menu[data-view="campaign-map"] .menu-navigation{display:flex;align-items:center;gap:18px}
+.game-menu[data-view="campaign-map"] .menu-content{padding-top:18px}
+.game-menu .deck-progress{margin-left:auto;display:grid;justify-items:end;gap:5px}
+.game-menu .deck-progress strong{font-family:var(--hz-display);font-weight:400;font-size:30px;line-height:1;letter-spacing:.06em;color:var(--hz-yellow)}
+.game-menu .deck-progress-bar{display:block;width:150px;height:6px;background:#000;border:1px solid var(--hz-line)}
+.game-menu .deck-progress-bar i{display:block;height:100%;background:var(--hz-yellow)}
+
+.game-menu .mission-deck{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"hero side" "strip strip";gap:22px 24px;align-items:stretch}
+.game-menu .mission-deck>*{min-width:0}
+
+/* Hero */
+.game-menu .deck-hero{grid-area:hero;position:relative;overflow:hidden;min-height:clamp(260px,calc(100vh - 455px),620px);background:#000;border:3px solid #000;box-shadow:var(--hz-shadow);margin:0;padding:0}
+.game-menu .deck-hero .deck-hero-art{position:absolute!important;inset:0;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;background:#111!important}
+.game-menu .deck-hero .deck-hero-art img{width:100%!important;height:100%!important;object-fit:cover;display:block}
+.game-menu .deck-hero-caption{position:absolute;left:0;right:0;bottom:0;padding:90px 28px 24px;background:linear-gradient(to top,rgba(5,5,4,.96) 0,rgba(5,5,4,.75) 45%,transparent 100%);display:grid;justify-items:start;gap:8px}
+.game-menu .deck-tag{font-family:var(--hz-display);font-size:24px;line-height:1;letter-spacing:.08em;padding:5px 10px 3px;background:var(--hz-yellow);color:var(--hz-black);box-shadow:3px 3px 0 #000}
+.game-menu .deck-hero .deck-name{margin:0;font-family:var(--hz-display);font-weight:400;font-size:clamp(52px,6.2vw,88px);line-height:.88;letter-spacing:.03em;color:var(--hz-white);text-transform:uppercase;text-shadow:4px 4px 0 #000;overflow-wrap:anywhere}
+.game-menu .deck-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.game-menu .deck-chips>.mission-gear,.game-menu .deck-chips>.operation-best,.game-menu .deck-chip{position:static!important;inset:auto!important;transform:none!important;display:inline-flex!important;align-items:center;gap:7px;margin:0!important;padding:5px 11px!important;min-height:34px;width:auto!important;max-width:none!important;background:rgba(0,0,0,.78)!important;border:2px solid var(--hz-line)!important;border-radius:0!important;box-shadow:3px 3px 0 #000!important;font-family:var(--hz-display);font-size:19px;letter-spacing:.05em;line-height:1;color:var(--hz-white)}
+.game-menu .deck-chips>.operation-best span{font-size:15px;color:var(--hz-muted)}
+.game-menu .deck-chips>.operation-best strong{font-weight:400;font-size:20px;color:var(--hz-white)}
+.game-menu .deck-chips>.operation-best small{font-family:var(--hz-body);font-size:14px;color:var(--hz-muted)}
+.game-menu .deck-chips>.mission-gear .power-badge{border:0!important;background:none!important;padding:0!important;box-shadow:none!important}
+.game-menu .deck-chip-cleared{border-color:var(--hz-green)!important;color:var(--hz-green)!important}
+
+/* Side column */
+.game-menu .deck-side{grid-area:side;display:flex;flex-direction:column;gap:16px;min-height:0}
+.game-menu .mission-deck .deck-difficulty{margin:0!important;padding:0!important;border:0!important;background:none!important;min-width:0}
+.game-menu .mission-deck .deck-difficulty legend{padding:0;margin:0 0 9px;font-family:var(--hz-display);font-size:20px;letter-spacing:.1em;color:var(--hz-muted)}
+.game-menu .mission-deck .deck-difficulty .difficulty-options{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+.game-menu .mission-deck .deck-difficulty .difficulty-option{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:98px!important;padding:12px 6px!important;margin:0;cursor:pointer;background:var(--hz-panel)!important;border:3px solid #000!important;border-radius:0!important;box-shadow:4px 4px 0 #000!important;color:var(--hz-muted)!important;transition:transform .08s}
+.game-menu .mission-deck .deck-difficulty .difficulty-option:hover{background:var(--hz-raised)!important;transform:translate(-1px,-1px)}
+.game-menu .mission-deck .deck-difficulty .difficulty-option input{position:absolute;inset:0;width:100%!important;height:100%!important;margin:0!important;opacity:0;cursor:pointer}
+.game-menu .mission-deck .deck-difficulty .difficulty-option:has(input:focus-visible){outline:3px solid #fff;outline-offset:3px}
+.game-menu .mission-deck .difficulty-skulls{display:flex;gap:3px;height:26px;align-items:center}
+.game-menu .mission-deck .difficulty-skull{display:block;width:24px;height:24px}
+.game-menu .mission-deck .difficulty-skull svg{display:block;width:100%;height:100%;fill:currentColor;fill-rule:evenodd}
+.game-menu .mission-deck .deck-difficulty .difficulty-name{font-family:var(--hz-display)!important;font-weight:400!important;font-size:23px!important;line-height:1!important;letter-spacing:.08em;text-transform:uppercase;color:inherit!important;white-space:nowrap}
+.game-menu .mission-deck .deck-difficulty .difficulty-option.selected{background:var(--hz-yellow)!important;color:var(--hz-black)!important;border-color:#000!important;transform:translate(-3px,-3px);box-shadow:7px 7px 0 #000!important}
+.game-menu .mission-deck .deck-difficulty .difficulty-option.selected *{color:var(--hz-black)!important}
+.game-menu .mission-deck .remix-toggle{display:flex;align-items:center;gap:8px;margin-top:12px;font-family:var(--hz-display);font-size:18px;letter-spacing:.06em}
+.game-menu .mission-deck .remix-toggle small{font-family:var(--hz-body);font-size:13px;color:var(--hz-muted)}
+
+/* One-line loadout card */
+.game-menu .mission-deck .deployment-loadout{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 12px!important;margin:0!important;background:var(--hz-panel)!important;border:3px solid #000!important;border-radius:0!important;box-shadow:4px 4px 0 #000}
+.game-menu .mission-deck .deployment-weapon{flex:1 1 auto}
+.game-menu .mission-deck .deployment-weapon-copy{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap}
+.game-menu .mission-deck .deployment-weapon-copy>strong{font-family:var(--hz-display);font-weight:400;font-size:22px;letter-spacing:.05em;text-transform:uppercase;color:var(--hz-white)}
+.game-menu .mission-deck .deployment-upgrades{display:flex;gap:8px}
+.game-menu .mission-deck .deployment-specialization{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--hz-muted)}
+.game-menu .mission-deck .deployment-equipment .skill-icon,.game-menu .mission-deck .deployment-equipment img{width:20px;height:20px}
+
+/* Deploy + Armory */
+.game-menu .mission-deck .deck-actions{margin-top:auto!important;display:grid!important;grid-template-columns:1fr!important;gap:12px!important;padding:0!important;border:0!important}
+.game-menu .mission-deck .deck-deploy{display:flex!important;align-items:center;justify-content:center;gap:16px;width:100%;min-height:78px!important;padding:0 20px!important;font-size:46px!important;letter-spacing:.1em!important;line-height:1!important;background:var(--hz-yellow)!important;color:var(--hz-black)!important;border:3px solid #000!important;box-shadow:7px 7px 0 #000!important}
+.game-menu .mission-deck .deck-deploy:hover{background:var(--hz-yellow-hot)!important}
+.game-menu .mission-deck .deck-deploy strong{font-weight:400;font:inherit}
+.game-menu .deck-play{display:block;width:26px;height:30px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+.game-menu .mission-deck .deck-armory{min-height:50px!important;width:100%;font-size:24px!important;border:3px solid #000!important}
+
+/* Operation strip */
+.game-menu .campaign-strip{grid-area:strip;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:12px;padding:8px 4px 10px 0;margin:0;border:0;background:none}
+.game-menu .campaign-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;height:108px;padding:22px 4px 8px;margin:0;cursor:pointer;background:var(--hz-panel);color:var(--hz-white);border:3px solid #000;border-radius:0;box-shadow:4px 4px 0 #000;font-family:var(--hz-display);transition:transform .08s,background .08s}
+.game-menu .campaign-tile:hover:not(:disabled){background:var(--hz-raised);transform:translate(-2px,-2px)}
+.game-menu .campaign-tile-number{position:absolute;top:5px;left:8px;font-size:19px;line-height:1;letter-spacing:.05em;color:var(--hz-muted)}
+.game-menu .campaign-tile-icon{width:38px;height:38px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.game-menu .campaign-tile-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;line-height:1;letter-spacing:.05em;text-transform:uppercase}
+.game-menu .campaign-tile-check{position:absolute;top:5px;right:6px;width:20px;height:20px;fill:none;stroke:var(--hz-green);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.game-menu .campaign-tile.completed{border-color:var(--hz-green);box-shadow:4px 4px 0 #000,inset 0 0 0 1px #000}
+.game-menu .campaign-tile.completed .campaign-tile-icon{color:var(--hz-green)}
+.game-menu .campaign-tile.selected{background:var(--hz-yellow);color:var(--hz-black);border-color:#000;transform:translateY(-8px);box-shadow:6px 6px 0 #000}
+.game-menu .campaign-tile.selected:hover{background:var(--hz-yellow-hot);transform:translateY(-8px)}
+.game-menu .campaign-tile.selected .campaign-tile-number,.game-menu .campaign-tile.selected .campaign-tile-icon{color:var(--hz-black)}
+.game-menu .campaign-tile.selected .campaign-tile-check{stroke:var(--hz-black)}
+.game-menu .campaign-tile.locked{cursor:not-allowed;background:#0e0d0c;color:#4b4740;border:2px dashed #3d3a34;box-shadow:none;opacity:1}
+.game-menu .campaign-tile.locked .campaign-tile-number{color:#57524a}
+.game-menu .campaign-tile.locked .campaign-tile-icon{width:28px;height:28px}
+
+/* Phone and narrow screens */
+@media (max-width:899px){
+ .game-menu .deck-title-pre{display:none}
+ .game-menu[data-view="campaign-map"] .menu-content{padding-top:10px}
+ .game-menu .deck-progress strong{font-size:24px}
+ .game-menu .deck-progress-bar{width:84px}
+ .game-menu .mission-deck{grid-template-columns:minmax(0,1fr);grid-template-areas:"strip" "hero" "side";gap:14px}
+ .game-menu .campaign-strip{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;gap:10px;padding:10px 4px 12px 2px;scrollbar-width:none}
+ .game-menu .campaign-strip::-webkit-scrollbar{display:none}
+ .game-menu .campaign-tile{flex:0 0 74px;height:80px;padding:18px 3px 6px;scroll-snap-align:center}
+ .game-menu .campaign-tile.selected,.game-menu .campaign-tile.selected:hover{transform:translateY(-5px)}
+ .game-menu .campaign-tile-icon{width:28px;height:28px}
+ .game-menu .campaign-tile-name{font-size:14px}
+ .game-menu .campaign-tile-number{font-size:16px;top:4px;left:6px}
+ .game-menu .campaign-tile-check{width:16px;height:16px}
+ .game-menu .deck-hero{min-height:0;aspect-ratio:4/3;max-height:46vh}
+ .game-menu .deck-hero-caption{padding:60px 16px 14px;gap:6px}
+ .game-menu .deck-tag{font-size:19px}
+ .game-menu .deck-hero .deck-name{font-size:clamp(40px,13vw,60px)}
+ .game-menu .deck-chips>.mission-gear,.game-menu .deck-chips>.operation-best,.game-menu .deck-chip{font-size:16px;min-height:28px;padding:3px 8px!important}
+ .game-menu .mission-deck .deck-difficulty legend{font-size:17px;margin-bottom:6px}
+ .game-menu .mission-deck .deck-difficulty .difficulty-option{min-height:70px!important;padding:8px 4px!important;gap:5px}
+ .game-menu .mission-deck .difficulty-skull{width:19px;height:19px}
+ .game-menu .mission-deck .deck-difficulty .difficulty-name{font-size:19px!important}
+ .game-menu .mission-deck .deployment-loadout{padding:8px 10px!important}
+ .game-menu .mission-deck .deck-actions{position:sticky;bottom:0;z-index:5;grid-template-columns:minmax(0,1fr) auto!important;gap:10px!important;margin:4px -2px 0!important;padding:10px 2px 4px!important;background:#131210!important;box-shadow:0 -10px 14px #131210}
+ .game-menu .mission-deck .deployment-loadout{display:none!important}
+ .game-menu .mission-deck .deck-deploy{min-height:64px!important;font-size:38px!important}
+ .game-menu .mission-deck .deck-armory{width:auto;min-height:64px!important;font-size:20px!important;padding:0 14px!important}
+}
+
+/* Gap fix r76: boss bar, top centre, named, turns red at half health (phase 2). */
+#boss-bar{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;width:min(520px,calc(100vw - 340px));min-width:220px;pointer-events:none;display:grid;gap:3px;text-align:center}
+#boss-bar[hidden]{display:none}
+#boss-bar .boss-bar-name{font-family:var(--hz-display,Impact,sans-serif);font-size:20px;letter-spacing:.12em;color:#fff;text-shadow:2px 2px 0 #000}
+#boss-bar .boss-bar-track{position:relative;height:12px;background:#0b0b0ae6;border:2px solid #000;box-shadow:3px 3px 0 #000;overflow:hidden}
+#boss-bar .boss-bar-fill{position:absolute;inset:0;background:#ffc400;transform-origin:left center;transition:transform .15s linear}
+#boss-bar .boss-bar-mark{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#000}
+#boss-bar.enraged .boss-bar-fill{background:#ff3b26}
+body.touch-controls-enabled #boss-bar{top:calc(58px + env(safe-area-inset-top));width:min(420px,calc(100vw - 24px));min-width:0}
+body.touch-controls-enabled #boss-bar .boss-bar-name{font-size:15px}
+body:has(#boss-bar:not([hidden])) .hud #horde-status{opacity:.6}
+@media (orientation:landscape) and (max-height:520px){body.touch-controls-enabled #boss-bar{top:calc(8px + env(safe-area-inset-top));width:min(360px,calc(100vw - 560px));min-width:200px}}
+/* Gap fix r76: below 30% health the red edge keeps pulsing with the heartbeat, not just on hits. */
+#damage-vignette.low-hp{animation:low-hp-pulse 1s ease-in-out infinite}
+@keyframes low-hp-pulse{0%,100%{opacity:.28}50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){#damage-vignette.low-hp{animation:none;opacity:.4}}
+.result-panel .result-killer{display:block;font-family:var(--hz-display);font-size:17px;letter-spacing:.06em;color:#ff6a4a;margin:4px 0 0}
+.result-panel .result-killer[hidden]{display:none}
+/* Phones: the combo counter is a small chip under the health panel, not a banner over the fight. */
+.touch-controls-enabled #combo-meter b{font-size:16px!important}
+.touch-controls-enabled #combo-meter{transform:scale(.85);transform-origin:center}
+/* Gap fix r76: star total on the mission deck and best stars per operation. */
+.deck-stars{font-family:var(--hz-display,Impact,sans-serif);font-size:18px;letter-spacing:.06em;color:#ffc400;margin-left:12px;white-space:nowrap}
+.deck-best-stars{color:#ffc400!important;letter-spacing:.1em}
+.result-panel .result-daily{color:#ffc400}
+.threat-ladder{display:flex;align-items:center;gap:8px;margin-top:8px}
+.threat-ladder strong{font-family:var(--hz-display,Impact,sans-serif);letter-spacing:.08em;color:#ff6a4a}
+.threat-ladder .threat-value{min-width:120px;text-align:center;font-family:var(--hz-display,Impact,sans-serif);color:#fff}
+.threat-ladder .threat-step{min-width:40px!important;width:40px;padding:4px!important}
+/* Gap fix r79: on shorter desktop windows the unlocked Daily tile made the lobby column taller than
+   the screen and Settings was clipped. The logo now shrinks with height, the column scrolls as a last
+   resort, and the Daily tile is more compact. */
+@media (min-width:900px){
+ .lobby-left{overflow-y:auto;overflow-x:visible;scrollbar-width:none;padding-right:16px;justify-content:safe center}
+ .lobby-left::-webkit-scrollbar{display:none}
+ .lobby-logo{font-size:clamp(48px,min(9vw,8.5vh),90px)}
+}
+@media (min-width:900px) and (max-height:900px){
+ .lobby-slabs{gap:8px!important}
+ .lobby-slabs .slab{min-height:0!important}
+ .lobby-slabs .slab small,.lobby-slabs .slab .slab-detail{line-height:1.1}
+}

@@ -195,20 +195,22 @@ export function createCombatEffects(scene){
   const markGeometry=new THREE.CircleGeometry(.075,7);
   const hitGeometry=new THREE.BoxGeometry(1,1,1),recoveryGeometry=new THREE.RingGeometry(.3,.335,14,1,0,Math.PI*1.5);
   const hitMaterials={shell:new THREE.MeshBasicMaterial({color:0xe5b56b,transparent:true,opacity:.9,depthWrite:false}),rear:new THREE.MeshBasicMaterial({color:0x9bdded,transparent:true,opacity:.9,depthWrite:false}),resisted:new THREE.MeshBasicMaterial({color:0xa3b0c5,transparent:true,opacity:.65,depthWrite:false,side:THREE.DoubleSide})};
-  let serial=0;
+  let serial=0,budget=64;
+  const shardMaterial=new THREE.MeshStandardMaterial({color:0x3a2015,roughness:.5,metalness:.1});
+  const sparkMaterial=new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending});
   function removeParticle(index){const p=particles[index];scene.remove(p.mesh);if(p.ownMaterial)p.mesh.material.dispose();particles.splice(index,1);}
   function particle(geometry,material,position,velocity,life,kind){
-    if(particles.length>=64)removeParticle(0);
-    const ownMaterial=kind!=='brass',mesh=new THREE.Mesh(geometry,ownMaterial?material.clone():material);
+    while(particles.length>=budget)removeParticle(0);
+    const ownMaterial=kind!=='brass'&&kind!=='shard'&&kind!=='spark',mesh=new THREE.Mesh(geometry,ownMaterial?material.clone():material);
     mesh.position.copy(position);mesh.castShadow=false;scene.add(mesh);
     const p={mesh,velocity,life,maxLife:life,kind,ownMaterial,spin:((serial++%5)+3),bounced:false};particles.push(p);return p;
   }
-  function shot(x,z,angle,type='rifle'){
+  function shot(x,z,angle,type='rifle',at=null){
     const forward=new THREE.Vector3(-Math.sin(angle),0,-Math.cos(angle)),right=new THREE.Vector3(Math.cos(angle),0,-Math.sin(angle));
-    const origin=new THREE.Vector3(x,1.18,z).addScaledVector(right,.28).addScaledVector(forward,.5);
+    const floor=at?at.y-1.18:0,origin=new THREE.Vector3(x,1.18+floor,z).addScaledVector(right,.28).addScaledVector(forward,.5);
     const casing=particle(cylinder,materials.brass,origin,new THREE.Vector3(right.x*(1.6+(serial%3)*.2),1.6,right.z*1.6),5,'brass');
     casing.mesh.scale.set(.027,.11,.027);casing.mesh.rotation.z=Math.PI/2;
-    const muzzle=new THREE.Vector3(x,1.18,z).addScaledVector(right,.28).addScaledVector(forward,['rifle','carbine','shotgun','marksman','lmg','hush','scattergun','kestrel','mantis','jackal','vesper','lancet','orison'].includes(type)?1.56:.77);
+    const muzzle=at?new THREE.Vector3(at.x,at.y,at.z):new THREE.Vector3(x,1.18,z).addScaledVector(right,.28).addScaledVector(forward,['rifle','carbine','shotgun','marksman','lmg','hush','scattergun','kestrel','mantis','jackal','vesper','lancet','orison'].includes(type)?1.56:.77);
     const puff=particle(sphere,smokeMaterial,muzzle,new THREE.Vector3(forward.x*.5,.28,forward.z*.5),.3,'smoke');puff.mesh.scale.setScalar(.055);
   }
   function impact(x,z){
@@ -245,30 +247,51 @@ export function createCombatEffects(scene){
       splatter.push({mesh:spot,life:12});
     }
   }
-  function experience(x,z,height,{amount=1,reducedMotion=false}={}){
-    const text=`+${amount} XP`;
-    let xpTexture=xpTextures.get(amount);
-    if(!xpTexture){
+  /** Kill burst: fluid spray, chitin shards and a wide floor stain. */
+  function deathBurst(x,z,floor=0,isFloor=()=>true,size=1){
+    size=Number.isFinite(size)?Math.max(.6,Math.min(2.4,size)):1;
+    for(let i=0;i<7;i++){const a=serial*.9+i*.9,speed=1.4+(i%3)*.7,p=particle(sphere,fluid,new THREE.Vector3(x,floor+.45*size,z),new THREE.Vector3(Math.cos(a)*speed,1.2+(i%2)*.8,Math.sin(a)*speed),.45,'fluid');p.mesh.scale.setScalar(.06*size);}
+    for(let i=0;i<4;i++){const a=serial*1.3+i*1.6,p=particle(hitGeometry,shardMaterial,new THREE.Vector3(x,floor+.4*size,z),new THREE.Vector3(Math.cos(a)*1.8,2+i*.3,Math.sin(a)*1.8),1.6,'shard');p.mesh.scale.set(.11*size,.03,.07*size);p.floor=floor;}
+    if(isFloor(x,z)){
+      if(splatter.length>=72)removeEffect(splatter,0);
+      const spot=new THREE.Mesh(markGeometry,fluid.clone());spot.material.color.set(0x4c7428);spot.rotation.set(-Math.PI/2,0,serial*.7);
+      spot.position.set(x,floor+.036,z);spot.scale.set(4.2*size,3.1*size,1);scene.add(spot);splatter.push({mesh:spot,life:14});
+    }
+    serial++;
+  }
+  function sparks(x,z,y=.4,count=3){
+    for(let i=0;i<count;i++){const a=serial*1.7+i*2.1,p=particle(hitGeometry,sparkMaterial,new THREE.Vector3(x,y,z),new THREE.Vector3(Math.cos(a)*2.6,1.4+i*.4,Math.sin(a)*2.6),.16,'spark');p.mesh.scale.set(.09,.02,.02);p.mesh.rotation.y=-a;}
+    serial++;
+  }
+  function setBudget(n){budget=Math.max(16,Math.floor(Number(n)||64));while(particles.length>budget)removeParticle(0);}
+  function experience(x,z,height,{amount=1,reducedMotion=false}={}){label(x,z,height,{text:`+${amount} XP`,reducedMotion});}
+  /** Floating text above the floor: XP, crit numbers. Textures are cached per text/colour. */
+  function label(x,z,height,{text='',color='#f6f4ee',scale=1,reducedMotion=false,life=1.45}={}){
+    const key=text+'|'+color;
+    let texture=xpTextures.get(key);
+    if(!texture){
       const canvas=document.createElement('canvas');
       canvas.width=256;canvas.height=96;
       const ctx=canvas.getContext('2d');
       if(!ctx)return;
-      ctx.font='bold 54px system-ui';
+      // Hazard look: Bebas Neue (falls back to a bold condensed face before the font loads), hard black outline.
+      ctx.font="64px 'Bebas Neue', 'Arial Narrow', sans-serif";
       ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.strokeStyle='#141820';ctx.lineWidth=8;
+      ctx.strokeStyle='#000';ctx.lineWidth=10;ctx.lineJoin='round';
       ctx.strokeText(text,128,48);
-      ctx.fillStyle='#f7ce82';ctx.fillText(text,128,48);
-      xpTexture=new THREE.CanvasTexture(canvas);
-      xpTexture.colorSpace=THREE.SRGBColorSpace;
-      xpTextures.set(amount,xpTexture);
+      ctx.fillStyle=color;ctx.fillText(text,128,48);
+      texture=new THREE.CanvasTexture(canvas);
+      texture.colorSpace=THREE.SRGBColorSpace;
+      if(xpTextures.size>64){for(const value of xpTextures.values())value.dispose?.();xpTextures.clear();}
+      xpTextures.set(key,texture);
     }
     if(xpLabels.length>=10)removeEffect(xpLabels,0);
-    const mesh=new THREE.Sprite(new THREE.SpriteMaterial({map:xpTexture,transparent:true,depthTest:false,depthWrite:false}));
+    const mesh=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false}));
     mesh.position.set(x,height,z-.38);
     mesh.renderOrder=11; // Draw above the fog plane after visibility is checked at the kill.
-    mesh.scale.set(2.05,.77,1);
+    mesh.scale.set(2.05*scale,.77*scale,1);
     scene.add(mesh);
-    xpLabels.push({mesh,life:1.45,reducedMotion,z:mesh.position.z});
+    xpLabels.push({mesh,life,reducedMotion,z:mesh.position.z});
   }
   function clearFeedback(){
     for(const list of [splatter,xpLabels])while(list.length)removeEffect(list,list.length-1);
@@ -291,9 +314,27 @@ export function createCombatEffects(scene){
       if(p.kind==='brass'){
         if(p.mesh.position.y>.065){p.velocity.y-=7*dt;p.mesh.rotation.x+=p.spin*dt;p.mesh.rotation.z+=p.spin*.7*dt;}
         if(p.mesh.position.y<=.065){p.mesh.position.y=.065;if(!p.bounced){p.velocity.y=Math.abs(p.velocity.y)*.24;p.velocity.x*=.45;p.velocity.z*=.45;p.bounced=true;}else{p.velocity.set(0,0,0);p.mesh.rotation.x=Math.PI/2;}}
-      }else{if(p.kind==='fluid')p.velocity.y-=7*dt;p.velocity.multiplyScalar(Math.exp(-3*dt));p.mesh.scale.addScalar(dt*.22);p.mesh.material.opacity=(p.kind==='smoke'?.22:['shell','rear'].includes(p.kind)?.9:p.kind==='resisted'?.65:.48)*Math.max(0,p.life/p.maxLife);}
+      }else if(p.kind==='shard'){
+        if(p.mesh.position.y>p.floor+.03){p.velocity.y-=9*dt;p.mesh.rotation.x+=p.spin*dt;p.mesh.rotation.y+=p.spin*.6*dt;}else{p.mesh.position.y=p.floor+.03;p.velocity.set(0,0,0);}
+        if(p.life<.3)p.mesh.scale.multiplyScalar(Math.max(0,1-dt*4));
+      }else{if(p.kind==='fluid'||p.kind==='spark')p.velocity.y-=7*dt;p.velocity.multiplyScalar(Math.exp(-3*dt));p.mesh.scale.addScalar(dt*.22);if(p.kind!=='spark')p.mesh.material.opacity=(p.kind==='smoke'?.22:['shell','rear'].includes(p.kind)?.9:p.kind==='resisted'?.65:p.kind==='spark'?1:.48)*Math.max(0,p.life/p.maxLife);}
     }
   }
-  function dispose(){clearFeedback();for(const texture of xpTextures.values())texture.dispose();xpTextures.clear();fluid.dispose();while(particles.length)removeParticle(particles.length-1);for(const mark of marks)scene.remove(mark);marks.length=0;markGeometry.dispose();hitGeometry.dispose();recoveryGeometry.dispose();for(const material of Object.values(hitMaterials))material.dispose();markMaterial.dispose();smokeMaterial.dispose();dustMaterial.dispose();}
-  return {shot,impact,hit,enemySplatter,experience,clearFeedback,update,dispose};
+  function dispose(){clearFeedback();for(const texture of xpTextures.values())texture.dispose();xpTextures.clear();fluid.dispose();while(particles.length)removeParticle(particles.length-1);for(const mark of marks)scene.remove(mark);marks.length=0;markGeometry.dispose();hitGeometry.dispose();recoveryGeometry.dispose();for(const material of Object.values(hitMaterials))material.dispose();markMaterial.dispose();smokeMaterial.dispose();dustMaterial.dispose();shardMaterial.dispose();sparkMaterial.dispose();}
+  return {shot,impact,hit,enemySplatter,deathBurst,sparks,setBudget,experience,label,clearFeedback,update,dispose};
+}
+
+/** Upgrade stars show on the gun: 3+ bronze, 6+ silver, 9 gold (with a glowing muzzle ring). */
+const UPGRADE_LOOKS=[{min:9,name:'gold',color:0xf2c14e,glow:.8},{min:6,name:'silver',color:0xdfe6ea,glow:.3},{min:3,name:'bronze',color:0xc98445,glow:.2}];
+export function upgradeLookTier(levels=0){return UPGRADE_LOOKS.find(look=>(Number(levels)||0)>=look.min)?.name??null;}
+export function applyUpgradeLook(model,levels=0){
+  const old=model.getObjectByName('upgrade-look');if(old)model.remove(old);
+  const look=UPGRADE_LOOKS.find(item=>(Number(levels)||0)>=item.min);model.userData.upgradeTier=look?.name??null;if(!look)return model;
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const accent=new THREE.MeshStandardMaterial({color:look.color,emissive:look.color,emissiveIntensity:look.glow,metalness:.75,roughness:.32});
+  const trim=new THREE.Group();trim.name='upgrade-look';
+  const stripe=new THREE.Mesh(cube,accent);stripe.scale.set(Math.max(.025,size.x*.22),.022,size.z*.55);stripe.position.set(center.x,bounds.max.y+.006,center.z);trim.add(stripe);
+  for(const side of [-1,1]){const plate=new THREE.Mesh(cube,accent);plate.scale.set(.012,size.y*.28,size.z*.18);plate.position.set(center.x+side*(size.x/2+.004),center.y,center.z+size.z*.08);trim.add(plate);}
+  if(look.name==='gold'&&model.userData.muzzle){const ring=new THREE.Mesh(new THREE.TorusGeometry(.045,.012,6,14),accent);ring.position.copy(model.userData.muzzle);trim.add(ring);}
+  model.add(trim);return model;
 }

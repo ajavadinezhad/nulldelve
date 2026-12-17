@@ -1,4 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
+import {packLevel} from './level-pack.js?v=gapfix-r79';
+const packRooms=id=>packLevel(id).rooms.map(r=>r.name);
 
 /** Regional dressing stays below walls and never changes collision or door access. */
 const THEMES={
@@ -9,6 +11,10 @@ const THEMES={
  command:{background:0x08101a,lightColor:0xbdd9ff,lightIntensity:2.55,hemisphereSky:0xb8d7f6,hemisphereGround:0x202d43,floor:0x253b55,rooms:['STORAGE','COMMAND'],label:'Cold command bunker'},
  research:{background:0x0a180e,lightColor:0xc5efb3,lightIntensity:2.65,hemisphereSky:0xc5eac1,hemisphereGround:0x243c22,floor:0x325a33,rooms:['BIO LAB','REACTOR'],label:'Overgrown research wing'},
  containment:{background:0x07191c,lightColor:0xb3e8ef,lightIntensity:2.55,hemisphereSky:0xb5e9ed,hemisphereGround:0x183f49,floor:0x1c5a62,rooms:['CONTAINMENT'],label:'Flooded containment'},
+ bootcamp:{background:0x13140f,lightColor:0xfff1cf,lightIntensity:2.8,hemisphereSky:0xf0e6c8,hemisphereGround:0x3a3a2c,floor:0x5c5a45,rooms:packRooms('bootcamp'),label:'Training hall'},
+ canteen:{background:0x14110e,lightColor:0xffe2bf,lightIntensity:2.7,hemisphereSky:0xf2dcc0,hemisphereGround:0x3d3227,floor:0x6b6256,rooms:packRooms('canteen'),label:'Staff canteen'},
+ dormitory:{background:0x0f1014,lightColor:0xd8dcff,lightIntensity:2.6,hemisphereSky:0xd4d6ec,hemisphereGround:0x30313d,floor:0x4f5160,rooms:packRooms('dormitory'),label:'Night-shift dormitory'},
+ office:{background:0x0c1216,lightColor:0xe6f4ff,lightIntensity:2.75,hemisphereSky:0xdbe9f2,hemisphereGround:0x2c3a44,floor:0x56656f,rooms:packRooms('office'),label:'Office block'},
  nest:{background:0x180b21,lightColor:0xe2b7ec,lightIntensity:2.45,hemisphereSky:0xe3b9e8,hemisphereGround:0x41243f,floor:0x522b4c,rooms:['NEST CORE','EVACUATION'],label:'Organic infestation'},
 };
 export function buildOperationEnvironment({scene,operation,roomDefs=[],cover=[]}){

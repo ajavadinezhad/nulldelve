@@ -75,3 +75,21 @@ snapshots preserve coordinates, inventory and old door identities. Automated
 collision traversal covers48 campaign configurations, including the furnished
 annex and a deliberate exit. This is route-state coverage, not a human survival
 or phone performance claim.
+
+## Heavier waves and scarce field supplies — 2026-11-25
+
+Authored encounter totals grow from938 to1042 (about11%). Security stays at eight
+creatures; later reinforcement batches increase by one while simultaneous limits
+and phase rests stay unchanged. Late Signal composition retains priority threats.
+Seven optional floor caches appear along required approaches in Command, Research,
+Containment, Nest, Hospital, Freight and Signal after preceding combat is cleared.
+Each offers twelve baseline damage-units of ammunition and, below65% health, up
+to eight health. Solid floor and line of sight are checked before placement.
+
+Enemy ordnance opportunities occur every18 kills, with incendiaries every54.
+Carried plus pending supplies cap generation at two of each type; collection
+respects the five-item carry limit. Stable enemy claim identities and retained
+ordnance inventory prevent consuming grenades and reclaiming them from an older
+checkpoint. No extra cash is introduced. Route traversal, ammo projections,
+persistence and inventory checks cover these rules; they are not human survival
+or device frame-rate measurements.

@@ -20,3 +20,9 @@ export function playerLevel(totalXP = 0) {
   }
   return {level, xp, next, points: level - 1};
 }
+
+/** Every level above 1 adds health and gun damage you can feel (campaign only). */
+export function levelBonuses(level=1){
+  const steps=Number.isSafeInteger(level)?Math.max(0,level-1):0;
+  return {bonusHp:Math.min(100,steps*5),damageMultiplier:Math.min(1.45,1+steps*.03)};
+}

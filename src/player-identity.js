@@ -7,6 +7,9 @@ export function normalizePlayerIdentity(value){
  return {username,displayName,avatar:value.avatar};
 }
 export function avatarPath(id){return './assets/avatars/'+(PLAYER_AVATARS.includes(id)?id:'sentinel')+'.svg';}
-/** Only a verified Google account with a completed identity can enter the game. */
-export function operatorAccessReady(state){return !!(state?.configured&&state.signedIn&&state.googleVerified&&state.profileLoaded&&normalizePlayerIdentity(state.profile));}
+/** An offline guest, or any signed-in account (anonymous guest or Google) with a
+ * completed identity, can enter the game. Google is optional and linked later. */
+export function operatorAccessReady(state){return state?.offlineGuest===true||!!(state?.configured&&state.signedIn&&state.profileLoaded&&normalizePlayerIdentity(state.profile));}
+/** Default identity for a new guest: operator_NNNNNN / OPERATOR-NNNNNN (a million call signs) and a preset avatar. */
+export function guestIdentity(random=Math.random){const digits=String(Math.min(999999,Math.max(0,Math.floor(random()*1000000)))).padStart(6,'0');return {username:'operator_'+digits,displayName:'OPERATOR-'+digits,avatar:PLAYER_AVATARS[Math.min(PLAYER_AVATARS.length-1,Math.max(0,Math.floor(random()*PLAYER_AVATARS.length)))]};}
 export function shouldShowWelcome(state){return !operatorAccessReady(state);}

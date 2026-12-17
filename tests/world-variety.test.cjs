@@ -47,7 +47,7 @@ test('legacy live mutations recover out of new walls with full body clearance an
 
 test('the actual main map initializer respects authored negative space and secret return detours',async()=>{
  const fs=require('node:fs'),vm=require('node:vm'),{WORLD_WIDTH:W,WORLD_HEIGHT:H}=require('../src/world-layout.js'),source=fs.readFileSync('src/main.js','utf8'),{EXPANSION_ROOMS,carveExpansion}=require('../src/facility-expansion.js'),{HOSPITAL_ROOMS,carveHospital}=require('../src/hospital-layout.js'),{FREIGHT_ROOMS,carveFreight}=require('../src/freight-layout.js'),{SIGNAL_ROOMS,carveSignal}=require('../src/signal-layout.js');
- const ctx={W,H,EXPANSION_ROOMS,carveExpansion,HOSPITAL_ROOMS,carveHospital,FREIGHT_ROOMS,carveFreight,SIGNAL_ROOMS,carveSignal};vm.createContext(ctx);vm.runInContext(source.slice(source.indexOf('const map=Array.'),source.indexOf('const puzzle=createPressurePuzzle()'))+';globalThis.composedMap=map',ctx);const map=ctx.composedMap;
+ const ctx={...require('../src/level-pack.js'),W,H,EXPANSION_ROOMS,carveExpansion,HOSPITAL_ROOMS,carveHospital,FREIGHT_ROOMS,carveFreight,SIGNAL_ROOMS,carveSignal};vm.createContext(ctx);vm.runInContext(source.slice(source.indexOf('const map=Array.'),source.indexOf('const puzzle=createPressurePuzzle()'))+';globalThis.composedMap=map',ctx);const map=ctx.composedMap;
  assert.equal(map[28][183],1,'main must not pre-carve Freight cargo divider');assert.equal(map[53][156],1,'main must keep Freight spine narrow');assert.equal(map[30][209],1,'main must not pre-carve Signal separated aisle');assert.equal(map[30][212],0);
  for(const [operation,a,b]of [['freight',[180,30],[189,30]],['signal',[236,46],[242,59]]]){
   // Use the composed floor and identical real prop cover for both claim states.

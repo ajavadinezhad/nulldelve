@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 520" fill="none">
+  <!-- Hazard lobby roach: a big dark silhouette seen from the front-top, red eyes. -->
+  <defs>
+    <radialGradient id="shell" cx="50%" cy="38%" r="60%"><stop offset="0" stop-color="#3a3630"/><stop offset=".65" stop-color="#1b1a17"/><stop offset="1" stop-color="#0b0b0a"/></radialGradient>
+    <radialGradient id="eye" cx="50%" cy="45%" r="50%"><stop offset="0" stop-color="#ffd2c4"/><stop offset=".35" stop-color="#ff3b26"/><stop offset="1" stop-color="#8a0d05"/></radialGradient>
+    <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <g stroke="#0b0b0a" stroke-linecap="round" stroke-linejoin="round">
+    <!-- antennae -->
+    <path d="M262 150C220 70 150 30 60 18M338 150C380 70 450 30 540 18" stroke="#24221e" stroke-width="9"/>
+    <!-- legs -->
+    <path d="M200 250 110 205 40 240M190 300 90 300 22 360M205 352 120 400 70 486M400 250 490 205 560 240M410 300 510 300 578 360M395 352 480 400 530 486" stroke="#1d1b18" stroke-width="22"/>
+    <path d="M110 205 40 240M90 300 22 360M120 400 70 486M490 205 560 240M510 300 578 360M480 400 530 486" stroke="#2e2b26" stroke-width="10"/>
+    <!-- body -->
+    <ellipse cx="300" cy="330" rx="140" ry="170" fill="url(#shell)" stroke-width="8"/>
+    <path d="M300 175v320M190 300q110 40 220 0M175 370q125 45 250 0M200 435q100 35 200 0" stroke="#2d2a25" stroke-width="6"/>
+    <!-- head / pronotum -->
+    <path d="M190 200q110-90 220 0q-10 60-110 64q-100-4-110-64z" fill="#24211d" stroke-width="8"/>
+    <path d="M220 200q80-50 160 0" stroke="#ffc400" stroke-width="6" opacity=".55"/>
+    <!-- mandibles -->
+    <path d="M272 262q-12 34 10 52M328 262q12 34-10 52" stroke="#3a3630" stroke-width="10"/>
+  </g>
+  <!-- eyes -->
+  <g>
+    <ellipse cx="246" cy="214" rx="26" ry="18" fill="#ff2a14" filter="url(#glow)" opacity=".85"/>
+    <ellipse cx="354" cy="214" rx="26" ry="18" fill="#ff2a14" filter="url(#glow)" opacity=".85"/>
+    <ellipse cx="246" cy="214" rx="17" ry="12" fill="url(#eye)"/>
+    <ellipse cx="354" cy="214" rx="17" ry="12" fill="url(#eye)"/>
+  </g>
+</svg>

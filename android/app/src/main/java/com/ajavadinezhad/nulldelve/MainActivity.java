@@ -36,7 +36,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
-/** Offline game shell. Web content has no native access except a bounded JSON export. */
+/** Bundled game shell with bounded exports and a fixed PKCE callback identity. */
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START = "https://" + HOST + "/assets/game/index.html";
@@ -118,6 +118,7 @@ public final class MainActivity extends Activity {
             }
         });
         game.addJavascriptInterface(new BackupExport(), "NulldelveFiles");
+        game.addJavascriptInterface(new NativeAuth(), "NulldelveAuth");
         final WebView exportView = game;
         game.setDownloadListener((url, agent, disposition, mime, length) -> {
             if (game != exportView) return;
@@ -125,12 +126,32 @@ public final class MainActivity extends Activity {
             exportView.evaluateJavascript("fetch(" + JSONObject.quote(url) + ").then(r=>r.text()).then(text=>NulldelveFiles.save(text))", null);
         });
         // Always use the same HTTPS origin so checkpoints survive app updates.
-        game.loadUrl(START);
+        String callback = authCallback(getIntent());
+        game.loadUrl(callback == null ? START : callback);
+        if (callback != null) setIntent(new Intent(this, MainActivity.class));
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
         immersive();
+    }
+
+    private static String authCallback(Intent intent) {
+        return intent != null && Intent.ACTION_VIEW.equals(intent.getAction())
+                ? AuthCallback.localUrl(intent.getDataString()) : null;
+    }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String callback = authCallback(intent);
+        if (callback == null) return;
+        closeDocument();
+        if (game == null) { setIntent(intent); recreate(); return; }
+        // Reload only our fixed asset entry. The stored PKCE verifier survives.
+        setIntent(new Intent(this, MainActivity.class));
+        game.loadUrl(callback);
+    }
+    private static final class NativeAuth {
+        @JavascriptInterface public String redirectUri() { return AuthCallback.REDIRECT; }
     }
 
     /** Keep bundled legal/account documents on their offline HTTPS asset origin. */
@@ -210,6 +231,7 @@ public final class MainActivity extends Activity {
         lastBack = 0;
         if (failed.getParent() instanceof ViewGroup) ((ViewGroup) failed.getParent()).removeView(failed);
         failed.removeJavascriptInterface("NulldelveFiles");
+        failed.removeJavascriptInterface("NulldelveAuth");
         failed.destroy();
         showRendererRecovery();
         return true;
@@ -320,7 +342,7 @@ public final class MainActivity extends Activity {
         if (fileResult != null) { fileResult.onReceiveValue(null); fileResult = null; }
         pendingBackup = null;
         if (game != null) {
-            game.removeJavascriptInterface("NulldelveFiles"); game.destroy(); game = null;
+            game.removeJavascriptInterface("NulldelveFiles"); game.removeJavascriptInterface("NulldelveAuth"); game.destroy(); game = null;
         }
         super.onDestroy();
     }

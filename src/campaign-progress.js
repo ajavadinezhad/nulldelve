@@ -1,5 +1,5 @@
-import {compatibleStorage} from './storage-compat.js?v=mandatory-google-r61';
-import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=mandatory-google-r61';
+import {compatibleStorage} from './storage-compat.js?v=gapfix-r79';
+import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=gapfix-r79';
 export const CAMPAIGN_PROGRESS_KEY='nulldelve.campaign.v1';
 const ids=CAMPAIGN_OPERATIONS.map(operation=>operation.id);
 const logIds=['log-lab','log-containment','log-nest'];
@@ -20,7 +20,7 @@ export function createCampaignProgress(storage){
  function persist(){const latest=stored();if(latest)memory=normalizeCampaignProgress({version:1,completed:memory.completed.length>=latest.completed.length?memory.completed:latest.completed,researchLogs:[...memory.researchLogs,...latest.researchLogs],artifacts:[...memory.artifacts,...latest.artifacts]});try{if(!storage?.setItem)throw new Error('Unavailable');storage.setItem(CAMPAIGN_PROGRESS_KEY,JSON.stringify(memory));volatile=false;return true;}catch{volatile=true;return false;}}
  function completed(){return [...read().completed];}
  function researchLogs(){return [...read().researchLogs];}
- function isUnlocked(id){const index=ids.indexOf(id);return index>=0&&(index===0||read().completed.includes(ids[index-1]));}
+ function isUnlocked(id){if(id==='bootcamp')return true;const index=ids.indexOf(id);return index>=0&&(index===0||read().completed.includes(ids[index-1]));}
  function complete(id){if(!isUnlocked(id))return false;const current=completed();if(current.includes(id))return true;memory=normalizeCampaignProgress({...read(),completed:[...current,id]});persist();return true;}
  function recordLog(id){if(!logIds.includes(id))return false;const current=researchLogs();if(current.includes(id))return true;memory=normalizeCampaignProgress({...read(),researchLogs:[...current,id]});persist();return true;}
  function artifacts(){return [...read().artifacts];}

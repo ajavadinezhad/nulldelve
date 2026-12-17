@@ -1,6 +1,8 @@
-import {OPERATION_ROUTES,operationRouteComplete} from './operation-routes.js?v=mandatory-google-r61';
-import {WIRE_SOLUTION,createWireCircuit} from './wire-circuit.js?v=mandatory-google-r61';
-import {progressionSequences,createOperationTasks,ARTIFACTS,SIGNAL_TASKS,FREIGHT_TASKS,HOSPITAL_TASKS} from './progression.js?v=mandatory-google-r61';
+import {PACK_LEVELS,PACK_PRIOR,packLevel,packOperationComplete,packGuidanceSteps} from './level-pack.js?v=gapfix-r79';
+import {OPERATION_ROUTES,operationRouteComplete} from './operation-routes.js?v=gapfix-r79';
+import {puzzlesOptional} from './action-rooms.js?v=gapfix-r79';
+import {WIRE_SOLUTION,createWireCircuit} from './wire-circuit.js?v=gapfix-r79';
+import {progressionSequences,createOperationTasks,ARTIFACTS,SIGNAL_TASKS,FREIGHT_TASKS,HOSPITAL_TASKS} from './progression.js?v=gapfix-r79';
 /** Facility operation map. x/y are percentages on the ruined-site map, not world coordinates. */
 export const CAMPAIGN_OPERATIONS=Object.freeze([
  {id:'breach',name:'Breach',description:'Restore access through Archive and Security, then survive Storage to reach the command wing.',x:18,y:73},
@@ -11,6 +13,9 @@ export const CAMPAIGN_OPERATIONS=Object.freeze([
  {id:'hospital',name:'Silent hospital',description:'Restore emergency power, authenticate a quarantined sample, sterilize Surgery and recover the hospital patient ledger.',x:82,y:82},
  {id:'freight',name:'Flooded freight',description:'Drain the transfer route, reroute a quarantined cargo trolley and recover the cold-chain shipping manifest.',x:55,y:23},
  {id:'signal',name:'Dead Signal',description:'Balance the communications feeders, isolate the colony antennas and transmit the experiment records beyond the facility.',x:31,y:19},
+ {id:'canteen',name:'Staff Canteen',description:packLevel('canteen').description,x:9,y:44},
+ {id:'dormitory',name:'Dormitory',description:packLevel('dormitory').description,x:38,y:88},
+ {id:'office',name:'Office Block',description:packLevel('office').description,x:93,y:57},
 ].map(Object.freeze));
 const definitions={
  signal:{spawn:[212,57],prior:['security','storage','command','generator','lab','reactor','transit','containment','evacuation','nest','hospital-triage','hospital-ward','hospital-isolation','freight-pumps','freight-yard','freight-cold'],zones:['signal-yard','signal-relay','signal-uplink']},
@@ -20,6 +25,7 @@ const definitions={
  containment:{spawn:[73,52],prior:['security','storage','command','generator','lab','reactor','transit'],zones:['containment','evacuation']},
  freight:{spawn:[162,57],prior:['security','storage','command','generator','lab','reactor','transit','containment','evacuation','nest','hospital-triage','hospital-ward','hospital-isolation'],zones:['freight-pumps','freight-yard','freight-cold']},
  hospital:{spawn:[112,56],prior:['security','storage','command','generator','lab','reactor','transit','containment','evacuation','nest'],zones:['hospital-triage','hospital-ward','hospital-isolation']},
+ ...Object.fromEntries(PACK_LEVELS.map(level=>[level.id,{spawn:[...level.spawn],prior:[...PACK_PRIOR],zones:level.zones.map(z=>z.id)}])),
  nest:{spawn:[86,42],prior:['security','storage','command','generator','lab','reactor','transit','containment','evacuation'],zones:['nest']},
 };
 export function normalizeCampaignOperation(value){return typeof value==='string'&&Object.hasOwn(definitions,value)?value:null;}
@@ -41,7 +47,7 @@ export function deployCampaignOperation(value,{player,puzzle,progression,doors,c
   for(const [key,owner,complete]of [['generatorDefense','command',previousTasks.generatorDefense?.completed],['hospitalAirlock','hospital',previousTasks.hospitalSterile],['freightRoute','freight',previousTasks.freightRoute?.delivered],['signalLoadout','signal',previousTasks.signalLoad],['nestRelay','nest',previousTasks.nestRelay?.decoded]])if(owner!==id&&complete&&previousTasks[key])snapshot.operationTasks[key]=structuredClone(previousTasks[key]);
  }
 
- const beyondBreach=id!=='breach',powerReady=['containment','nest','hospital','freight','signal'].includes(id),valvesReady=['nest','hospital','freight','signal'].includes(id);
+ const beyondBreach=id!=='breach',powerReady=['containment','nest','hospital','freight','signal'].includes(id)||!!packLevel(id),valvesReady=['nest','hospital','freight','signal'].includes(id)||!!packLevel(id);
  snapshot.archive={input:beyondBreach?[...sequences.archive]:[],solved:beyondBreach};
  snapshot.relay={started:false,remaining:0,completed:beyondBreach};
  snapshot.archiveEntered=beyondBreach;snapshot.securityEntered=beyondBreach;
@@ -59,7 +65,10 @@ export function campaignOperationObjectivesComplete(value,{player,progression}){
  const id=normalizeCampaignOperation(value);if(!id)return false;
  const state=progression.state??progression,cleared=name=>state.zones.find(z=>z.id===name)?.status==='cleared';
  const tasks=state.operationTasks??createOperationTasks();
+ // Action rooms: in operations with optional puzzles, clearing the rooms is the whole route.
+ if(state.actionRooms&&!state.daily&&puzzlesOptional(id)){if(id==='breach')return cleared('security')&&cleared('storage');}
  if(!operationRouteComplete(id,tasks))return false;
+ if(packLevel(id))return packOperationComplete(id,state);
  if(id==='signal')return tasks.signalLoad&&tasks.signalAntennaA&&tasks.signalAntennaB&&tasks.signalShutdown&&tasks.signalSent&&cleared('signal-yard')&&cleared('signal-relay')&&cleared('signal-uplink');
  if(id==='breach')return cleared('security')&&cleared('storage');
  if(id==='command')return cleared('command')&&cleared('generator')&&tasks.commandFuse&&tasks.commandRepair;
@@ -71,7 +80,7 @@ export function campaignOperationObjectivesComplete(value,{player,progression}){
 }
 
 const EXITS={signal:{x:242,z:59,label:'Communications service exit',direction:'Leave Transmission Core south through Antenna Hall, then use the open service shortcut to the southeast exit'},freight:{x:190,z:59,label:'Freight departure platform',direction:'Reach the departure platform in southeast Rail Control'},hospital:{x:138,z:66,label:'Hospital ambulance exit',direction:'Return to Admission, then follow its long southern service gallery to ambulance dispatch'},breach:{x:41,z:29,label:'Extraction sector exit',direction:'Leave Storage east through its door into Extraction'},command:{x:49,z:10,label:'Powered Bio Lab exit',direction:'Follow the yellow cable north through Extraction and Command, then east through the powered Bio Lab doorway'},research:{x:73,z:52,label:'Eastern Transit exit',direction:'Head east from Transit toward the Evacuation corridor'},containment:{x:86,z:42,label:'Containment return exit',direction:'Return north from Evacuation toward the Containment corridor'},nest:{x:92,z:60,label:'Evacuation pad',direction:'Leave Nest Core south through Containment, then continue southeast to Evacuation'}};
-export function campaignOperationExit(value){const id=normalizeCampaignOperation(value);return id?{...EXITS[id]}:null;}
+export function campaignOperationExit(value){const id=normalizeCampaignOperation(value);if(!id)return null;const level=packLevel(id);return level?{...level.exit}:{...EXITS[id]};}
 export function campaignOperationComplete(value,context){const exit=campaignOperationExit(value);return !!exit&&campaignOperationObjectivesComplete(value,context)&&Math.hypot(context.player.x-exit.x,context.player.z-exit.z)<=1.4;}
 
 export function campaignOperationGuidance(value,{player,puzzle,progression}){
@@ -87,7 +96,10 @@ export function campaignOperationGuidance(value,{player,puzzle,progression}){
  if(id==='freight')steps=[step('Secure the Pump Hall',cleared('freight-pumps'),'Move north from Arrival into the Pump Hall.'),step('Drain the flooded route',tasks.freightDrain,'Reset the Pump Hall flood breaker after clearing the breach.'),step('Prepare the cold-chain trolley',!!tasks.freightRoute?.running||!!tasks.freightDispatch,'Inspect the track network and test the cargo route.'),step('Escort cargo through the Loading Yard',cleared('freight-yard')&&tasks.freightDispatch,'Keep the cargo moving and secure its transfer route.'),step('Secure the Cold Chain',cleared('freight-cold'),'Follow the delivered cargo north into Cold Chain.'),step('Recover the shipping manifest',tasks.freightManifest,'Recover the sealed manifest after the cold-chain lockdown is cleared.'),step('Release Rail Control',tasks.freightRelease,'Return south through the Loading Yard to Rail Control and release its departure platform.')];
  if(id==='hospital')steps=[step('Recover the pharmacy power fuse',tasks.hospitalFuse,'Go north from Admission into Pharmacy and search its western service cabinet.'),step('Restart hospital emergency power',tasks.hospitalPower,'Return south to the emergency supply console in southeast Admission.'),step('Stabilize Triage',cleared('hospital-triage'),'Go north through Pharmacy into Triage and clear the first outbreak.'),step('Secure the quarantine sample',tasks.hospitalSample,'Collect the sealed sample from the central Triage workstation.'),step('Clear the patient ward',cleared('hospital-ward'),'Enter the Ward east of Triage and clear the ward outbreak.'),step('Authenticate the sample',tasks.hospitalAuth,'Use the Ward diagnostic station after the outbreak is cleared.'),step('Sterilize the operating theatre',tasks.hospitalSterile,'Inspect the theatre pressure controls and test the sealed cycle.'),step('Clear Isolation',cleared('hospital-isolation'),'Enter Isolation south of Surgery and eliminate the quarantine swarm.')];
  if(id==='nest')steps=[step('Find the three socket relics',state.artifacts?.length===3,`The Nest seal has three sockets; ${state.artifacts?.length??0} are filled. Revisit stabilized sectors and look for matching markings. Request a puzzle hint if you need a lead.`),step('Charge the Transit signal relay',tasks.nestRelay.started||tasks.nestRelay.linked,'Find the transmitter in Transit.'),step('Link the Containment relay',tasks.nestRelay.linked,tasks.nestRelay.started?`Reach the receiver in Containment within ${Math.ceil(tasks.nestRelay.remaining)} seconds.`:'Establish a signal between Transit and Containment.'),step('Decode the Nest shield',tasks.nestRelay.decoded,'Reach Bio Lab through Reactor and use the decoder near the center of the room.'),step('Destroy the Nest Core',cleared('nest'),'Enter Nest Core east of Bio Lab. Defeat the mutation and every reinforcement.'),step('Recover the research intel',player.intel,'Collect the cyan intel in the northeast of Nest Core.')];
- for(const route of OPERATION_ROUTES.filter(route=>route.operation===id&&!route.optional))steps.push(step(route.label.toLowerCase(),tasks[route.task],route.hint));
+ if(packLevel(id))steps=packGuidanceSteps(id,state);
+ const actionOptional=!!state.actionRooms&&!state.daily&&puzzlesOptional(id);
+ if(actionOptional&&id==='breach')steps=[step('Clear the Security purge',cleared('security'),'Walk into Security. It locks down; clear the roaches.'),step('Survive the Storage ambush',cleared('storage'),'Go south from Security into Storage and clear it.')];
+ for(const route of OPERATION_ROUTES.filter(route=>route.operation===id&&!route.optional&&!packLevel(id)&&!actionOptional))steps.push(step(route.label.toLowerCase(),tasks[route.task],route.hint));
  const exit=campaignOperationExit(id);steps.push(step(id==='nest'?'Reach Evacuation':'Reach sector exit',false,`${exit.direction}. Press Interact at the marked ${exit.label.toLowerCase()} to depart.`));
  const objectivesDone=campaignOperationObjectivesComplete(id,{player,progression:state});
  const next=steps.find(s=>!s.done),battle=state.zones.find(z=>z.status==='active');
@@ -95,4 +107,4 @@ export function campaignOperationGuidance(value,{player,puzzle,progression}){
  return {title:id==='hospital'&&state.zones.find(z=>z.id==='hospital-isolation')?.status==='active'&&!tasks.hospitalRecords?'Recover patient ledger':id==='freight'&&tasks.freightRoute?.running?'Escort cargo':waitingCargo?'Prepare the cold-chain trolley':objectivesDone?(id==='nest'?'Reach Evacuation':'Reach sector exit'):battle?`Clear ${battle.label.toLowerCase()}`:next?.label??'Operation complete',hint:waitingCargo?'Inspect the track network and test the cargo route.':objectivesDone?`${exit.direction}. Press Interact at the marked ${exit.label.toLowerCase()}.`:battle?`${battle.remaining} creatures remain, including reinforcements.`:next?.hint??'All operation objectives completed.',steps:steps.map(({label,done})=>({label,done}))};
 }
 
-export function isCampaignOperationUnlocked(id,completed=[]){const index=CAMPAIGN_OPERATIONS.findIndex(op=>op.id===id);return index>=0&&CAMPAIGN_OPERATIONS.slice(0,index).every(op=>completed.includes(op.id));}
+export function isCampaignOperationUnlocked(id,completed=[]){if(id==='bootcamp')return true;const index=CAMPAIGN_OPERATIONS.findIndex(op=>op.id===id);return index>=0&&CAMPAIGN_OPERATIONS.slice(0,index).every(op=>completed.includes(op.id));}

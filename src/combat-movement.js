@@ -1,6 +1,6 @@
 /** Actual shots and queued rounds retain a brief walking stance after the trigger is released. */
 export function createShotRecovery(){let remaining=0;return {get active(){return remaining>0;},get remaining(){return remaining;},recordShot(interval=.1){remaining=Math.max(remaining,Math.max(.16,Math.min(.42,Number(interval)||.1)));},update(dt){remaining=Math.max(0,remaining-Math.max(0,Number(dt)||0));},cancel(){remaining=0;}};}
-export function operatorMoveSpeed({grabbed=false,sprint=false,firing=false,shotRecovery=false,burstActive=false,sprintMultiplier=1}={}){return grabbed?2.4:sprint&&!firing&&!shotRecovery&&!burstActive?6*Math.max(1,Math.min(1.15,sprintMultiplier)):4;}
+export function operatorMoveSpeed({grabbed=false,sprint=false,firing=false,shotRecovery=false,burstActive=false,sprintMultiplier=1,moveMultiplier=1}={}){const track=Math.max(1,Math.min(1.12,Number(moveMultiplier)||1));return grabbed?2.4:(sprint&&!firing&&!shotRecovery&&!burstActive?6*Math.max(1,Math.min(1.15,sprintMultiplier)):4)*track;}
 /** Small creatures impede passage; heavy bodies cannot be walked through. Escape ignores bodies only. */
 export function resolveCreaturePressure(player,dx,dz,enemies,blocked=()=>false,{escape=false,radius=.32}={}){
  if(!Number.isFinite(dx)||!Number.isFinite(dz))return {x:0,z:0};

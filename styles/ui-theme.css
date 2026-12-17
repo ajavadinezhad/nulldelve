@@ -182,3 +182,6 @@ aside.mission-note[hidden]{display:none!important}
 }
 .level-up-notice:empty { padding: 0; border: 0; margin: 0; }
 .hud-feedback .level-up-notice:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.result-link-prompt{margin:0 0 16px;padding:10px 12px;border:1px solid #465266;border-radius:8px;background:#1d2633}.result-link-prompt p{margin:0 0 8px;font-size:13px;line-height:1.5;color:#dce3ec}.result-link-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.result-daily,.result-daily-unlock{margin:0 0 14px;padding:9px 12px;border:1px solid #465266;border-radius:8px;background:#1d2633;font-size:13px;line-height:1.4;color:var(--ui-text)}
+.result-daily-unlock{border-color:#7a6438;color:var(--ui-accent)}

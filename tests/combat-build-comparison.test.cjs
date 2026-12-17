@@ -38,16 +38,16 @@ test('stock, damage, handling and precision builds are compared in the same live
  }
 });
 test('comparison traces are deterministic and register real incoming damage with armor and hurt grace',()=>{
- const first=simulate(BUILDS.stock),again=simulate(BUILDS.stock);assert.deepEqual(first,again);assert.ok(first.hits>0,'a stationary-target DPS calculation is not an encounter test');assert.ok(first.armorSpent>0);assert.ok(first.rawDamage>=first.damageTaken+first.armorSpent);assert.ok(first.reloads>0);
+ // Plain roaches now die before biting on normal (power fantasy); veteran still draws blood.
+ const first=simulate(BUILDS.stock,'hospital-ward','hard'),again=simulate(BUILDS.stock,'hospital-ward','hard');assert.deepEqual(first,again);assert.ok(first.hits>0,'a stationary-target DPS calculation is not an encounter test');assert.ok(first.armorSpent>0);assert.ok(first.rawDamage>=first.damageTaken+first.armorSpent);assert.ok(first.reloads>0);
 });
 test('actual movement policy prevents sprint firing while retaining deliberate sprint disengagement',()=>{
  for(const sprintMultiplier of [1,1.1,1.15]){assert.equal(operatorMoveSpeed({sprint:true,firing:true,sprintMultiplier}),4);assert.equal(operatorMoveSpeed({sprint:true,firing:false,sprintMultiplier}),6*sprintMultiplier);assert.equal(operatorMoveSpeed({grabbed:true,sprint:true,firing:true,sprintMultiplier}),2.4);}
  const result=simulate(BUILDS.stock);assert.ok(result.firingTravel>0);assert.ok(result.sprintTravel>0,'reloading model releases the trigger to deliberately disengage');
  assert.match(source,/speed=operatorMoveSpeed\(\{grabbed:puzzle.grabbed!=null,sprint:/,'main must use the shared policy rather than leave tests disconnected');
 });
-test('Vesper sustained stagger cannot indefinitely prevent ranged and area mutations from completing their attacks',()=>{
- const gun=PRIMARY_WEAPONS.find(g=>g.id==='vesper');
- for(const variant of ['spitter','screecher']){
+test('sustained automatic stagger cannot indefinitely prevent ranged and area mutations from completing their attacks',()=>{
+ for(const gun of PRIMARY_WEAPONS.filter(g=>g.stagger>0&&g.interval<.2))for(const variant of ['spitter','screecher']){
   const enemy={...encounterStats(ROACH_VARIANTS[variant],DIFFICULTY_RULES.normal,'signal-relay',variant),id:'special',variant,hp:1000,x:0,z:0,alerted:true,spitCooldown:0,shriekCooldown:0,staggerTime:0,mesh:{rotation:{y:0},userData:{}}},player={x:variant==='spitter'?5:2.8,z:0};let shots=0,accepted=0,attacks=0,next=0;
   // Keep the test body alive to observe whether the ability can execute at all.
   // Actual Vesper bullets still call this same stagger path after dealing damage.

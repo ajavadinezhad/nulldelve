@@ -18,5 +18,13 @@ export function createMutationNotes(storage){
  const known=new Set();
  function list(){try{const saved=JSON.parse(storage?.getItem(MUTATION_NOTES_KEY)||'null');if(saved?.version===1&&Array.isArray(saved.encountered))for(const id of saved.encountered)if(valid.has(id))known.add(id);}catch{}return MUTATION_NOTES.filter(n=>known.has(n.id));}
  list();
- return {list,record(enemies,visible){const seen=enemies.filter(e=>e.hp>0&&(e.spawnDelay??0)<=0&&valid.has(e.variant)&&!known.has(e.variant)&&visible(e.x,e.z)).map(e=>e.variant);if(!seen.length)return false;list();for(const id of seen)known.add(id);try{storage?.setItem(MUTATION_NOTES_KEY,JSON.stringify({version:1,encountered:[...known]}));}catch{}return true;}};
+ return {list,record(enemies,visible){const seen=enemies.filter(e=>e.hp>0&&(e.spawnDelay??0)<=0&&valid.has(e.variant)&&!known.has(e.variant)&&visible(e.x,e.z)).map(e=>e.variant);if(!seen.length)return false;list();const fresh=[...new Set(seen)].filter(id=>!known.has(id));for(const id of seen)known.add(id);try{storage?.setItem(MUTATION_NOTES_KEY,JSON.stringify({version:1,encountered:[...known]}));}catch{}return fresh.length?fresh:false;}};
+}
+
+/** One-picture intro card for a roach type seen for the first time: silhouette, name, one short warning. */
+export function roachIntroMarkup(id){
+ const note=MUTATION_NOTES.find(n=>n.id===id);if(!note)return null;
+ const legs=[-1,1].flatMap(side=>[18,32,46].map(y=>`<path d="M${50+side*14} ${y} L${50+side*34} ${y-8} L${50+side*42} ${y+6}" stroke="${note.color}" stroke-width="4" fill="none" stroke-linecap="round"/>`)).join('');
+ const art=`<svg viewBox="0 0 100 80" aria-hidden="true">${legs}<ellipse cx="50" cy="36" rx="17" ry="26" fill="${note.color}"/><ellipse cx="50" cy="8" rx="10" ry="7" fill="${note.color}" opacity=".85"/><path d="M45 4 L34 -6 M55 4 L66 -6" stroke="${note.color}" stroke-width="2.5"/><path d="M50 12 V60" stroke="#0006" stroke-width="2"/></svg>`;
+ return {id,name:note.name,warning:note.warning,color:note.color,art};
 }

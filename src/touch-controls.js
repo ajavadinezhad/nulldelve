@@ -46,44 +46,89 @@ export function touchInteractionContext(prompt){
 }
 /** One finger owns the held action until release, cancellation or input reset. */
 export function createHeldInteraction(onStart,onEnd){let pointer=null;return {get held(){return pointer!==null;},begin(id){if(pointer!==null)return false;pointer=id;onStart();return true;},end(id){if(pointer!==id)return false;pointer=null;onEnd();return true;},reset(){if(pointer!==null){pointer=null;onEnd();}}};}
+/** Twin-stick tuning: the aim stick fires once pushed past AUTO_FIRE; aim help pulls shots onto a nearby roach. */
+export const TOUCH_TUNING=Object.freeze({autoFire:.35,assistCone:.45,assistRange:15,assistKeep:.7,stickRadius:60,moveCurve:1.6,aimTurnRate:26});
+/** Gentle response: small thumb movements walk slowly, the outer ring still reaches full speed. */
+export function curveStick(v,power=TOUCH_TUNING.moveCurve){const m=Math.hypot(v?.x??0,v?.z??0);if(!Number.isFinite(m)||m<=0)return {x:0,z:0};const k=Math.min(1,m)**power/m;return {x:v.x*k,z:v.z*k};}
+/** Turns the gun toward the stick's direction at a capped speed (radians per second) instead of snapping. */
+export function smoothAim(previous,next,dt,rate=TOUCH_TUNING.aimTurnRate){
+ if(!next)return previous??null;const pl=Math.hypot(previous?.x??NaN,previous?.z??NaN);if(!Number.isFinite(pl)||pl<.01||!(dt>0))return next;
+ const from=Math.atan2(previous.z,previous.x),to=Math.atan2(next.z,next.x);let delta=Math.atan2(Math.sin(to-from),Math.cos(to-from));const step=rate*dt;if(Math.abs(delta)>step)delta=Math.sign(delta)*step;const angle=from+delta;return {x:Math.cos(angle),z:Math.sin(angle)};
+}
+/**
+ * Soft aim help for touch. If a target sits within the cone around the stick's
+ * direction, the shot line is pulled until it passes inside the target's body
+ * (assistKeep × radius from its centre) but no closer, so a precise aim still
+ * earns the centre-hit critical and a rough aim still hits.
+ */
+export function assistAim(origin,direction,targets,{cone=TOUCH_TUNING.assistCone,range=TOUCH_TUNING.assistRange,keep=TOUCH_TUNING.assistKeep}={}){
+ const len=Math.hypot(direction?.x??NaN,direction?.z??NaN);if(!Number.isFinite(len)||len<.01||!origin)return direction??null;
+ const ux=direction.x/len,uz=direction.z/len;let best=null,bestScore=Infinity;
+ for(const t of targets??[]){const dx=t.x-origin.x,dz=t.z-origin.z,dist=Math.hypot(dx,dz);if(!(dist>.01)||dist>range)continue;const along=(dx*ux+dz*uz)/dist,angle=Math.acos(Math.max(-1,Math.min(1,along)));if(angle>cone)continue;const score=angle*8+dist*.15;if(score<bestScore){bestScore=score;best={t,dx,dz,dist};}}
+ if(!best)return {x:ux,z:uz};
+ const {t,dx,dz}=best,radius=Math.max(.05,t.radius??.32),side=dx*uz-dz*ux,limit=radius*keep;
+ if(Math.abs(side)<=limit)return {x:ux,z:uz};
+ const offset=-Math.sign(side)*limit;
+ // Point on the target's body perpendicular to the line of sight, on the side the stick was pointing.
+ const perpX=dz/best.dist,perpZ=-dx/best.dist,tx=dx+perpX*offset,tz=dz+perpZ*offset,tl=Math.hypot(tx,tz);
+ return {x:tx/tl,z:tz/tl};
+}
+/** Which stick a touch starts: the left half moves and the right half aims (mirrored for left-handed). */
+export function touchZoneFor(x,width,handedness='right'){const left=x<width/2;return (handedness==='left'?!left:left)?'move':'aim';}
+/** Taps on buttons, menus and fields keep their own meaning; everywhere else on the play view starts a stick. */
+export const NON_STICK_TARGETS='button,a,input,select,textarea,label,[role="button"],[role="slider"],[role="dialog"],dialog,#overlay,.touch-actions,.hud-menu-controls,.map-panel';
 const ICONS={grab:'M10 10h12v13H10zM10 14h12M16 10v13M3 17h4v9h7m15-9h-4v9h-7',interact:'M8 5h15v23H8zM4 17h15m-5-5 5 5-5 5',reload:'M25 12a11 11 0 1 0 1 10M25 5v8h-8',weapon:'M4 13h8V9h12v4h5v5H17l-5 9H6l4-9H4z',knife:'m7 27 7-7m-3 3 4 4M14 20 25 5l2 9-9 10z'};
 export function createTouchControls({host,isRunning,onAction,getFacing=()=>null,device=()=>({coarse:globalThis.matchMedia?.('(pointer: coarse)')?.matches??false,touchPoints:globalThis.navigator?.maxTouchPoints??0})}){
- if(!host)return {enabled:false,getState:()=>({move:{x:0,z:0},aim:{x:0,z:0,active:false},sprint:false,firing:false}),reset(){},configure(){}};
+ const idle=()=>({move:{x:0,z:0},aim:{x:0,z:0,active:false},sprint:false,firing:false});
+ if(!host)return {enabled:false,getState:idle,reset(){},configure(){}};
  const heldInteract=createHeldInteraction(()=>onAction('interact'),()=>onAction('interactEnd'));
- let fireButton=null,lockedFacing=null,lastFacing=null,fireOrigin=null;const heldFire=createHeldInteraction(()=>{lockedFacing=touchAimDirection(input.getState())??touchAimDirection({aim:{...getFacing(),active:true}})??lastFacing;fireButton?.classList.toggle('held',true);fireButton?.classList.toggle('facing-locked',!!lockedFacing);},()=>{lockedFacing=null;fireOrigin=null;fireButton?.classList.toggle('held',false);fireButton?.classList.toggle('facing-locked',false);});
- const input=createTwinStickInput(),knobs={},cleanups=[];let enabled=false,mode='auto',lastInteractPrompt=null,activeInput=null,currentOptions={};
- const doc=host.ownerDocument??document,make=(tag,cls,text)=>{const node=doc.createElement(tag);node.className=cls;if(text)node.textContent=text;return node;};
- function paint(name){const state=input.getState()[name],knob=knobs[name];if(name==='move'&&!heldFire.held){const direction=touchAimDirection(input.getState());if(direction)lastFacing=direction;}const travel=(knob.parentElement.getBoundingClientRect?.().width||96)*.24;knob.style.transform=`translate(${state.x*travel}px,${state.z*travel}px)`;knob.parentElement.classList.toggle('engaged',Math.hypot(state.x,state.z)>0);}
- function reset(){heldFire.reset();heldInteract.reset();input.reset();for(const name of Object.keys(knobs))paint(name);}
+ const input=createTwinStickInput(),knobs={},stickNodes={},origins={},cleanups=[];let enabled=false,mode='auto',lastInteractPrompt=null,activeInput=null,currentOptions={handedness:'right',size:'normal'};
+ const doc=host.ownerDocument??document,win=doc.defaultView??globalThis,make=(tag,cls,text)=>{const node=doc.createElement(tag);node.className=cls;if(text)node.textContent=text;return node;};
+ const firing=()=>{const a=input.getState().aim;return a.active&&Math.hypot(a.x,a.z)>=TOUCH_TUNING.autoFire;};
+ function paint(name){const state=input.getState()[name],knob=knobs[name],stick=stickNodes[name];const travel=(stick.getBoundingClientRect?.().width||110)*.3;knob.style.transform=`translate(${state.x*travel}px,${state.z*travel}px)`;const engaged=stick.dataset.pointer!=null;stick.classList.toggle('engaged',engaged);if(name==='aim')stick.classList.toggle('firing',firing());}
+ function place(name,origin){const stick=stickNodes[name];if(origin){const r=stick.getBoundingClientRect?.(),w=r?.width||110,h=r?.height||110;stick.style.left=(origin.x-w/2)+'px';stick.style.top=(origin.y-h/2)+'px';stick.style.right='auto';stick.style.bottom='auto';stick.classList.toggle('floating',true);}else{for(const p of ['left','top','right','bottom'])stick.style[p]='';stick.classList.toggle('floating',false);}}
+ function release(name,id){if(!input.end(name,id))return false;delete stickNodes[name].dataset.pointer;origins[name]=null;place(name,null);paint(name);return true;}
+ function reset(){heldInteract.reset();input.reset();for(const name of Object.keys(stickNodes)){delete stickNodes[name].dataset.pointer;origins[name]=null;place(name,null);paint(name);}}
  function listen(node,name,callback,options){node.addEventListener(name,callback,options);cleanups.push(()=>node.removeEventListener(name,callback,options));}
  host.replaceChildren();
- for(const [name,label] of [['move','Move + aim']]){
-  const stick=make('div','touch-stick touch-stick-'+name);stick.setAttribute('role','group');stick.setAttribute('aria-label',name==='move'?'Movement and facing thumbstick; push to the outer edge to sprint':'Aim thumbstick; rotate only, does not fire');stick.dataset.stick=name;let origin=null;
-  const track=make('span','touch-stick-track'),knob=make('span','touch-stick-knob'),caption=make('span','touch-stick-label',label);track.setAttribute('aria-hidden','true');knob.setAttribute('aria-hidden','true');stick.append(track,knob,caption);knobs[name]=knob;host.append(stick);
-  const position=e=>{const rect=stick.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.38;return {x:(e.clientX-(origin?.x??rect.left+rect.width/2))/radius,z:(e.clientY-(origin?.z??rect.top+rect.height/2))/radius};};
-  listen(stick,'pointerdown',e=>{if(!enabled||!isRunning()||e.button>0)return;e.preventDefault();const p=position(e);if(!input.begin(name,e.pointerId,name==='aim'?0:p.x,name==='aim'?0:p.z))return;if(name==='aim')origin={x:e.clientX,z:e.clientY};try{stick.setPointerCapture(e.pointerId);}catch{}paint(name);});
-  listen(stick,'pointermove',e=>{const p=position(e);if(input.update(name,e.pointerId,p.x,p.z)){e.preventDefault();paint(name);}});
-  const end=e=>{if(input.end(name,e.pointerId)){e.preventDefault();origin=null;paint(name);}};listen(stick,'pointerup',end);listen(stick,'pointercancel',end);listen(stick,'lostpointercapture',end);
+ for(const [name,label] of [['move','Move'],['aim','Aim · fire']]){
+  const stick=make('div','touch-stick touch-stick-'+name);stick.setAttribute('aria-hidden','true');stick.dataset.stick=name;
+  const track=make('span','touch-stick-track'),knob=make('span','touch-stick-knob'),caption=make('span','touch-stick-label',label);stick.append(track,knob,caption);knobs[name]=knob;stickNodes[name]=stick;host.append(stick);
  }
- const actions=make('div','touch-actions');for(const [action,label] of [['interact','Interact'],['reload','Reload'],['weapon','Swap'],['knife','Melee']]){const button=make('button','touch-action');button.type='button';button.dataset.action=action;button.setAttribute('aria-label',label);const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg'),path=doc.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true');path.setAttribute('d',ICONS[action]);svg.append(path);button.append(svg,make('span','',label));if(action==='interact'){
+ const vector=(name,e)=>{const o=origins[name],r=stickNodes[name].getBoundingClientRect?.(),radius=Math.max(TOUCH_TUNING.stickRadius,(r?.width||110)*.5);return {x:(e.clientX-o.x)/radius,z:(e.clientY-o.y)/radius};};
+ const startStick=e=>{
+  if(!enabled||!isRunning()||e.button>0||e.pointerType==='mouse')return;
+  if(e.target?.closest?.(NON_STICK_TARGETS))return;
+  const name=touchZoneFor(e.clientX,win.innerWidth||800,currentOptions.handedness);
+  if(input.getState()[name]&&stickNodes[name].dataset.pointer!=null)return;
+  if(!input.begin(name,e.pointerId,0,0))return;
+  e.preventDefault();origins[name]={x:e.clientX,y:e.clientY};stickNodes[name].dataset.pointer=String(e.pointerId);place(name,origins[name]);paint(name);
+ };
+ const moveStick=e=>{for(const name of Object.keys(stickNodes))if(origins[name]&&input.update(name,e.pointerId,vector(name,e).x,vector(name,e).z)){e.preventDefault();paint(name);}};
+ listen(doc,'pointerdown',startStick,{passive:false});listen(doc,'pointermove',moveStick,{passive:false});
+ const actions=make('div','touch-actions');for(const [action,label] of [['interact','Use'],['reload','Reload'],['weapon','Swap'],['knife','Melee']]){const button=make('button','touch-action touch-action-'+action);button.type='button';button.dataset.action=action;button.setAttribute('aria-label',label);const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg'),path=doc.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true');path.setAttribute('d',ICONS[action]);svg.append(path);button.append(svg,make('span','',label));if(action==='interact'){
  listen(button,'pointerdown',event=>{if(!enabled||!isRunning()||event.button>0)return;event.preventDefault();if(heldInteract.begin(event.pointerId)){try{button.setPointerCapture(event.pointerId);}catch{}}});
  const end=event=>{if(heldInteract.end(event.pointerId))event.preventDefault();};for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(button,type,end);
  listen(button,'click',event=>{if(event.detail===0&&enabled&&isRunning()){onAction(action);onAction('interactEnd');}});
  }else listen(button,'click',()=>{if(enabled&&isRunning())onAction(action);});actions.append(button);}host.append(actions);
- fireButton=make('button','touch-action touch-fire');fireButton.type='button';fireButton.dataset.action='fire';fireButton.setAttribute('aria-label','Fire; hold to keep facing, drag across your facing to turn, release to turn with movement');
- const fireSvg=doc.createElementNS('http://www.w3.org/2000/svg','svg'),firePath=doc.createElementNS('http://www.w3.org/2000/svg','path');fireSvg.setAttribute('viewBox','0 0 32 32');fireSvg.setAttribute('aria-hidden','true');firePath.setAttribute('d','M12 27V12l4-7 4 7v15zM12 20h8');fireSvg.append(firePath);fireButton.append(fireSvg,make('span','','Fire'));host.append(fireButton);
- listen(fireButton,'pointerdown',event=>{if(!enabled||!isRunning()||event.button>0)return;event.preventDefault();if(heldFire.begin(event.pointerId)){fireOrigin={id:event.pointerId,x:event.clientX,z:event.clientY,facing:lockedFacing};try{fireButton.setPointerCapture(event.pointerId);}catch{}onAction('fire');}});
- listen(fireButton,'pointermove',event=>{if(!fireOrigin||fireOrigin.id!==event.pointerId||!heldFire.held||!fireOrigin.facing)return;const direction=fireDragDirection(fireOrigin.facing,event.clientX-fireOrigin.x,event.clientY-fireOrigin.z);if(direction){event.preventDefault();lockedFacing=direction;}});
- const endFire=event=>{if(heldFire.end(event.pointerId))event.preventDefault();};for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(fireButton,type,endFire);
- listen(fireButton,'click',event=>{if(event.detail===0&&enabled&&isRunning())onAction('fire');});
+ const arc=make('div','touch-arc'),itemBadges={};
+ for(const [action,label,icon] of [['dodge','Dodge','M5 22c6-1 9-6 11-12m0 0-4 1m4-1 1 4M18 26c4-2 7-6 8-11'],['grenade','Grenade','M16 9a8 8 0 1 0 .1 0M13 6h6v4h-6zM19 7l4-3'],['medkit','Medkit','M6 10h20v16H6zM12 10V6h8v4M16 14v8M12 18h8']]){
+  const button=make('button','touch-action touch-arc-'+action);button.type='button';button.dataset.action=action;button.setAttribute('aria-label',label);
+  const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg'),path=doc.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true');path.setAttribute('d',icon);svg.append(path);
+  const badge=make('b','touch-arc-count');if(action!=='dodge'){itemBadges[action]=badge;button.append(svg,badge);}else button.append(svg);
+  // pointerdown, not click: the move thumb must not wait for a click delay mid-fight.
+  listen(button,'pointerdown',event=>{if(!enabled||!isRunning()||event.button>0)return;event.preventDefault();event.stopPropagation();onAction(action);});
+  listen(button,'click',event=>{if(event.detail===0&&enabled&&isRunning())onAction(action);});
+  arc.append(button);
+ }
+ host.append(arc);
  function configure(next=mode,{handedness='right',size='normal'}={}){currentOptions={handedness,size};reset();doc.body.classList.toggle('touch-left-handed',handedness==='left');doc.body.classList.toggle('touch-large-controls',size==='large');mode=next;const nextEnabled=shouldShowTouchControls(mode,{...device(),activeInput});if(nextEnabled!==enabled)reset();enabled=nextEnabled;host.hidden=!enabled;doc.body.classList.toggle('touch-controls-enabled',enabled);}
  configure();
- // Pointer capture can be unavailable or fail during a browser gesture. Always
- // release matching owners when the pointer ends anywhere in the window.
- const releasePointer=event=>{heldFire.end(event.pointerId);heldInteract.end(event.pointerId);for(const name of Object.keys(knobs))if(input.end(name,event.pointerId))paint(name);};
+ // Pointer capture is not used for the floating sticks; release owners wherever the finger lifts.
+ const releasePointer=event=>{heldInteract.end(event.pointerId);for(const name of Object.keys(stickNodes))release(name,event.pointerId);};
  listen(globalThis,'pointerup',releasePointer);listen(globalThis,'pointercancel',releasePointer);
- listen(globalThis,'pointerdown',event=>{if(mode!=='auto'||!['touch','mouse'].includes(event.pointerType))return;const next=event.pointerType;if(activeInput===next)return;activeInput=next;if(shouldShowTouchControls(mode,{...device(),activeInput})!==enabled)configure(mode,currentOptions);});
+ listen(globalThis,'pointerdown',event=>{if(mode!=='auto'||!['touch','mouse'].includes(event.pointerType))return;const next=event.pointerType;if(activeInput===next)return;activeInput=next;if(shouldShowTouchControls(mode,{...device(),activeInput})!==enabled)configure(mode,currentOptions);},{capture:true});
  listen(globalThis,'keydown',event=>{if(mode==='auto'&&activeInput==='touch'&&!event.ctrlKey&&!event.altKey&&!event.metaKey){activeInput='mouse';configure(mode,currentOptions);}});
  listen(globalThis,'blur',reset);listen(globalThis,'resize',reset);listen(doc,'visibilitychange',()=>{if(doc.hidden)reset();});
- return {get enabled(){return enabled;},getState:()=>enabled?{...input.getState(),...(lockedFacing?{aim:{...lockedFacing,active:true}}:{}),facingLocked:!!lockedFacing,firing:heldFire.held,interactHeld:heldInteract.held}:{move:{x:0,z:0},aim:{x:0,z:0,active:false},sprint:false,firing:false},reset,configure,setInteractAvailable(prompt){if(prompt===lastInteractPrompt)return;lastInteractPrompt=prompt;const button=actions.querySelector('[data-action="interact"]');if(!button)return;const context=touchInteractionContext(prompt);button.classList.toggle('available',context.available);button.setAttribute('aria-label',context.description);button.title=context.description;button.querySelector('span').textContent=context.label;button.querySelector('path').setAttribute('d',['Grab','Release'].includes(context.label)?ICONS.grab:ICONS.interact);},dispose(){reset();cleanups.forEach(fn=>fn());doc.body.classList.remove('touch-controls-enabled','touch-left-handed','touch-large-controls');host.replaceChildren();}};
+ return {get enabled(){return enabled;},setItems(counts={}){for(const [key,badge] of Object.entries(itemBadges)){const n=Math.max(0,Math.floor(Number(counts[key])||0));if(badge.textContent===String(n))continue;badge.textContent=String(n);badge.parentElement.classList.toggle('empty',n===0);}},getState:()=>enabled?{...input.getState(),move:curveStick(input.getState().move),facingLocked:false,firing:firing(),interactHeld:heldInteract.held}:idle(),reset,configure,setInteractAvailable(prompt){if(prompt===lastInteractPrompt)return;lastInteractPrompt=prompt;const button=actions.querySelector('[data-action="interact"]');if(!button)return;const context=touchInteractionContext(prompt);button.classList.toggle('available',context.available);button.setAttribute('aria-label',context.description);button.title=context.description;button.querySelector('span').textContent=context.available?context.label:'Use';button.querySelector('path').setAttribute('d',['Grab','Release'].includes(context.label)?ICONS.grab:ICONS.interact);},dispose(){reset();cleanups.forEach(fn=>fn());doc.body.classList.remove('touch-controls-enabled','touch-left-handed','touch-large-controls');host.replaceChildren();}};
 }

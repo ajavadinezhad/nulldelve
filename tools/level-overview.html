@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>NULLDELVE level overview</title>
+<style>html,body{margin:0;background:#0b0b0a;color:#f6f4ee;font:600 14px 'Arial Narrow',sans-serif}#bar{position:fixed;left:0;top:0;right:0;padding:8px 12px;background:#ffc400;color:#0b0b0a;font-size:18px;letter-spacing:.05em;z-index:2}canvas{display:block}</style></head>
+<body><div id="bar">Level overview</div><canvas id="c"></canvas>
+<script type="module">
+// Dev-only top-down layout view built from the real level data (floor carving, doors,
+// furniture). Usage: tools/level-overview.html?level=canteen  (or ?x0=0&x1=100&title=...)
+import * as THREE from '../vendor/three.module.js';
+import {PACK_LEVELS,PACK_DOORS,carvePack,PACK_PROPS} from '../src/level-pack.js?v=levels-r72';
+import {ROOM_FURNISHINGS} from '../src/room-furnishings.js?v=levels-r72';
+import {buildProps} from '../src/prop-kit.js?v=levels-r72';
+import {EXPANSION_ROOMS,EXPANSION_DOORS,carveExpansion} from '../src/facility-expansion.js?v=levels-r72';
+import {HOSPITAL_ROOMS,HOSPITAL_DOORS,carveHospital} from '../src/hospital-layout.js?v=levels-r72';
+import {FREIGHT_ROOMS,FREIGHT_DOORS,carveFreight} from '../src/freight-layout.js?v=levels-r72';
+import {SIGNAL_ROOMS,SIGNAL_DOORS,carveSignal} from '../src/signal-layout.js?v=levels-r72';
+import {WORLD_WIDTH as W,WORLD_HEIGHT as H} from '../src/world-layout.js?v=levels-r72';
+const q=new URLSearchParams(location.search),level=PACK_LEVELS.find(l=>l.id===q.get('level'));
+const x0=level?level.ox-1:Number(q.get('x0')??0),x1=level?level.ox+66:Number(q.get('x1')??100);
+document.querySelector('#bar').textContent=(level?level.name:q.get('title')??'Original facility')+' · top-down layout (real floor, doors and furniture data)';
+const map=Array.from({length:H},()=>Array(W).fill(1)),carve=(x,z,w,h)=>{for(let j=z;j<z+h;j++)for(let i=x;i<x+w;i++)map[j][i]=0;};
+const base=[{x:2,z:21,w:12,h:11,name:'INSERTION'},{x:2,z:4,w:12,h:12,name:'ARCHIVE'},{x:18,z:4,w:11,h:12,name:'SECURITY'},{x:18,z:21,w:11,h:11,name:'STORAGE'},{x:33,z:21,w:12,h:11,name:'EXTRACTION'},{x:33,z:4,w:12,h:12,name:'COMMAND'}];
+const rooms=[...base,...EXPANSION_ROOMS,...HOSPITAL_ROOMS,...FREIGHT_ROOMS,...SIGNAL_ROOMS,...(level?level.rooms:[])];
+[...base,...EXPANSION_ROOMS,...HOSPITAL_ROOMS,...FREIGHT_ROOMS,...SIGNAL_ROOMS].filter(r=>!r.floorMask).forEach(r=>carve(r.x,r.z,r.w,r.h));
+carve(6,15,3,7);carve(13,9,6,3);carve(22,15,3,7);carve(28,25,6,3);carve(37,15,3,7);carve(28,9,6,3);carveExpansion(carve);carveHospital(carve);carveFreight(carve);carveSignal(carve);carvePack(carve);
+const doors=[{x:7,z:18,axis:'x'},{x:15.5,z:10,axis:'z'},{x:23,z:18,axis:'x'},{x:30.5,z:26,axis:'z'},{x:38,z:18,axis:'x'},{x:30.5,z:10,axis:'z'},...EXPANSION_DOORS,...HOSPITAL_DOORS,...FREIGHT_DOORS,...SIGNAL_DOORS,...PACK_DOORS];
+const cell=18,width=(x1-x0+1)*cell,height=H*cell,canvas=document.querySelector('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});renderer.setSize(width,height+40);renderer.setPixelRatio(1);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0b0a);scene.add(new THREE.HemisphereLight(0xffffff,0x444444,2.2));const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-8,20,10);scene.add(sun);
+const tile=new THREE.BoxGeometry(1,1,1),floorMat=new THREE.MeshStandardMaterial({color:0x6d6a60}),wallMat=new THREE.MeshStandardMaterial({color:0x26241f}),cap=new THREE.MeshStandardMaterial({color:0xffc400});
+const floors=[],walls=[];for(let z=0;z<H;z++)for(let x=x0;x<=x1;x++){if(map[z][x]===0)floors.push([x,z]);else if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>map[z+b]?.[x+a]===0))walls.push([x,z]);}
+const inst=(list,mat,y,h)=>{const m=new THREE.InstancedMesh(tile,mat,list.length),o=new THREE.Object3D();list.forEach(([x,z],i)=>{o.position.set(x,y,z);o.scale.set(.98,h,.98);o.updateMatrix();m.setMatrixAt(i,o.matrix);});scene.add(m);};
+inst(floors,floorMat,-.05,.1);inst(walls,wallMat,.6,1.2);
+buildProps(scene,[...(level?PACK_PROPS.filter(p=>p.x>=x0&&p.x<=x1):ROOM_FURNISHINGS.filter(p=>p.x>=x0&&p.x<=x1))],'overview-props');
+for(const d of doors.filter(d=>d.x>=x0&&d.x<=x1)){const m=new THREE.Mesh(tile,cap);m.position.set(d.x,.5,d.z);m.scale.set(d.axis==='x'?3:.3,1,d.axis==='x'?.3:3);scene.add(m);}
+const camera=new THREE.OrthographicCamera(x0-.5,x1+.5,.5+40/cell,-(H-.5),-50,50);camera.position.set(0,20,0);camera.up.set(0,0,-1);camera.lookAt(0,0,0);
+// Room labels: drawn on a 2D overlay canvas after the 3D pass.
+renderer.render(scene,camera);
+const ctx=document.createElement('canvas').getContext('2d');const out=document.createElement('canvas');out.width=width;out.height=height+40;const g=out.getContext('2d');g.drawImage(canvas,0,0);
+g.font="bold 15px 'Arial Narrow',sans-serif";g.textAlign='center';
+for(const r of rooms.filter(r=>r.x>=x0&&r.x<=x1&&r.w>2)){const cx=(r.x+r.w/2-.5-x0+.5)*cell,cz=(r.z+r.h/2-.5+.5)*cell+40;const t=r.name;const w=g.measureText(t).width+10;g.fillStyle='#0b0b0acc';g.fillRect(cx-w/2,cz-11,w,20);g.fillStyle='#ffc400';g.fillText(t,cx,cz+4);}
+canvas.replaceWith(out);out.id='c';
+</script></body></html>

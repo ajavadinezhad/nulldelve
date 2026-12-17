@@ -13,6 +13,7 @@ test('camera resolver takes every operation through its actual puzzle and route 
    if(step.id==='exit'){assert.ok(campaignOperationObjectivesComplete(operation,c),operation+' exited before objectives');exited=true;break;}
    if(step.id==='insertion'){const plate=c.puzzle.plates.find(p=>!p.active),crate=c.puzzle.crates.find(p=>!p.seated);Object.assign(crate,{x:plate.x,z:plate.z});updatePressurePuzzle(c.puzzle);}
    else if(step.id==='intel')c.player.intel=true;
+   else if(step.id==='pack-plate')c.progression.state.operationTasks[step.task]=true;
    else if(!step.id.startsWith('fight-'))c.progression.interact(c.player);
    c.enemies.forEach(e=>e.hp=0);c.progression.update(c.player,1);
   }

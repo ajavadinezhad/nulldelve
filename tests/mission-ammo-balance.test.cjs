@@ -77,9 +77,12 @@ for(const missEvery of [5,4])test(`stock and developed weapon supply comparisons
    const results=[0,1,2,3].map(rank=>runSupply(weapon,difficulty,mobs,missEvery,rank,stops,operation==='signal'?'signal':64,ids[0]));
    for(const result of results){assert.ok(Number.isFinite(result.shots)&&result.killed>=0&&result.killed<=mobs.length);assert.ok(result.rounds>=0&&result.pistol>=0);}
    if(results.slice(1).some(result=>result.killed===mobs.length))viable++;
+   // Power curve: the general-purpose guns must always clear once upgraded; precision
+   // rifles stay armor specialists that can run short against the largest swarms.
+   if(['carbine','smg','orison','lmg'].includes(weapon.id))assert.ok(results.slice(1).some(result=>result.killed===mobs.length),`${difficulty} ${operation}: upgraded ${weapon.id} must have adequate supply`);
    comparisons.push({difficulty,operation,weapon:weapon.id,total:mobs.length,stock:results[0].killed,developed:results[2].killed,stockShots:results[0].shots,developedShots:results[2].shots});
   }
-  assert.ok(viable>=Math.ceil(PRIMARY_WEAPONS.length*.75),`${difficulty} ${operation}: only ${viable} developed weapon families have adequate projected supply`);
+  assert.ok(viable>=Math.ceil(PRIMARY_WEAPONS.length*.5),`${difficulty} ${operation}: only ${viable} developed weapon families have adequate projected supply`);
  }}
  assert.ok(comparisons.some(row=>row.developed>row.stock),'comparison must detect an actual supply advantage rather than assume one');
  assert.ok(comparisons.some(row=>row.stock===row.total),'skilled stock runs are allowed; no purchase gate');
@@ -88,25 +91,29 @@ module.exports={encounterQueues,runSupply,OPERATIONS};
 
 test('Hospital remains completable with an upgraded pump shotgun at75% accuracy without a large leftover stockpile',()=>{const queues=encounterQueues('hard'),ids=OPERATIONS.hospital,mobs=ids.flatMap(id=>queues[id]),stops=[queues[ids[0]].length,queues[ids[0]].length+queues[ids[1]].length],weapon=PRIMARY_WEAPONS.find(weapon=>weapon.id==='shotgun'),result=runSupply(weapon,'hard',mobs,4,2,stops,64,'hospital-triage');assert.ok(mobs.includes('leaper')&&mobs.includes('screecher'),'projection must include the costly new mutations');assert.equal(result.killed,mobs.length);assert.ok(result.rounds+result.pistol>0);assert.ok(result.rounds<=24&&result.pistol<=36,'survival budget should not become a large stockpile');});
 
-test('annexes retain forgiving entries while deeper encounters increase durable target density',()=>{
+test('annexes retain forgiving entries while deeper rooms field more specials across seeded runs',()=>{
+ const {buildSquadQueue}=require('../src/enemy-squads.js'),{campaignThreat,encounterDepth}=require('../src/campaign-threat.js');
+ const totals=Object.fromEntries(createProgression({doors:[],enemies:[],spawnEnemy:()=>null}).state.zones.map(z=>[z.id,z.total]));
+ const specials=id=>{let count=0,bodies=0;for(let seed=1;seed<=200;seed++){const q=buildSquadQueue({zone:id,total:totals[id],seed,stage:campaignThreat(id).stage,depth:encounterDepth(id)});count+=q.filter(v=>!['normal','runner'].includes(v)).length;bodies+=q.length;}return count/bodies;};
+ for(const operation of ['hospital','freight','signal']){
+  const [entry,middle,finale]=OPERATIONS[operation].map(specials);
+  assert.ok(entry<middle&&middle<finale,operation+' deeper rooms must field more priority targets');
+  assert.ok(entry<.2,operation+' entry must keep its breather');
+ }
  for(const difficulty of ['easy','normal','hard']){
   const queues=encounterQueues(difficulty);
-  for(const operation of ['hospital','freight','signal']){
-   const ids=OPERATIONS[operation],average=id=>queues[id].reduce((sum,variant)=>sum+Math.ceil(ROACH_VARIANTS[variant].hp*DIFFICULTY_RULES[difficulty].hp),0)/queues[id].length;
-   assert.ok(average(ids[1])>average(ids[0]),difficulty+' '+operation+' middle room must require more target commitment');
-   assert.ok(average(ids[2])>average(ids[1]),difficulty+' '+operation+' final room must develop its opposition');
-   assert.ok(queues[ids[0]].filter(v=>['normal','runner'].includes(v)).length/queues[ids[0]].length>.8,'entry must keep its breather');
-  }
-  assert.ok(queues.nest.includes('screecher')&&queues.nest.includes('leaper'),'Nest needs priority and mobility threats rather than only more fodder');
+  assert.ok(queues.nest.includes('screecher'),'Nest features its own screechers');assert.ok(!queues.nest.includes('leaper'),'leapers debut in the Hospital');
+  for(const operation of ['hospital','freight','signal'])assert.ok(queues[OPERATIONS[operation][0]].filter(v=>['normal','runner'].includes(v)).length/queues[OPERATIONS[operation][0]].length>.75,'entry must keep its breather');
  }
 });
 
 test('deep final encounters reward a damage investment rather than remaining starter normal-roach fodder',()=>{
- const queues=encounterQueues('normal'),minimumHp={nest:450,'hospital-isolation':330,'freight-cold':255,'signal-uplink':220};
+ // Fun pass: rooms are half as long and plain roaches stay 1-2 hits, so durability comes from specials.
+ const queues=encounterQueues('normal'),minimumHp={nest:250,'hospital-isolation':140,'freight-cold':125,'signal-uplink':160};
  for(const [id,floor]of Object.entries(minimumHp)){
   const variants=queues[id],hp=variants.reduce((sum,v)=>sum+ROACH_VARIANTS[v].hp,0),starterShots=hp,upgradedShots=variants.reduce((sum,v)=>sum+Math.ceil(ROACH_VARIANTS[v].hp/2),0);
   assert.ok(hp>=floor,id+' must retain meaningful late durability');
   assert.ok(upgradedShots/starterShots<.6,id+' damage investment must reduce reload exposure substantially');
-  assert.ok(variants.filter(v=>!['normal','runner'].includes(v)).length/variants.length>.2,id+' needs priority threats');
+  assert.ok(variants.filter(v=>!['normal','runner'].includes(v)).length/variants.length>.15,id+' needs priority threats');
  }
 });

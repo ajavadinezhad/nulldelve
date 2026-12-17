@@ -1,6 +1,6 @@
-import {freightEscortPoint} from './freight-escort.js?v=mandatory-google-r61';
-import {puzzleAccessVisible} from './puzzle-access.js?v=mandatory-google-r61';
-import {createWireCircuitArt} from './wire-circuit-art.js?v=mandatory-google-r61';
+import {freightEscortPoint} from './freight-escort.js?v=gapfix-r79';
+import {puzzleAccessVisible} from './puzzle-access.js?v=gapfix-r79';
+import {createWireCircuitArt} from './wire-circuit-art.js?v=gapfix-r79';
 import * as THREE from '../vendor/three.module.js';
 
 /** Physical interfaces for the progression puzzles; state and collision stay in the controller. */
@@ -8,8 +8,8 @@ export function createProgressionArt(scene, box, state) {
   const root=new THREE.Group();root.name='progression-puzzle-interfaces';scene.add(root);
   const geometry=new THREE.BoxGeometry(1,1,1);
   const materials={
-    steel:new THREE.MeshStandardMaterial({color:0x596b7b,metalness:.45,roughness:.65}),
-    dark:new THREE.MeshStandardMaterial({color:0x19232e,metalness:.3,roughness:.7}),
+    steel:new THREE.MeshStandardMaterial({color:0x4a463d,metalness:.45,roughness:.65}),
+    dark:new THREE.MeshStandardMaterial({color:0x1a1916,metalness:.3,roughness:.7}),
     trim:new THREE.MeshStandardMaterial({color:0xad9c7d,metalness:.35,roughness:.7})
   };
   function part(group,x,y,z,w,h,d,material){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;}
@@ -95,7 +95,7 @@ export function createProgressionArt(scene, box, state) {
   for(const [x,z,axis] of [[71,10,'z'],[86,20,'x']]){
     const g=new THREE.Group();g.name='nest-artifact-seal';g.position.set(x,0,z);root.add(g);
     part(g,axis==='z'?.32:0,1.51,axis==='x'?.32:0,axis==='x'?1.7:.12,.10,axis==='z'?1.7:.12,materials.dark);
-    ['artifact-archive','artifact-generator','artifact-containment'].forEach((id,i)=>{const material=new THREE.MeshBasicMaterial({color:0x4c5968}),sx=axis==='x'?(i-1)*.56:.32,sz=axis==='z'?(i-1)*.56:.32;part(g,sx,1.60,sz,.22,.10,.22,material);const collar=new THREE.Mesh(new THREE.TorusGeometry(.18,.035,6,16),materials.steel);collar.name='relic-socket-collar';collar.rotation.x=-Math.PI/2;collar.position.set(sx,1.66,sz);g.add(collar);sealMaterials.push({id,material});});
+    ['artifact-archive','artifact-generator','artifact-containment'].forEach((id,i)=>{const material=new THREE.MeshBasicMaterial({color:0x3a372f}),sx=axis==='x'?(i-1)*.56:.32,sz=axis==='z'?(i-1)*.56:.32;part(g,sx,1.60,sz,.22,.10,.22,material);const collar=new THREE.Mesh(new THREE.TorusGeometry(.18,.035,6,16),materials.steel);collar.name='relic-socket-collar';collar.rotation.x=-Math.PI/2;collar.position.set(sx,1.66,sz);g.add(collar);sealMaterials.push({id,material});});
   }
   const railBoard=new THREE.Group();railBoard.name='freight-routing-board';railBoard.position.set(186,.02,31);root.add(railBoard);
   for(const x of [-1,1])part(railBoard,x,.03,0,.07,.06,5,materials.steel);
@@ -105,18 +105,18 @@ export function createProgressionArt(scene, box, state) {
   const railSignals=[0,1].map(index=>{const material=new THREE.MeshBasicMaterial({color:0xb67b50});part(railBoard,index?1.5:-1.5,.1,0,.2,.15,.2,material);return material;});
   const pointHandles=[0,1].map(index=>{const pivot=new THREE.Group();pivot.name='freight-point-handle-'+index;pivot.position.set(index?1:-1,.09,index?1.5:-1.5);railBoard.add(pivot);part(pivot,0,0,0,.27,.07,.27,materials.dark);part(pivot,0,.07,-.18,.07,.08,.45,materials.steel);part(pivot,0,.10,-.39,.23,.08,.12,materials.trim);return pivot;});
   function update(time=0){
-    updateClues();circuitArt.update();const route=state.operationTasks?.freightRoute;if(route){const progress=route.delivered?1:route.running?1-Math.min(1,route.remaining/3):0;const cargoPoint=freightEscortPoint(route.delivered?0:route.running?route.remaining:8);cargoCar.position.set(cargoPoint.x-186,0,cargoPoint.z-31);cargoMarker.visible=route.running;cargoLamp.color.set(route.blocked?0xe28c7e:route.escorting?0x94cfe0:0xd5b774);cargoCar.rotation.y=route.running&&route.escorting===false?0:Math.sin(time*3)*.025;for(const signal of railSignals)signal.color.set(route.delivered?0x94cfe0:route.running?0xd5b774:0x8794a7);pointHandles.forEach((handle,i)=>handle.rotation.y=route.switches?.[i]?Math.PI/4:0);}
+    updateClues();circuitArt.update();const route=state.operationTasks?.freightRoute;if(route){const progress=route.delivered?1:route.running?1-Math.min(1,route.remaining/3):0;const cargoPoint=freightEscortPoint(route.delivered?0:route.running?route.remaining:8);cargoCar.position.set(cargoPoint.x-186,0,cargoPoint.z-31);cargoMarker.visible=route.running;cargoLamp.color.set(route.blocked?0xe28c7e:route.escorting?0xffc400:0xd5b774);cargoCar.rotation.y=route.running&&route.escorting===false?0:Math.sin(time*3)*.025;for(const signal of railSignals)signal.color.set(route.delivered?0xffc400:route.running?0xd5b774:0x6e6a60);pointHandles.forEach((handle,i)=>handle.rotation.y=route.switches?.[i]?Math.PI/4:0);}
     const airlock=state.operationTasks?.hospitalAirlock,defense=state.operationTasks?.generatorDefense;
     if(airlock){const label=JSON.stringify([airlock.settings,airlock.running,Math.ceil(airlock.remaining*10)/10,state.operationTasks.hospitalSterile]);if(label!==lastAirlock){const c=instrument(airlockScreen);c.textAlign='center';c.fillStyle=state.operationTasks.hospitalSterile?'#94cfe0':'#bac7d4';c.font='bold 19px monospace';c.fillText(state.operationTasks.hospitalSterile?'SEALED':airlock.running?'CYCLING':'PRESSURE',256,29);airlock.settings.forEach((value,i)=>gauge(c,[100,256,412][i],value,['OXYGEN','FILTER','EXHAUST'][i]));if(airlock.running)bar(c,38,148,436,4,1-airlock.remaining/4,'#dfb879');airlockScreen.texture.needsUpdate=true;lastAirlock=label;}}
     if(defense){const progress=Math.max(0,Math.min(1,(Number(defense.progress)||0)/22)),label=JSON.stringify([defense.completed,defense.jammed,defense.started,Math.round(progress*100)]);if(label!==lastRestart){const c=instrument(restartScreen),color=defense.jammed?'#ef997c':defense.completed?'#94cfe0':'#dfb879';c.fillStyle=color;c.textAlign='center';c.font='bold 25px monospace';c.fillText(defense.completed?'STABLE':defense.jammed?'FAULT':defense.started?'STARTING':'OFFLINE',256,48);c.font='bold 20px monospace';c.fillText(Math.floor(progress*100)+'%',256,79);bar(c,48,96,416,12,defense.completed?1:progress,color);restartScreen.texture.needsUpdate=true;lastRestart=label;}
      for(const marker of sabotageMarkers.values())marker.visible=false;const wave=state.zones.find(z=>z.id==='generator')?.wave??[];for(const e of wave){if(!defense.saboteurIds.includes(e.id))continue;let marker=sabotageMarkers.get(e.id);if(!marker){marker=new THREE.Mesh(new THREE.RingGeometry(.48,.57,20),new THREE.MeshBasicMaterial({color:0xf0bb64,side:THREE.DoubleSide,transparent:true,opacity:.8}));marker.rotation.x=-Math.PI/2;root.add(marker);sabotageMarkers.set(e.id,marker);}marker.visible=e.hp>0&&e.mesh?.visible!==false&&!defense.completed;marker.position.set(e.x,.07,e.z);}}
 
-    for(const socket of sealMaterials)socket.material.color.set(state.artifacts?.includes(socket.id)?0x94cfe0:0x4c5968);
-    for(const entry of devices){const {device,status,screenMaterial}=entry;if(entry.wheel){const index=state.devices.filter(d=>d.kind==='valve').indexOf(device),setting=state.valves.mechanism?.positions[index];entry.wheel.rotation.y=Number.isInteger(setting)?setting*Math.PI/2:device.progress*Math.PI*2;}if(entry.breaker){const index=state.devices.filter(d=>d.kind==='power').indexOf(device),setting=state.power.mechanism?.positions[index];entry.breaker.position.z=(setting===undefined?device.active:setting>0)?-.10:.10;}if(device.kind==='log'&&entry.group)entry.group.visible=!device.active;if(device.kind==='artifact'){const collected=state.artifacts?.includes(device.id);entry.artifact.visible=!collected;device.active=!!collected;}status.color.set(device.active?0x82cde0:device.kind==='relay'&&device.progress>0?0xdfab61:0x8794a7);screenMaterial.color.set(device.active?0x94def0:0xffffff);}
+    for(const socket of sealMaterials)socket.material.color.set(state.artifacts?.includes(socket.id)?0xffc400:0x3a372f);
+    for(const entry of devices){const {device,status,screenMaterial}=entry;if(entry.wheel){const index=state.devices.filter(d=>d.kind==='valve').indexOf(device),setting=state.valves.mechanism?.positions[index];entry.wheel.rotation.y=Number.isInteger(setting)?setting*Math.PI/2:device.progress*Math.PI*2;}if(entry.breaker){const index=state.devices.filter(d=>d.kind==='power').indexOf(device),setting=state.power.mechanism?.positions[index];entry.breaker.position.z=(setting===undefined?device.active:setting>0)?-.10:.10;}if(device.kind==='log'&&entry.group)entry.group.visible=!device.active;if(device.kind==='artifact'){const collected=state.artifacts?.includes(device.id);entry.artifact.visible=!collected;device.active=!!collected;}status.color.set(device.active?0xffc400:device.kind==='relay'&&device.progress>0?0xdfab61:0x6e6a60);screenMaterial.color.set(device.active?0xffd640:0xffffff);}
     const relay=state.relay,completed=relay.completed||relay.solved;
     const remaining=Math.max(0,Number(relay.remaining)||0),label=completed?'ONLINE':relay.started?remaining.toFixed(1)+' s':'OFFLINE';
     if(label!==lastTimer){const c=instrument(timer),color=completed?'#94cfe0':relay.started?'#dfb879':'#8595a6';c.fillStyle=color;c.textAlign='center';c.font='bold 34px monospace';c.fillText(label,256,61);bar(c,48,86,416,14,completed?1:relay.started?remaining/Math.max(.1,relay.duration??8):0,color);timer.texture.needsUpdate=true;lastTimer=label;}
-    for(const {zone,status} of zoneMaterials){status.color.set(zone.status==='cleared'?0x94cfe0:zone.status==='active'?0xf09058:0x967d47);status.opacity=zone.status==='active'?.55+Math.sin(time*5)*.2:.45;}
+    for(const {zone,status} of zoneMaterials){status.color.set(zone.status==='cleared'?0xffc400:zone.status==='active'?0xf09058:0x967d47);status.opacity=zone.status==='active'?.55+Math.sin(time*5)*.2:.45;}
   }
   update();return update;
 }

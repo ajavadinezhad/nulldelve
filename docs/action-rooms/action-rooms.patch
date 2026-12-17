@@ -1,0 +1,1315 @@
+--- a/src/action-rooms.js
++++ b/src/action-rooms.js
+@@ -0,0 +1,115 @@
++/**
++ * Action rooms: the fight-first campaign core.
++ *
++ * Pure rules only (no DOM, no three.js), so tests can load them directly.
++ * Daily Breach never uses any of this: its board stays identical for everyone.
++ */
++import {OPERATION_SIGNATURES} from './enemy-squads.js?v=action-rooms-r74';
++
++/** Operations whose puzzle locks are optional side content (bonus chests) instead of the main path. */
++export const ACTION_OPTIONAL_PUZZLE_OPS=Object.freeze(['bootcamp','breach']);
++
++/** Campaign runs use action rooms; Daily Breach and the legacy siege/nest modes do not. */
++export function actionRoomsEnabled({mission='campaign',daily=null}={}){return mission==='campaign'&&!daily;}
++
++/** True when this operation's puzzles open bonus chests instead of gating the route. */
++export function puzzlesOptional(operation){return ACTION_OPTIONAL_PUZZLE_OPS.includes(operation);}
++
++/**
++ * Roaches in one locked room. Early rooms land at 15-30 and later rooms ramp up,
++ * so the campaign still escalates. Training rooms stay small and slow.
++ */
++export function actionRoomTotal(definition){
++ const base=Math.max(1,Math.floor(Number(definition?.total)||1));
++ if(definition?.training)return Math.max(base,10);
++ return Math.min(150,Math.max(base,Math.round(base*1.3+9)));
++}
++
++/** How many may be alive at once in one room: enough for 8-12 on screen at the peak. */
++export function actionLiveCap(definition){
++ const cap=Math.max(1,Math.floor(Number(definition?.liveCap)||6));
++ if(definition?.training)return Math.max(cap,6);
++ return Math.min(24,Math.max(cap+4,12));
++}
++
++/** Bigger batches so a burst arrives as a crowd, not a trickle. */
++export function actionBatch(definition){
++ const batch=Math.max(1,Math.floor(Number(definition?.batch)||3));
++ return definition?.training?Math.max(batch,3):Math.max(batch+2,5);
++}
++
++/**
++ * Overlapping bursts: a room arrives in about three bursts. The next burst starts as
++ * soon as the live count drops to the refill line (never on a countdown).
++ */
++export function burstShape(total){
++ const count=Math.max(1,Math.floor(Number(total)||1)),size=Math.max(3,Math.ceil(count/3));
++ return {size,refill:Math.max(2,Math.round(size*.4))};
++}
++
++/**
++ * Spawns for this tick. `inBurst` is how many of the current burst already arrived.
++ * Returns {count,newBurst}: newBurst means a fresh burst starts with these spawns.
++ */
++export function actionSpawnCount({living=0,inBurst=0,total=1,available=0,queued=0,batch=3}={}){
++ const {size,refill}=burstShape(total),room=Math.max(0,Math.min(available,queued));
++ if(!room)return {count:0,newBurst:false};
++ if(inBurst>=size){
++  if(living>refill)return {count:0,newBurst:false};
++  return {count:Math.min(batch,room),newBurst:true};
++ }
++ return {count:Math.min(batch,room,size-inBurst),newBurst:false};
++}
++
++/** Seconds between spawns inside one burst: fast, so a burst reads as a rush. */
++export const BURST_SPAWN_GAP=.45;
++
++/** The opening skirmish: live roaches within seconds of pressing Play. Deterministic per operation. */
++export function openingSkirmish(operation,stage=1){
++ if(operation==='bootcamp')return ['normal','normal','normal','normal'];
++ const s=Math.max(1,Math.floor(Number(stage)||1)),list=['runner','normal','normal','runner','normal','brute','normal','runner'];
++ const signature=OPERATION_SIGNATURES[s-1];
++ if(s>1&&signature)list[5]=signature;
++ if(s>=4)list.push('normal','runner');
++ return list;
++}
++
++/**
++ * Floor points for the opening skirmish: reachable cells a short walk from the start,
++ * spread apart so the roaches come from more than one side.
++ * isOpen(x,z) says whether a roach fits at that cell centre.
++ */
++export function skirmishPoints(start,isOpen,{count=8,min=5,max=11,spacing=1.6}={}){
++ const sx=Math.round(start?.x??0),sz=Math.round(start?.z??0),seen=new Map([[sx+','+sz,0]]),queue=[[sx,sz,0]],found=[];
++ for(let i=0;i<queue.length&&queue.length<4000;i++){
++  const [x,z,d]=queue[i];if(d>=min&&d<=max)found.push({x,z,d});if(d>=max)continue;
++  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz,key=nx+','+nz;if(seen.has(key)||!isOpen(nx,nz))continue;seen.set(key,d+1);queue.push([nx,nz,d+1]);}
++ }
++ // Farthest first, then fan out: each pick must stand clear of the ones before it.
++ found.sort((a,b)=>b.d-a.d||a.x-b.x||a.z-b.z);
++ const picks=[];
++ for(const p of found){if(picks.length>=count)break;if(picks.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>=spacing))picks.push(p);}
++ for(const p of found){if(picks.length>=count)break;if(!picks.includes(p))picks.push(p);}
++ return picks.map(({x,z})=>({x,z}));
++}
++
++/** Coin chest ids: one per cleared room and one per optional puzzle, each paid once per profile. */
++export const chestRewardId=(operation,zone)=>`chest.${operation}.${zone}`;
++export const bonusRewardId=(operation,puzzle)=>`bonus.${operation}.${puzzle}`;
++const CHEST_OPS=['breach','command','research','containment','nest','hospital','freight','signal','canteen','dormitory','office'];
++/** Coins in a chest; null when the id is not a chest. */
++export function chestReward(id){
++ const match=typeof id==='string'&&/^(chest|bonus)\.([a-z]+)\.([a-z][a-z0-9-]{0,39})$/.exec(id);
++ if(!match||!CHEST_OPS.includes(match[2]))return null;
++ const stage=CHEST_OPS.indexOf(match[2]);
++ return {id,operation:match[2],amount:match[1]==='bonus'?30+stage*3:15+stage*3,label:match[1]==='bonus'?'Bonus chest':'Room chest'};
++}
++
++/** Optional Breach puzzles: solving one opens a bonus chest (coins and a free perk). */
++export const BONUS_PUZZLES=Object.freeze({breach:Object.freeze(['plate','archive','relay'])});
++
++/** Three stars: clear it, keep your health, and keep the pace. */
++export function runStars({win=false,hpFraction=0,elapsed=0,par=240}={}){
++ if(!win)return 0;
++ return 1+(hpFraction>=.5?1:0)+(elapsed>0&&elapsed<=par?1:0);
++}
+--- a/src/boot-camp.js
++++ b/src/boot-camp.js
+@@ -1,8 +1,8 @@
+ import * as THREE from '../vendor/three.module.js';
+-import {CRATE_SIZE} from './pressure-puzzle.js?v=twinstick-r73';
+-import {trainingIcon,markTrainingBasicsDone} from './onboarding.js?v=twinstick-r73';
+-import {formatKey} from './controls.js?v=twinstick-r73';
+-import {compatibleStorage} from './storage-compat.js?v=twinstick-r73';
++import {CRATE_SIZE} from './pressure-puzzle.js?v=action-rooms-r74';
++import {trainingIcon,markTrainingBasicsDone} from './onboarding.js?v=action-rooms-r74';
++import {formatKey} from './controls.js?v=action-rooms-r74';
++import {compatibleStorage} from './storage-compat.js?v=action-rooms-r74';
+ /**
+  * Boot Camp: a short training wing played once before Breach. Every step is
+  * gated by a real action; nothing here grants persistent items, cash or XP.
+@@ -34,40 +34,53 @@
+ /** Marks register within ~1.2 tiles so thumb-stick play does not need pixel-perfect stops. */
+ export const MARK_REACH=1.2;
+ export const BOOTCAMP_STEPS=Object.freeze(['move','shoot','reload','crate','supplies','fight','ability','exit']);
++/** Action rooms Boot Camp (~60s): live roaches first; reload and the ability are taught mid-fight. */
++export const ACTION_BOOTCAMP_STEPS=Object.freeze(['shoot','reload','ability','fight','exit']);
++/** Only these three get a prompt; the rest is guided by the floor arrow alone. */
++export const ACTION_PROMPT_STEPS=Object.freeze(['shoot','reload','ability']);
+ /** Pure step tracker; ctx = {player,reloading,abilityCooling,puzzleSolved,drill,suppliesDone,atExit}. */
+-export function createBootCampLogic(level){
+- const state={marks:level.marks.map(()=>false),targets:level.targets.map(()=>false),reloaded:false,abilityUsed:false,supplies:{ammo:false,health:false}};
++export function createBootCampLogic(level,{action=false}={}){
++ const STEPS=action?ACTION_BOOTCAMP_STEPS:BOOTCAMP_STEPS;
++ const state={marks:level.marks.map(()=>false),targets:level.targets.map(()=>false),reloaded:false,abilityUsed:false,supplies:{ammo:false,health:false},kills:0};
+  const done={
+   move:()=>state.marks.every(Boolean),shoot:()=>state.targets.every(Boolean),reload:()=>state.reloaded,
+   crate:ctx=>!!ctx.puzzleSolved,supplies:()=>state.supplies.ammo&&state.supplies.health,
+-  fight:ctx=>ctx.drill==='cleared',ability:()=>state.abilityUsed,exit:()=>false};
++  fight:ctx=>ctx.drill==='cleared',ability:()=>state.abilityUsed,exit:()=>false,
++  // Action rooms: nothing blocks the route. Reload and Dash count once the drill is done.
++  ...(action?{shoot:ctx=>state.kills>=2||ctx.drill==='active'||ctx.drill==='cleared',reload:ctx=>state.reloaded||ctx.drill==='cleared',ability:ctx=>state.abilityUsed||ctx.drill==='cleared'}:{})
++ };
+  function update(ctx){
+   const p=ctx.player;if(p)level.marks.forEach(([x,z],i)=>{if(Math.hypot(p.x-x,p.z-z)<MARK_REACH)state.marks[i]=true;});
+-  if(ctx.reloading&&state.targets.some(Boolean))state.reloaded=true;
++  if(ctx.reloading&&(action||state.targets.some(Boolean)))state.reloaded=true;
+   if(ctx.abilityCooling)state.abilityUsed=true;
++  if(Number.isFinite(ctx.kills))state.kills=Math.max(state.kills,ctx.kills);
++  // Action rooms: a prompt that was shown for 8 seconds counts as taught, so nobody gets stuck on it.
++  if(action&&Number.isFinite(ctx.now)){const cur=current(ctx);if(cur!==state.lastStep){state.lastStep=cur;state.stepAt=ctx.now;}else if(ctx.now-state.stepAt>8){if(cur==='reload')state.reloaded=true;if(cur==='ability')state.abilityUsed=true;}}
+   return current(ctx);
+  }
+- function current(ctx={}){return BOOTCAMP_STEPS.find(id=>!done[id](ctx));}
++ function current(ctx={}){return STEPS.find(id=>!done[id](ctx));}
+  function hit(x,z){const i=level.targets.findIndex(([tx,tz],n)=>!state.targets[n]&&Math.hypot(x-tx,z-tz)<.5);if(i<0)return -1;state.targets[i]=true;return i;}
+  function collect(player){const got=[];for(const s of level.supplies){if(state.supplies[s.kind==='ammo'?'ammo':'health'])continue;if(Math.hypot(player.x-s.at[0],player.z-s.at[1])<1.1){state.supplies[s.kind==='ammo'?'ammo':'health']=true;got.push(s.kind);}}return got;}
+  /** Where the floor arrow points for a step (world x,z), or null when the step has no place. */
+  function target(step,ctx={}){
+   const p=ctx.player,near=list=>{let best=null,d=Infinity;for(const pt of list){const n=p?Math.hypot(p.x-pt[0],p.z-pt[1]):0;if(n<d){d=n;best=pt;}}return best;};
+   if(step==='move')return near(level.marks.filter((_,i)=>!state.marks[i]));
+-  if(step==='shoot')return near(level.targets.filter((_,i)=>!state.targets[i]));
++  if(step==='shoot'&&!action)return near(level.targets.filter((_,i)=>!state.targets[i]));
++  if(action&&(step==='shoot'||step==='reload'||step==='ability'))return target('fight',ctx);
+   if(step==='crate')return ctx.crate?[ctx.crate.x,ctx.crate.z]:level.puzzle?.crate??null;
+   if(step==='supplies')return near(level.supplies.filter(s=>!state.supplies[s.kind==='ammo'?'ammo':'health']).map(s=>s.at));
+-  if(step==='fight'){if(ctx.drill==='active')return null;const d=level.doors?.find(d=>d.key==='drill');return d?[d.x+1.5,d.z+.5]:null;}
++  if(step==='fight'){if(ctx.drill==='active')return null;const d=level.doors?.find(d=>d.key==='drill');return d?[d.x+(action?4.5:1.5),d.z+.5]:null;}
+   if(step==='exit')return level.exit?(level.exit.at??[level.exit.x,level.exit.z]):null;
+   return null;
+  }
+  /** Objective banner text: names the step itself, with a count where it has one. */
+  function objective(step){
+-  if(!step)return '';const n=BOOTCAMP_STEPS.indexOf(step)+1,count=(a)=>` (${a.filter(Boolean).length}/${a.length})`;
++  if(!step)return '';const n=STEPS.indexOf(step)+1,count=(a)=>` (${a.filter(Boolean).length}/${a.length})`;
++  if(action)return {shoot:'Shoot the roaches',reload:'Reload',ability:'Dash',fight:'Clear the drill hall',exit:'Reach the exit'}[step]??'';
+   const text={move:'Walk to the yellow marks'+count(state.marks),shoot:'Shoot the targets'+count(state.targets),reload:'Reload your gun',crate:'Push the crate onto the plate',supplies:'Grab the ammo and medkit'+count([state.supplies.ammo,state.supplies.health]),fight:'Beat the drill swarm',ability:'Use your ability',exit:'Walk to the exit, press Interact'}[step];
+-  return `Step ${n}/${BOOTCAMP_STEPS.length} · ${text}`;
++  return `Step ${n}/${STEPS.length} · ${text}`;
+  }
+- return {state,update,current,hit,collect,target,objective,done:(id,ctx={})=>done[id]?.(ctx)??false};
++ return {state,update,current,hit,collect,target,objective,steps:STEPS,action,done:(id,ctx={})=>done[id]?.(ctx)??false};
+ }
+ 
+ const CARD={
+@@ -80,9 +93,17 @@
+  ability:{title:'Use your ability',sub:'Tap it to dash out of trouble. It recharges.',icons:()=>[['key','ability'],['icon','bolt']],touch:[['icon','tap'],['icon','bolt']]},
+  exit:{title:'Walk to the exit and press Interact',sub:'Breach starts next.',icons:()=>[['icon','walk'],['key','interact'],['icon','flag']],touch:[['icon','walk'],['icon','tap'],['icon','flag']]},
+ };
++/** Action Boot Camp prompts: one icon row and one or two words, shown briefly at the top. */
++const PROMPT={
++ shoot:{title:'Shoot',icons:b=>[['keys',['moveUp','moveLeft','moveDown','moveRight']],['icon','mouse'],['icon','aim']],touch:[['icon','stick'],['icon','aim']]},
++ reload:{title:'Reload',touchTitle:'Auto reload',icons:()=>[['key','reload'],['icon','ammo']],touch:[['icon','ammo']]},
++ ability:{title:'Dash',icons:()=>[['key','ability'],['icon','bolt']],touch:[['icon','tap'],['icon','bolt']]},
++};
++/** Seconds a training prompt stays up before it fades. */
++export const PROMPT_SECONDS=3.5;
+ /** Card + world pieces. host = #tutorial (Hazard card styling). */
+-export function createBootCamp({scene,host,level,getBindings=()=>({}),touch=()=>false,onSkip=()=>{},doc=globalThis.document}){
+- const logic=createBootCampLogic(level);
++export function createBootCamp({scene,host,level,getBindings=()=>({}),touch=()=>false,onSkip=()=>{},doc=globalThis.document,action=false,now=()=>globalThis.performance?.now?.()??Date.now()}){
++ const logic=createBootCampLogic(level,{action});
+  const root=new THREE.Group();root.name='boot-camp';scene?.add(root);
+  const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.7}),cube=new THREE.BoxGeometry(1,1,1);
+  const part=(g,c,x,y,z,w,h,d)=>{const m=new THREE.Mesh(cube,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;g.add(m);return m;};
+@@ -105,14 +126,27 @@
+   // Shape points along +y; after laying flat that is -z, so turn it to face (dx,dz).
+   arrow.rotation.y=Math.atan2(-dx,-dz);
+  }
+- let shown=null,skip=null;
++ let shown=null,skip=null,promptUntil=0;
++ function drawPrompt(step){
++  if(!host||!doc)return;
++  if(step!==shown){shown=step;const card=PROMPT[step];
++   if(!card){host.hidden=true;return;}
++   const b=getBindings(),t=touch();host.replaceChildren();host.classList?.remove('bootcamp-card');host.classList?.add('bootcamp-toast');host.setAttribute?.('data-lesson','bootcamp-'+step);host.setAttribute?.('aria-label','Training: '+card.title);
++   const title=doc.createElement('strong');title.className='bootcamp-title';title.textContent=t&&card.touchTitle?card.touchTitle:card.title;
++   const row=doc.createElement('div');row.className='training-visual';
++   for(const [kind,value] of (t?card.touch:card.icons(b))){if(kind==='icon')row.append(trainingIcon(doc,value));else for(const name of (kind==='keys'?value:[value])){const k=doc.createElement('kbd');const text=formatKey(b[name]??'');k.className='training-key'+(text.length>2?' wide':'');k.textContent=text;row.append(k);}}
++   skip=doc.createElement('button');skip.type='button';skip.className='bootcamp-skip';skip.textContent='Skip ▸';skip.setAttribute?.('aria-label','Skip Boot Camp and start Breach');skip.onclick=()=>onSkip();
++   host.append(row,title,skip);host.hidden=false;promptUntil=now()+PROMPT_SECONDS*1000;return;}
++  if(!host.hidden&&now()>promptUntil)host.hidden=true;
++ }
+  function drawCard(step){
++  if(action)return drawPrompt(step);
+   if(!host||!doc)return;if(step===shown&&!host.hidden)return;shown=step;
+   const card=CARD[step];if(!card){host.hidden=true;return;}
+   const b=getBindings(),t=touch();host.replaceChildren();host.hidden=false;host.setAttribute?.('data-lesson','bootcamp-'+step);host.setAttribute?.('aria-label','Boot Camp training');host.classList?.add('bootcamp-card');
+   const copy=doc.createElement('div');copy.className='bootcamp-copy';
+-  const n=BOOTCAMP_STEPS.indexOf(step)+1;
+-  const label=doc.createElement('small');label.className='bootcamp-step';label.textContent=`BOOT CAMP · ${n} / ${BOOTCAMP_STEPS.length}`;
++  const n=logic.steps.indexOf(step)+1;
++  const label=doc.createElement('small');label.className='bootcamp-step';label.textContent=`BOOT CAMP · ${n} / ${logic.steps.length}`;
+   const title=doc.createElement('strong');title.className='bootcamp-title';title.textContent=card.title;
+   copy.append(label,title);if(card.sub){const sub=doc.createElement('span');sub.className='bootcamp-sub';sub.textContent=card.sub;copy.append(sub);}
+   const row=doc.createElement('div');row.className='training-visual';
+@@ -131,5 +165,5 @@
+   supplies.forEach(s=>{s.g.visible=!logic.state.supplies[s.kind==='ammo'?'ammo':'health'];});
+   updateGuide(step,ctx);drawCard(step);return step;
+  }
+- return {logic,update,objective:()=>logic.objective(logic.current(lastCtx)),hit:(x,z)=>logic.hit(x,z)>=0,collect:player=>logic.collect(player),hide(){if(host)host.hidden=true;shown=null;},dispose(){scene?.remove(root);if(host){host.hidden=true;host.classList?.remove('bootcamp-card');}}};
++ return {logic,update,objective:()=>logic.objective(logic.current(lastCtx)),hit:(x,z)=>logic.hit(x,z)>=0,collect:player=>logic.collect(player),hide(){if(host)host.hidden=true;shown=null;},dispose(){scene?.remove(root);if(host){host.hidden=true;host.classList?.remove('bootcamp-card');host.classList?.remove('bootcamp-toast');}}};
+ }
+--- a/src/campaign-operations.js
++++ b/src/campaign-operations.js
+@@ -1,7 +1,8 @@
+-import {PACK_LEVELS,PACK_PRIOR,packLevel,packOperationComplete,packGuidanceSteps} from './level-pack.js?v=twinstick-r73';
+-import {OPERATION_ROUTES,operationRouteComplete} from './operation-routes.js?v=twinstick-r73';
+-import {WIRE_SOLUTION,createWireCircuit} from './wire-circuit.js?v=twinstick-r73';
+-import {progressionSequences,createOperationTasks,ARTIFACTS,SIGNAL_TASKS,FREIGHT_TASKS,HOSPITAL_TASKS} from './progression.js?v=twinstick-r73';
++import {PACK_LEVELS,PACK_PRIOR,packLevel,packOperationComplete,packGuidanceSteps} from './level-pack.js?v=action-rooms-r74';
++import {OPERATION_ROUTES,operationRouteComplete} from './operation-routes.js?v=action-rooms-r74';
++import {puzzlesOptional} from './action-rooms.js?v=action-rooms-r74';
++import {WIRE_SOLUTION,createWireCircuit} from './wire-circuit.js?v=action-rooms-r74';
++import {progressionSequences,createOperationTasks,ARTIFACTS,SIGNAL_TASKS,FREIGHT_TASKS,HOSPITAL_TASKS} from './progression.js?v=action-rooms-r74';
+ /** Facility operation map. x/y are percentages on the ruined-site map, not world coordinates. */
+ export const CAMPAIGN_OPERATIONS=Object.freeze([
+  {id:'breach',name:'Breach',description:'Restore access through Archive and Security, then survive Storage to reach the command wing.',x:18,y:73},
+@@ -64,6 +65,8 @@
+  const id=normalizeCampaignOperation(value);if(!id)return false;
+  const state=progression.state??progression,cleared=name=>state.zones.find(z=>z.id===name)?.status==='cleared';
+  const tasks=state.operationTasks??createOperationTasks();
++ // Action rooms: in operations with optional puzzles, clearing the rooms is the whole route.
++ if(state.actionRooms&&!state.daily&&puzzlesOptional(id)){if(id==='breach')return cleared('security')&&cleared('storage');}
+  if(!operationRouteComplete(id,tasks))return false;
+  if(packLevel(id))return packOperationComplete(id,state);
+  if(id==='signal')return tasks.signalLoad&&tasks.signalAntennaA&&tasks.signalAntennaB&&tasks.signalShutdown&&tasks.signalSent&&cleared('signal-yard')&&cleared('signal-relay')&&cleared('signal-uplink');
+@@ -94,7 +97,9 @@
+  if(id==='hospital')steps=[step('Recover the pharmacy power fuse',tasks.hospitalFuse,'Go north from Admission into Pharmacy and search its western service cabinet.'),step('Restart hospital emergency power',tasks.hospitalPower,'Return south to the emergency supply console in southeast Admission.'),step('Stabilize Triage',cleared('hospital-triage'),'Go north through Pharmacy into Triage and clear the first outbreak.'),step('Secure the quarantine sample',tasks.hospitalSample,'Collect the sealed sample from the central Triage workstation.'),step('Clear the patient ward',cleared('hospital-ward'),'Enter the Ward east of Triage and clear the ward outbreak.'),step('Authenticate the sample',tasks.hospitalAuth,'Use the Ward diagnostic station after the outbreak is cleared.'),step('Sterilize the operating theatre',tasks.hospitalSterile,'Inspect the theatre pressure controls and test the sealed cycle.'),step('Clear Isolation',cleared('hospital-isolation'),'Enter Isolation south of Surgery and eliminate the quarantine swarm.')];
+  if(id==='nest')steps=[step('Find the three socket relics',state.artifacts?.length===3,`The Nest seal has three sockets; ${state.artifacts?.length??0} are filled. Revisit stabilized sectors and look for matching markings. Request a puzzle hint if you need a lead.`),step('Charge the Transit signal relay',tasks.nestRelay.started||tasks.nestRelay.linked,'Find the transmitter in Transit.'),step('Link the Containment relay',tasks.nestRelay.linked,tasks.nestRelay.started?`Reach the receiver in Containment within ${Math.ceil(tasks.nestRelay.remaining)} seconds.`:'Establish a signal between Transit and Containment.'),step('Decode the Nest shield',tasks.nestRelay.decoded,'Reach Bio Lab through Reactor and use the decoder near the center of the room.'),step('Destroy the Nest Core',cleared('nest'),'Enter Nest Core east of Bio Lab. Defeat the mutation and every reinforcement.'),step('Recover the research intel',player.intel,'Collect the cyan intel in the northeast of Nest Core.')];
+  if(packLevel(id))steps=packGuidanceSteps(id,state);
+- for(const route of OPERATION_ROUTES.filter(route=>route.operation===id&&!route.optional&&!packLevel(id)))steps.push(step(route.label.toLowerCase(),tasks[route.task],route.hint));
++ const actionOptional=!!state.actionRooms&&!state.daily&&puzzlesOptional(id);
++ if(actionOptional&&id==='breach')steps=[step('Clear the Security purge',cleared('security'),'Walk into Security. It locks down; clear the roaches.'),step('Survive the Storage ambush',cleared('storage'),'Go south from Security into Storage and clear it.')];
++ for(const route of OPERATION_ROUTES.filter(route=>route.operation===id&&!route.optional&&!packLevel(id)&&!actionOptional))steps.push(step(route.label.toLowerCase(),tasks[route.task],route.hint));
+  const exit=campaignOperationExit(id);steps.push(step(id==='nest'?'Reach Evacuation':'Reach sector exit',false,`${exit.direction}. Press Interact at the marked ${exit.label.toLowerCase()} to depart.`));
+  const objectivesDone=campaignOperationObjectivesComplete(id,{player,progression:state});
+  const next=steps.find(s=>!s.done),battle=state.zones.find(z=>z.status==='active');
+--- a/src/encounter-status.js
++++ b/src/encounter-status.js
+@@ -1,11 +1,13 @@
+-import {freightEscortPhaseReady} from './freight-escort.js?v=twinstick-r73';
+-import {objectiveStatus} from './room-objectives.js?v=twinstick-r73';
++import {freightEscortPhaseReady} from './freight-escort.js?v=action-rooms-r74';
++import {objectiveStatus} from './room-objectives.js?v=action-rooms-r74';
+ /** Display existing encounter timing without changing spawning, rewards or difficulty. */
+-export function encounterStatus(zone,{tasks}={}){
++export function encounterStatus(zone,{tasks,compact=false}={}){
+  if(!zone||zone.status!=='active')return null;
+  const regroup=zone.phaseRested===true&&zone.spawnTimer>0&&zone.queue?.length>0&&!zone.wave?.some(enemy=>enemy.hp>0);
+  const phase=Math.floor((zone.spawned??0)/Math.max(1,Math.ceil(zone.total/3)));
+  if(regroup&&tasks){const waitingCargo=zone.id==='freight-yard'&&!freightEscortPhaseReady(tasks.freightRoute,phase),waitingLedger=zone.id==='hospital-isolation'&&phase>=1&&!tasks.hospitalRecords;if(waitingCargo||waitingLedger){const text=waitingLedger?'RECOVER LEDGER':tasks.freightRoute?.running?'ESCORT CARGO':'DISPATCH CARGO';return {phase:'objective',text,label:`${zone.label}: ${text.toLowerCase()}. ${zone.remaining} enemies remain.`};}}
++ // Action rooms: just the count; the roach icon comes from the stylesheet.
++ if(compact&&!zone.objective)return {phase:'combat',text:String(zone.remaining),label:`${zone.label}: ${zone.remaining} of ${zone.total} enemies remain.`};
+  const goal=objectiveStatus(zone.objective);
+  if(goal)return {phase:'objective',text:goal.text,progress:goal.progress,label:`${zone.label}: ${goal.label.toLowerCase()}. ${zone.remaining} enemies remain.`};
+  if(zone.burst)return {phase:'combat',text:`FINAL WAVE · ${zone.remaining} LEFT`,label:`${zone.label}: final wave, ${zone.remaining} enemies remain.`};
+--- a/src/enemy-squads.js
++++ b/src/enemy-squads.js
+@@ -6,6 +6,8 @@
+ // The new roach type each operation introduces, in campaign order.
+ export const OPERATION_SIGNATURES=Object.freeze(['runner','brute','charger','sentinel','screecher','leaper','spitter','mender','spitter','leaper','sentinel']);
+ const SUPPORT=new Set(['spitter','mender','screecher']);
++const MIX_EARLY=Object.freeze(['brute','charger','spitter']);
++const MIX_CHANCE=(stage,progress)=>Math.min(.85,.26+.03*(Math.max(1,stage)-1)+.2*Math.max(0,Math.min(1,progress)));
+ 
+ /** FNV-1a 32-bit hash of any string. */
+ export function hashSeed(text){
+@@ -29,10 +31,13 @@
+  * One squad: [front special?] [body of plain roaches] [runner flankers].
+  * Support specials (spitter/mender/screecher) stand behind the body instead.
+  */
+-export function makeSquad(rng,{stage=1,progress=0,depth=0}={}){
++export function makeSquad(rng,{stage=1,progress=0,depth=0,mix=false}={}){
+  const signature=OPERATION_SIGNATURES[stage-1]??'runner',earlier=OPERATION_SIGNATURES.slice(1,Math.max(1,stage-1));
+  let special=null;
+- if(rng()<specialChance(stage,progress,depth))special=earlier.length&&rng()>=.6?pick(rng,earlier):signature;
++ // Action rooms mix specials in from operation 1: brutes, chargers and spitters early,
++ // the operation's own signature type more often later. Daily Breach never mixes.
++ if(mix){const chance=Math.max(specialChance(stage,progress,depth),MIX_CHANCE(stage,progress));if(rng()<chance){const early=MIX_EARLY,pool=stage<=2?early:[...new Set([...earlier,...early])];special=stage>1&&rng()<.5?signature:pick(rng,pool);}}
++ else if(rng()<specialChance(stage,progress,depth))special=earlier.length&&rng()>=.6?pick(rng,earlier):signature;
+  const body=1+Math.floor(rng()*2)+(stage>=4?1:0),flank=stage<=1?1:1+Math.floor(rng()*2);
+  const squad=[];
+  if(special&&!SUPPORT.has(special))squad.push(special);
+@@ -45,9 +50,9 @@
+  * Full spawn queue for one encounter. The operation's own new roach type is
+  * guaranteed to appear prominently (at least one per ~8 bodies after the opener).
+  */
+-export function buildSquadQueue({zone='zone',total=1,seed=1,stage=1,depth=0,boss=false}={}){
++export function buildSquadQueue({zone='zone',total=1,seed=1,stage=1,depth=0,boss=false,mix=false}={}){
+  const count=Math.max(1,Math.floor(Number(total)||1)),rng=createRng(hashSeed(`${seed}|${zone}`)),queue=[];
+- while(queue.length<count)queue.push(...makeSquad(rng,{stage,depth,progress:queue.length/count}));
++ while(queue.length<count)queue.push(...makeSquad(rng,{stage,depth,mix,progress:queue.length/count}));
+  queue.length=count;
+  const signature=OPERATION_SIGNATURES[stage-1]??'runner';
+  if(stage>1){
+--- a/src/loot.js
++++ b/src/loot.js
+@@ -1,6 +1,6 @@
+-import {ROACH_VARIANTS} from './roach.js?v=twinstick-r73';
+-import {projectileDamage} from './weapon-tuning.js?v=twinstick-r73';
+-import {DIFFICULTY_RULES} from './difficulty.js?v=twinstick-r73';
++import {ROACH_VARIANTS} from './roach.js?v=action-rooms-r74';
++import {projectileDamage} from './weapon-tuning.js?v=action-rooms-r74';
++import {DIFFICULTY_RULES} from './difficulty.js?v=action-rooms-r74';
+ /** Persistent drops and finite ammunition, independent of rendering. */
+ export const RESERVE_LIMITS={rifle:300,pistol:150};
+ const MAX_PICKUP_ID=Number.MAX_SAFE_INTEGER-1;
+@@ -29,7 +29,7 @@
+  if(Array.isArray(saved?.supplyClaims))state.supplyClaims=[...new Set(saved.supplyClaims.filter(id=>typeof id==='string'&&/^staging-[a-z0-9-]{1,64}$/.test(id)))].slice(0,64);
+  return state;
+ }
+-export function dropEnemyLoot(state,enemy,{player,weapons,selected,difficulty='normal',items,claimedSupplies={},reachable=()=>true}={}){
++export function dropEnemyLoot(state,enemy,{player,weapons,selected,difficulty='normal',items,claimedSupplies={},reachable=()=>true,generous=false}={}){
+  if(enemy.lootDropped)return [];enemy.lootDropped=true;state.kills++;
+  const big=['brute','charger','sentinel','screecher','leaper','spitter','mender'].includes(enemy.variant),boss=enemy.variant==='boss';
+  // Count nearby uncollected supplies in the aid budget: ignoring drops must not
+@@ -50,9 +50,10 @@
+  const centerHits=primaryPellets===1?1:Array.from({length:primaryPellets},(_,i)=>Math.abs(Math.sin((i/(primaryPellets-1)-.5)*spread)*3)<=radius+.12).filter(Boolean).length;
+  const shotDamage=projectileDamage(baseline,{variant:enemy.variant,x:0,z:0},{x:3,z:0},baseline.damage)*Math.max(1,centerHits),baselineRounds=Math.ceil(healthBudget/Math.max(.1,shotDamage));
+  // One-shot fodder (fun pass) still credits most of a round, so cheap kills nearly refund themselves.
+- state.supplyBudget=Math.min(1000,(Number.isFinite(state.supplyBudget)?state.supplyBudget:0)+Math.max(baselineRounds*.7,baselineRounds===1?1.2:0)*baseValue);
++ // Action rooms send crowds, so ammo flows faster (every second kill, 1.6x credit). Daily never uses it.
++ state.supplyBudget=Math.min(1000,(Number.isFinite(state.supplyBudget)?state.supplyBudget:0)+Math.max(baselineRounds*.7,baselineRounds===1?1.2:0)*baseValue*(generous?1.6:1));
+  const added=[];
+- if(big||boss||state.kills%3===0){
++ if(big||boss||state.kills%(generous?2:3)===0){
+   const earned=Math.max(0,Math.floor((state.supplyBudget+1e-9)/baseValue));
+   state.supplyBudget=Math.max(0,state.supplyBudget-earned*baseValue);
+   const primaryCap=Math.min(RESERVE_LIMITS.rifle,Math.max((weapons?.rifle?.capacity??30)*2,Math.ceil(60/baseValue))),pistolCap=36;
+--- a/src/main.js
++++ b/src/main.js
+@@ -1,106 +1,107 @@
+ import {playerLevel} from './player-level.js';
+-import {rankFromXP,rankEffects,rankAbilitySkill,MAX_RANK} from './rank.js?v=twinstick-r73';
+-import {createRankGadgets} from './rank-gadgets.js?v=twinstick-r73';
+-import {googleSignInRedirect} from './native-auth.js?v=twinstick-r73';
+-import {avatarPath,operatorAccessReady} from './player-identity.js?v=twinstick-r73';
+-import {createCloudAccount} from './cloud-account.js?v=twinstick-r73';
+-import {createCloudSync} from './cloud-sync.js?v=twinstick-r73';
+-import {startAsGuest,retryGuestSignIn,isOfflineGuest,GUEST_OFFLINE_KEY,createTurnstileCaptcha,clearOfflineGuest} from './guest-start.js?v=twinstick-r73';
+-import {chooseStage,keepPhoneProgress,useGoogleProgress,offlineGuestChoice,prepareGoogleLink} from './guest-link.js?v=twinstick-r73';
+-import {isTransientAccountError,rememberProfile,cachedProfile,forgetProfiles} from './account-offline.js?v=twinstick-r73';
+-import {createFieldAbility,abilityForSkill,fieldAbilitySummary} from './field-ability.js?v=twinstick-r73';
++import {rankFromXP,rankEffects,rankAbilitySkill,MAX_RANK} from './rank.js?v=action-rooms-r74';
++import {createRankGadgets} from './rank-gadgets.js?v=action-rooms-r74';
++import {googleSignInRedirect} from './native-auth.js?v=action-rooms-r74';
++import {avatarPath,operatorAccessReady} from './player-identity.js?v=action-rooms-r74';
++import {createCloudAccount} from './cloud-account.js?v=action-rooms-r74';
++import {createCloudSync} from './cloud-sync.js?v=action-rooms-r74';
++import {startAsGuest,retryGuestSignIn,isOfflineGuest,GUEST_OFFLINE_KEY,createTurnstileCaptcha,clearOfflineGuest} from './guest-start.js?v=action-rooms-r74';
++import {chooseStage,keepPhoneProgress,useGoogleProgress,offlineGuestChoice,prepareGoogleLink} from './guest-link.js?v=action-rooms-r74';
++import {isTransientAccountError,rememberProfile,cachedProfile,forgetProfiles} from './account-offline.js?v=action-rooms-r74';
++import {createFieldAbility,abilityForSkill,fieldAbilitySummary} from './field-ability.js?v=action-rooms-r74';
+ import {worldLandmarkVisible} from './world-landmarks.js';
+-import {checkpointPrimaryAmmo,checkpointLoot} from './checkpoint-ammo.js?v=twinstick-r73';
+-import {operatorMoveSpeed,createShotRecovery,resolveCreaturePressure} from './combat-movement.js?v=twinstick-r73';
+-import {canContinueSector} from './sector-continuity.js?v=twinstick-r73';
+-import {recoverWorldPosition} from './world-position-recovery.js?v=twinstick-r73';
+-import {projectileDamage} from './weapon-tuning.js?v=twinstick-r73';
+-import {encounterStats} from './campaign-threat.js?v=twinstick-r73';
+-import {createPuzzleSettingsUI} from './puzzle-settings-ui.js?v=twinstick-r73';
+-import {nextGuidanceStep,puzzleStatusFeedback,GUIDANCE_COST} from './paid-guidance.js?v=twinstick-r73';
+-import {EXPLORATION_CACHES,createExplorationEvents,explorationShortcutBlocked,explorationReleaseForReward,nestConduitBlocked} from './exploration.js?v=twinstick-r73';
+-import {createExplorationArt} from './exploration-art.js?v=twinstick-r73';
+-import {createLiftTransfer,stairHeightAt,liftWalkBlocked,recoverLiftLanding} from './transit.js?v=twinstick-r73';
+-import {buildTransitArt} from './transit-art.js?v=twinstick-r73';
+-import {SIGNAL_ROOMS,SIGNAL_DOORS,carveSignal,addSignalProps} from './signal-layout.js?v=twinstick-r73';
+-import {PACK_LEVELS,PACK_ROOMS,PACK_DOORS,carvePack,addPackProps,packLevel} from './level-pack.js?v=twinstick-r73';
+-import {addRoomFurnishings} from './room-furnishings.js?v=twinstick-r73';
+-import {createBootCamp,createLevelPuzzle,resetLevelPuzzle,syncLevelPuzzle,shouldRunBootCamp,markBootCampDone} from './boot-camp.js?v=twinstick-r73';
+-import {createBurstFire} from './weapon-actions.js?v=twinstick-r73';
+-import {campaignDebrief} from './campaign-story.js?v=twinstick-r73';
+-import {encounterStatus} from './encounter-status.js?v=twinstick-r73';
+-import {SALVAGE_CACHES} from './mission-salvage.js?v=twinstick-r73';
+-import {createSalvageArt} from './salvage-art.js?v=twinstick-r73';
+-import {FREIGHT_ROOMS,FREIGHT_DOORS,carveFreight,addFreightProps} from './freight-layout.js?v=twinstick-r73';
+-import {createFieldSkills,fieldSkillEffects,effectiveFieldStats,normalizeFieldSkill} from './field-skills.js?v=twinstick-r73';
+-import {applyWeaponAttachment} from './weapon-attachments.js?v=twinstick-r73';
+-import {createMutationNotes,roachIntroMarkup} from './mutation-notes.js?v=twinstick-r73';
+-import {grantHospitalAmmo,grantSignalAmmo,stageEncounterSupplies} from './mission-supplies.js?v=twinstick-r73';
+-import {WORLD_WIDTH,WORLD_HEIGHT,upgradeWorldSnapshot} from './world-layout.js?v=twinstick-r73';
+-import {HOSPITAL_ROOMS,HOSPITAL_DOORS,carveHospital,addHospitalProps} from './hospital-layout.js?v=twinstick-r73';
+-import {createGrenadeActions} from './grenade-actions.js?v=twinstick-r73';
+-import {createCameraFraming,renderPixelRatio} from './device-presentation.js?v=twinstick-r73';
+-import {attachGraphicsRecovery,renderGraphicsRecovery,graphicsRecoveryUrl} from './graphics-recovery.js?v=twinstick-r73';
+-import {compatibleStorage} from './storage-compat.js?v=twinstick-r73';
+-import {createTouchControls,touchAimDirection,assistAim,smoothAim} from './touch-controls.js?v=twinstick-r73';
+-import {createHudFeedback} from './hud-feedback.js?v=twinstick-r73';
+-import {createPuzzleDiscovery,encounteredPuzzles} from './puzzle-discovery.js?v=twinstick-r73';
+-import {createRunPerks,perkEffects,perkInfo} from './run-perks.js?v=twinstick-r73';
+-import {createPerkPicker} from './perk-picker.js?v=twinstick-r73';
+-import {createCombo,critHit,shotOffset,comboBonus} from './combat-bonus.js?v=twinstick-r73';
+-import {enemyRewardCoins} from './economy.js?v=twinstick-r73';
+-import {createObjectiveMarker} from './objective-marker.js?v=twinstick-r73';
+-import {OBJECTIVE_RULES} from './room-objectives.js?v=twinstick-r73';
+-import {GUARD_SHOVE} from './field-ability.js?v=twinstick-r73';
++import {checkpointPrimaryAmmo,checkpointLoot} from './checkpoint-ammo.js?v=action-rooms-r74';
++import {operatorMoveSpeed,createShotRecovery,resolveCreaturePressure} from './combat-movement.js?v=action-rooms-r74';
++import {canContinueSector} from './sector-continuity.js?v=action-rooms-r74';
++import {recoverWorldPosition} from './world-position-recovery.js?v=action-rooms-r74';
++import {projectileDamage} from './weapon-tuning.js?v=action-rooms-r74';
++import {encounterStats} from './campaign-threat.js?v=action-rooms-r74';
++import {createPuzzleSettingsUI} from './puzzle-settings-ui.js?v=action-rooms-r74';
++import {nextGuidanceStep,puzzleStatusFeedback,GUIDANCE_COST} from './paid-guidance.js?v=action-rooms-r74';
++import {EXPLORATION_CACHES,createExplorationEvents,explorationShortcutBlocked,explorationReleaseForReward,nestConduitBlocked} from './exploration.js?v=action-rooms-r74';
++import {createExplorationArt} from './exploration-art.js?v=action-rooms-r74';
++import {createLiftTransfer,stairHeightAt,liftWalkBlocked,recoverLiftLanding} from './transit.js?v=action-rooms-r74';
++import {buildTransitArt} from './transit-art.js?v=action-rooms-r74';
++import {SIGNAL_ROOMS,SIGNAL_DOORS,carveSignal,addSignalProps} from './signal-layout.js?v=action-rooms-r74';
++import {PACK_LEVELS,PACK_ROOMS,PACK_DOORS,carvePack,addPackProps,packLevel} from './level-pack.js?v=action-rooms-r74';
++import {addRoomFurnishings} from './room-furnishings.js?v=action-rooms-r74';
++import {createBootCamp,createLevelPuzzle,resetLevelPuzzle,syncLevelPuzzle,shouldRunBootCamp,markBootCampDone} from './boot-camp.js?v=action-rooms-r74';
++import {createBurstFire} from './weapon-actions.js?v=action-rooms-r74';
++import {campaignDebrief} from './campaign-story.js?v=action-rooms-r74';
++import {encounterStatus} from './encounter-status.js?v=action-rooms-r74';
++import {SALVAGE_CACHES} from './mission-salvage.js?v=action-rooms-r74';
++import {createSalvageArt} from './salvage-art.js?v=action-rooms-r74';
++import {FREIGHT_ROOMS,FREIGHT_DOORS,carveFreight,addFreightProps} from './freight-layout.js?v=action-rooms-r74';
++import {createFieldSkills,fieldSkillEffects,effectiveFieldStats,normalizeFieldSkill} from './field-skills.js?v=action-rooms-r74';
++import {applyWeaponAttachment} from './weapon-attachments.js?v=action-rooms-r74';
++import {createMutationNotes,roachIntroMarkup} from './mutation-notes.js?v=action-rooms-r74';
++import {grantHospitalAmmo,grantSignalAmmo,stageEncounterSupplies} from './mission-supplies.js?v=action-rooms-r74';
++import {WORLD_WIDTH,WORLD_HEIGHT,upgradeWorldSnapshot} from './world-layout.js?v=action-rooms-r74';
++import {HOSPITAL_ROOMS,HOSPITAL_DOORS,carveHospital,addHospitalProps} from './hospital-layout.js?v=action-rooms-r74';
++import {createGrenadeActions} from './grenade-actions.js?v=action-rooms-r74';
++import {createCameraFraming,renderPixelRatio} from './device-presentation.js?v=action-rooms-r74';
++import {attachGraphicsRecovery,renderGraphicsRecovery,graphicsRecoveryUrl} from './graphics-recovery.js?v=action-rooms-r74';
++import {compatibleStorage} from './storage-compat.js?v=action-rooms-r74';
++import {createTouchControls,touchAimDirection,assistAim,smoothAim} from './touch-controls.js?v=action-rooms-r74';
++import {createHudFeedback} from './hud-feedback.js?v=action-rooms-r74';
++import {createPuzzleDiscovery,encounteredPuzzles} from './puzzle-discovery.js?v=action-rooms-r74';
++import {createRunPerks,perkEffects,perkInfo} from './run-perks.js?v=action-rooms-r74';
++import {createPerkPicker} from './perk-picker.js?v=action-rooms-r74';
++import {actionRoomsEnabled,puzzlesOptional,openingSkirmish,skirmishPoints,chestRewardId,bonusRewardId,BONUS_PUZZLES,runStars} from './action-rooms.js?v=action-rooms-r74';
++import {createCombo,critHit,shotOffset,comboBonus} from './combat-bonus.js?v=action-rooms-r74';
++import {enemyRewardCoins} from './economy.js?v=action-rooms-r74';
++import {createObjectiveMarker} from './objective-marker.js?v=action-rooms-r74';
++import {OBJECTIVE_RULES} from './room-objectives.js?v=action-rooms-r74';
++import {GUARD_SHOVE} from './field-ability.js?v=action-rooms-r74';
+ const puzzleDiscovery=createPuzzleDiscovery();
+ const mutationNotes=createMutationNotes();
+ import * as THREE from '../vendor/three.module.js';
+-import {buildArt} from './environment.js?v=twinstick-r73';
+-import {soldier, animateSoldier, mountMuzzleFlash, muzzlePoint} from './character.js?v=twinstick-r73';
+-import {weapon, createCombatEffects, applyUpgradeLook} from './weapons.js?v=twinstick-r73';
+-import {addRoomDetails} from './room-details.js?v=twinstick-r73';
+-import {createMinimap} from './minimap.js?v=twinstick-r73';
+-import {createRoach,animateRoach,ROACH_VARIANTS} from './roach.js?v=twinstick-r73';
+-import {updateRoachEnemy,applyEnemyStagger} from './enemy-ai.js?v=twinstick-r73';
+-import {createPressurePuzzle,nearestPullableCrate,beginCrateGrab,releaseCrateGrab,overlapsCrate,moveWithCrates,updatePressurePuzzle,resetPressurePuzzle} from './pressure-puzzle.js?v=twinstick-r73';
+-import {createPuzzleArt} from './puzzle-art.js?v=twinstick-r73';
+-import {createWeaponPreview} from './weapon-preview.js?v=twinstick-r73';
+-import {createProgression} from './progression.js?v=twinstick-r73';
+-import {createProgressionArt} from './progression-art.js?v=twinstick-r73';
+-import {EXPANSION_ROOMS,EXPANSION_DOORS,carveExpansion,addExpansionProps} from './facility-expansion.js?v=twinstick-r73';
+-import {buildWorld} from './world-render.js?v=twinstick-r73';
+-import {createNavigator} from './navigation.js?v=twinstick-r73';
+-import {createGameMenu} from './game-menu.js?v=twinstick-r73';
+-import {createSaveSlots} from './save-slots.js?v=twinstick-r73';
+-import {attachEnemyHealthBar,updateEnemyHealthBar} from './enemy-health.js?v=twinstick-r73';
+-import {createEconomy} from './economy.js?v=twinstick-r73';
+-import {createExplosions} from './explosion.js?v=twinstick-r73';import {createCombatFeel} from './combat-feel.js?v=twinstick-r73';import {createMoodLighting,moodIntensity} from './mood-lighting.js?v=twinstick-r73';
+-import {createGameAudio,musicTrackFor} from './audio.js?v=twinstick-r73';
+-import {DEFAULT_BINDINGS,actionForCode,formatKey,pointerHasMoved,keyboardAimDirection} from './controls.js?v=twinstick-r73';
+-import {createFixedStepper,restartOperationUrl,combatIsActive,canCheckpoint,safeRegroup,missionGuidance,checkpointMatchesOperation,dailyRunUrl} from './session-rules.js?v=twinstick-r73';
+-import {dailyChallenge,dailyUnlocked,createDailyAttempts,dayKey,DAILY_TWISTS} from './daily-breach.js?v=twinstick-r73';
+-import {blackoutLevel} from './daily-rules.js?v=twinstick-r73';
+-import {DAILY_CHECKPOINT_KEY,parseDailyDay,dailyRunConfig,dailyTwist,dailyRunRules,reserveScale,visionRadius,scaleAmmoDrops,readOnlyProgress,takeUnlockLine,pendingLoadDaily,dailyMenuStatus,createDailySubmissions,createMemoryStorage,issueDailyKit,resumeDailyAttempt,DAILY_SAVE_OFF} from './daily-run.js?v=twinstick-r73';
+-import {createLootState,dropEnemyLoot,collectNearbyLoot,refillMagazine} from './loot.js?v=twinstick-r73';
+-import {observeHudLayout} from './interface-layout.js?v=twinstick-r73';
+-import {createMapFocus} from './map-accessibility.js?v=twinstick-r73';
+-import {encodeDeploymentState,decodeDeploymentState} from './deployment-state.js?v=twinstick-r73';
+-import {placeLootDrops} from './loot-placement.js?v=twinstick-r73';
+-import {createExplosiveBarrels} from './explosive-barrels.js?v=twinstick-r73';
+-import {createDoorHintCamera,previewFog} from './door-hint-camera.js?v=twinstick-r73';
+-import {createFireZones} from './fire-grenades.js?v=twinstick-r73';
+-import {itemIconPath} from './item-icons.js?v=twinstick-r73';
+-import {createLootView} from './loot-view.js?v=twinstick-r73';
+-import {meleeTargets} from './melee.js?v=twinstick-r73';
+-import {createOnboarding} from './onboarding.js?v=twinstick-r73';
+-import {createOperationStats,recordResult,formatDuration,readOperationRecords} from './operation-records.js?v=twinstick-r73';
+-import {validateSnapshot} from './snapshot-validation.js?v=twinstick-r73';
+-import {DIFFICULTY_RULES} from './difficulty.js?v=twinstick-r73';
+-import {createCampaignProfile} from './campaign-profile.js?v=twinstick-r73';
+-import {primaryWeapon,shotDirections,primaryReserve} from './arsenal.js?v=twinstick-r73';
+-import {createCampaignProgress} from './campaign-progress.js?v=twinstick-r73';
+-import {buildOperationEnvironment} from './operation-environments.js?v=twinstick-r73';
+-import {CAMPAIGN_OPERATIONS,normalizeCampaignOperation,deployCampaignOperation,campaignOperationComplete,campaignOperationObjectivesComplete,campaignOperationExit,campaignOperationGuidance} from './campaign-operations.js?v=twinstick-r73';
++import {buildArt} from './environment.js?v=action-rooms-r74';
++import {soldier, animateSoldier, mountMuzzleFlash, muzzlePoint} from './character.js?v=action-rooms-r74';
++import {weapon, createCombatEffects, applyUpgradeLook} from './weapons.js?v=action-rooms-r74';
++import {addRoomDetails} from './room-details.js?v=action-rooms-r74';
++import {createMinimap} from './minimap.js?v=action-rooms-r74';
++import {createRoach,animateRoach,ROACH_VARIANTS} from './roach.js?v=action-rooms-r74';
++import {updateRoachEnemy,applyEnemyStagger} from './enemy-ai.js?v=action-rooms-r74';
++import {createPressurePuzzle,nearestPullableCrate,beginCrateGrab,releaseCrateGrab,overlapsCrate,moveWithCrates,updatePressurePuzzle,resetPressurePuzzle} from './pressure-puzzle.js?v=action-rooms-r74';
++import {createPuzzleArt} from './puzzle-art.js?v=action-rooms-r74';
++import {createWeaponPreview} from './weapon-preview.js?v=action-rooms-r74';
++import {createProgression} from './progression.js?v=action-rooms-r74';
++import {createProgressionArt} from './progression-art.js?v=action-rooms-r74';
++import {EXPANSION_ROOMS,EXPANSION_DOORS,carveExpansion,addExpansionProps} from './facility-expansion.js?v=action-rooms-r74';
++import {buildWorld} from './world-render.js?v=action-rooms-r74';
++import {createNavigator} from './navigation.js?v=action-rooms-r74';
++import {createGameMenu} from './game-menu.js?v=action-rooms-r74';
++import {createSaveSlots} from './save-slots.js?v=action-rooms-r74';
++import {attachEnemyHealthBar,updateEnemyHealthBar} from './enemy-health.js?v=action-rooms-r74';
++import {createEconomy} from './economy.js?v=action-rooms-r74';
++import {createExplosions} from './explosion.js?v=action-rooms-r74';import {createCombatFeel} from './combat-feel.js?v=action-rooms-r74';import {createMoodLighting,moodIntensity} from './mood-lighting.js?v=action-rooms-r74';
++import {createGameAudio,musicTrackFor} from './audio.js?v=action-rooms-r74';
++import {DEFAULT_BINDINGS,actionForCode,formatKey,pointerHasMoved,keyboardAimDirection} from './controls.js?v=action-rooms-r74';
++import {createFixedStepper,restartOperationUrl,combatIsActive,canCheckpoint,safeRegroup,missionGuidance,checkpointMatchesOperation,dailyRunUrl} from './session-rules.js?v=action-rooms-r74';
++import {dailyChallenge,dailyUnlocked,createDailyAttempts,dayKey,DAILY_TWISTS} from './daily-breach.js?v=action-rooms-r74';
++import {blackoutLevel} from './daily-rules.js?v=action-rooms-r74';
++import {DAILY_CHECKPOINT_KEY,parseDailyDay,dailyRunConfig,dailyTwist,dailyRunRules,reserveScale,visionRadius,scaleAmmoDrops,readOnlyProgress,takeUnlockLine,pendingLoadDaily,dailyMenuStatus,createDailySubmissions,createMemoryStorage,issueDailyKit,resumeDailyAttempt,DAILY_SAVE_OFF} from './daily-run.js?v=action-rooms-r74';
++import {createLootState,dropEnemyLoot,collectNearbyLoot,refillMagazine} from './loot.js?v=action-rooms-r74';
++import {observeHudLayout} from './interface-layout.js?v=action-rooms-r74';
++import {createMapFocus} from './map-accessibility.js?v=action-rooms-r74';
++import {encodeDeploymentState,decodeDeploymentState} from './deployment-state.js?v=action-rooms-r74';
++import {placeLootDrops} from './loot-placement.js?v=action-rooms-r74';
++import {createExplosiveBarrels} from './explosive-barrels.js?v=action-rooms-r74';
++import {createDoorHintCamera,previewFog} from './door-hint-camera.js?v=action-rooms-r74';
++import {createFireZones} from './fire-grenades.js?v=action-rooms-r74';
++import {itemIconPath} from './item-icons.js?v=action-rooms-r74';
++import {createLootView} from './loot-view.js?v=action-rooms-r74';
++import {meleeTargets} from './melee.js?v=action-rooms-r74';
++import {createOnboarding} from './onboarding.js?v=action-rooms-r74';
++import {createOperationStats,recordResult,formatDuration,readOperationRecords} from './operation-records.js?v=action-rooms-r74';
++import {validateSnapshot} from './snapshot-validation.js?v=action-rooms-r74';
++import {DIFFICULTY_RULES} from './difficulty.js?v=action-rooms-r74';
++import {createCampaignProfile} from './campaign-profile.js?v=action-rooms-r74';
++import {primaryWeapon,shotDirections,primaryReserve} from './arsenal.js?v=action-rooms-r74';
++import {createCampaignProgress} from './campaign-progress.js?v=action-rooms-r74';
++import {buildOperationEnvironment} from './operation-environments.js?v=action-rooms-r74';
++import {CAMPAIGN_OPERATIONS,normalizeCampaignOperation,deployCampaignOperation,campaignOperationComplete,campaignOperationObjectivesComplete,campaignOperationExit,campaignOperationGuidance} from './campaign-operations.js?v=action-rooms-r74';
+ const $=s=>document.querySelector(s), W=WORLD_WIDTH,H=WORLD_HEIGHT;
+ const hudFeedback=createHudFeedback({query:$});
+ function browserStorage(){try{return compatibleStorage(localStorage);}catch{return null;}}
+@@ -109,6 +110,9 @@
+ // A Daily Breach page (or a load of a daily snapshot) runs isolated: fixed rules, its own checkpoint, and no campaign, cash, XP or Armory writes.
+ const DAILY_DAY=parseDailyDay(params.get('daily'))??(params.get('play')==='load'?(()=>{try{return pendingLoadDaily(compatibleStorage(sessionStorage).getItem('nulldelve.pendingLoad'));}catch{return null;}})():null);
+ const runConfig={mission:['campaign','siege','nest'].includes(params.get('mission'))?params.get('mission'):'campaign',difficulty:['easy','normal','hard'].includes(params.get('difficulty'))?params.get('difficulty'):'normal',operation:normalizeCampaignOperation(params.get('operation')),remix:params.get('remix')==='1',daily:null};if(DAILY_DAY)Object.assign(runConfig,dailyRunConfig(DAILY_DAY));
++// Action rooms: campaign runs are fight-first (Daily Breach keeps its fixed rules).
++const ACTION_ROOMS=typeof actionRoomsEnabled==='function'&&actionRoomsEnabled({mission:runConfig.mission,daily:runConfig.daily});if(ACTION_ROOMS&&typeof document!=='undefined')document.body?.classList.add('action-rooms');
++let actionBonusSeen=null;const actionRun={started:false,credits:0,xp:0};const actionChests=[];
+ const dailyRunStorage=DAILY_DAY?createMemoryStorage():null;function progressStorage(){return dailyRunStorage??browserStorage();}
+ const difficultyRules=DIFFICULTY_RULES;
+ const explorationEvents=createExplorationEvents();
+@@ -185,7 +189,7 @@
+ const levelPuzzle=createLevelPuzzle(packLevel(runConfig.operation)?.puzzle);
+ const updateLevelPuzzleArt=levelPuzzle.def?createPuzzleArt(scene,box,levelPuzzle.crates,levelPuzzle.plates,{x:levelPuzzle.def.plate[0],z:levelPuzzle.def.plate[1]+1.3}):null;
+ function cratePuzzle(){return levelPuzzle.def?levelPuzzle:puzzle;}
+-const bootCamp=runConfig.operation==='bootcamp'?createBootCamp({scene,host:$('#tutorial'),level:packLevel('bootcamp'),getBindings:()=>bindings(),touch:()=>!!touchControls?.enabled,onSkip:()=>finishBootCamp(true)}):null;
++const bootCamp=runConfig.operation==='bootcamp'?createBootCamp({scene,host:$('#tutorial'),level:packLevel('bootcamp'),getBindings:()=>bindings(),touch:()=>!!touchControls?.enabled,onSkip:()=>finishBootCamp(true),action:typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS}):null;
+ function packTick(){
+  const tasks=progression.state.operationTasks;
+  if(levelPuzzle.def){
+@@ -197,7 +201,7 @@
+  for(const kind of bootCamp.collect(player)){if(kind==='ammo'){weapons.rifle.reserve=Math.min(300,weapons.rifle.reserve+weapons.rifle.capacity*2);if(selected==='rifle')weapons.rifle.ammo=player.ammo;toast('AMMO PICKED UP');}else{player.hp=player.maxHp;toast('MEDKIT USED · HEALTH FULL');}audio.pickup();hud();}
+  const s=bootCamp.logic.state.supplies;if(s.ammo&&s.health&&!tasks.bootSupplies){tasks.bootSupplies=true;progression.refreshLocks();openPackDoor('drill');toast('SUPPLIES TAKEN · DRILL HALL OPEN');refreshGuidance(true);}
+  const ability=fieldAbility.status(typeof abilitySkill==='function'?abilitySkill():'none');
+- bootCamp.update({player,reloading:reload>0,abilityCooling:(ability?.remaining??0)>0,puzzleSolved:levelPuzzle.solved,crate:levelPuzzle.crates[0],drill:progression.state.zones.find(z=>z.id==='bootcamp-drill')?.status});refreshGuidance();
++ bootCamp.update({player,now:time,kills:operationStats.kills,reloading:reload>0,abilityCooling:(ability?.remaining??0)>0,puzzleSolved:levelPuzzle.solved,crate:levelPuzzle.crates[0],drill:progression.state.zones.find(z=>z.id==='bootcamp-drill')?.status});refreshGuidance();
+ }
+ /** A solved plate or finished drill swings its own door open (it stays a normal door afterwards). */
+ function openPackDoor(key){const level=packLevel(runConfig.operation);if(!level||!key)return;let i=38;for(const l of PACK_LEVELS){for(const d of l.doors){if(l===level&&d.key===key){const door=doors[i];if(door&&!door.progressLocked){door.open=true;audio.door(true);updateFog();}return;}i++;}}}
+@@ -247,7 +251,7 @@
+ function makeElite(enemy){enemy.elite=true;enemy.maxHp=enemy.hp=Math.max(enemy.hp,Math.ceil(enemy.hp*OBJECTIVE_RULES.hunt.eliteHpScale));if(enemy.mesh?.scale)enemy.mesh.scale.multiplyScalar(1.3);if(enemy.healthBar)enemy.healthBar.width*=1.2;}
+ [[8,6,'normal'],[25,6,'runner'],[20,13,'normal'],[25,24,'brute'],[36,7,'runner'],[42,13,'normal'],[42,29,'normal']].forEach(([x,z,type])=>{const e=spawnEnemy(x,z,type);if(e){e.alerted=false;e.spawnDelay=0;removeSpawnCue(e);}});
+ 
+-progression=createProgression({doors,enemies,spawnEnemy,getDifficulty:()=>runConfig.difficulty,remix:runConfig.remix,seed:Math.floor(Math.random()*0xfffffffe)+1,isOpen:(x,z)=>!solid(x,z,.45),onHazard:damage=>{if(ended||!applyPlayerDamage(damage))return;hud();if(player.hp<=0)end(false);},onGoal:text=>{toast(text);if(/HOLD THE ZONE|REACH THE EXIT|PROTECT THE CONSOLE|HUNT THE ELITE|FINAL WAVE/.test(text))audio.wave();},onEnemyEscaped:enemy=>{if(enemy.mesh)enemy.mesh.visible=false;if(enemy.healthBar)enemy.healthBar.group.visible=false;},onToast:text=>{const status=puzzleStatusFeedback(text);if(status)toast(status);}});
++progression=createProgression({actionRooms:typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS,doors,enemies,spawnEnemy,getDifficulty:()=>runConfig.difficulty,remix:runConfig.remix,seed:Math.floor(Math.random()*0xfffffffe)+1,isOpen:(x,z)=>!solid(x,z,.45),onHazard:damage=>{if(ended||!applyPlayerDamage(damage))return;hud();if(player.hp<=0)end(false);},onGoal:text=>{toast(text);if(/HOLD THE ZONE|REACH THE EXIT|PROTECT THE CONSOLE|HUNT THE ELITE|FINAL WAVE/.test(text))audio.wave();},onEnemyEscaped:enemy=>{if(enemy.mesh)enemy.mesh.visible=false;if(enemy.healthBar)enemy.healthBar.group.visible=false;},onToast:text=>{const status=puzzleStatusFeedback(text);if(status)toast(status);}});
+ if(runConfig.daily)progression.state.daily={day:runConfig.daily,twist:dailyChallenge(runConfig.daily).twist};
+ // Pre-ledger completed operations already paid into the existing wallet; never pay them again.
+ const completedRewardZones={breach:['security','storage'],command:['command','generator'],research:['lab','reactor','transit'],containment:['containment','evacuation'],nest:['nest'],hospital:['hospital-triage','hospital-ward','hospital-isolation'],freight:['freight-pumps','freight-yard','freight-cold'],signal:['signal-yard','signal-relay','signal-uplink']};
+@@ -287,7 +291,7 @@
+ }
+ const pursue=createNavigator(W,H,(x,z,r)=>solid(x,z,r));
+ barrelSystem=createExplosiveBarrels(scene,{blocked:(x,z,r)=>solid(x,z,r)||enemies.some(e=>e.hp>0&&Math.hypot(e.x-x,e.z-z)<r+(e.radius??.32)),lineOfSight:(ax,az,bx,bz)=>los(ax,az,bx,bz,true),onBlast:({x,z,radius,damage})=>{if(ended)return;audio.explosion();if(!menu?.settings.reducedEffects)explosions.burst(x,z);for(const enemy of enemies){if(enemy.hp<=0||(enemy.spawnDelay??0)>0)continue;const distance=Math.hypot(enemy.x-x,enemy.z-z);if(distance>radius||!los(x,z,enemy.x,enemy.z,true))continue;enemy.hp=Math.max(0,enemy.hp-Math.max(2,Math.round(damage*(1-distance/radius))));enemy.alerted=true;if(!enemy.hp)rewardEnemyKill(enemy);updateEnemyHealthBar(enemy);}const distance=Math.hypot(player.x-x,player.z-z);if(active&&distance<radius&&los(x,z,player.x,player.z,true)&&applyPlayerDamage(Math.max(1,Math.round(30*(1-distance/radius)))*(skillEffects().selfExplosionMultiplier??1))){hud();if(!player.hp)end(false);} }});barrelSystem.update(visible);
+-function toast(s){if(hudFeedback.notify(s))return;if(/(HORDE|SWARM|PURGE|OUTBREAK|BREACH).*(HOSTILES|INCOMING)/.test(s))audio.wave();$('#toast').textContent=s;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').textContent='',2500);}
++function toast(s){if(hudFeedback.notify(s))return;if(typeof actionQuiet==='function'&&actionQuiet(s))return;if(/(HORDE|SWARM|PURGE|OUTBREAK|BREACH).*(HOSTILES|INCOMING)/.test(s))audio.wave();$('#toast').textContent=s;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').textContent='',2500);}
+ const drawMinimap=createMinimap({canvas:$('#minimap'),map,width:W,height:H,explored,player,doors,roomDefs,mission:missionPoints,landmarks:()=>[...progression.state.devices.filter(d=>worldLandmarkVisible(d,{operation:runConfig.operation})),...(runConfig.operation==='breach'&&!puzzle.solved?puzzle.plates.map((p,i)=>({x:p.x,z:p.z,kind:'plate',label:i?'B':'A',complete:()=>p.active})):[])]});
+ let previousVisible=[];
+ function updateFog(){
+@@ -390,6 +394,7 @@
+  if(win&&result.delta!==null){const difference=document.createElement('p');difference.className='debrief-delta';difference.textContent=(result.delta<0?'−':'+')+formatDuration(Math.abs(result.delta))+' vs previous best';$('#result-notes').append(difference);}
+  if(story?.evidence){const transmission=document.createElement('p');transmission.className='debrief-transmission';transmission.textContent=story.evidence;$('#result-notes').append(transmission);}
+  $('#again').onclick=()=>{location.href=deploymentUrl(runConfig);};$('#back-menu').onclick=()=>{if(runConfig.daily){location.href=location.pathname;return;}menu.show('main');};primary.focus?.();
++ if(typeof actionResultRewards==='function')actionResultRewards(win,result);
+ }
+ 
+ function trace(ax,az,bx,bz,color,y=.7){if(menu?.settings.reducedEffects)return;const dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz);if(length<.05)return;const line=new THREE.Mesh(tracerGeometry,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));line.rotation.order='YXZ';line.rotation.set(-Math.PI/2,Math.atan2(-dx,-dz),0);line.scale.set(.07,length,1);line.position.set((ax+bx)/2,y,(az+bz)/2);scene.add(line);tracers.push({line,life:.09,maxLife:.09});}
+@@ -514,7 +519,7 @@
+ function resize(){if(menu)document.documentElement.style.setProperty('--hud-scale',String(menu.settings.hudScale??1));frameCamera();renderer.setPixelRatio(renderPixelRatio(menu?.settings.quality??'medium',{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio}));renderer.setSize(innerWidth,innerHeight);}
+ addEventListener('resize',resize);renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();if(touchControls?.enabled)return;viewHeight=THREE.MathUtils.clamp(viewHeight+Math.sign(e.deltaY)*1.5,14,32);if(menu)menu.settings.zoom=viewHeight;},{passive:false});resize();
+ function simulate(dt){
+- if(isRunning()){const escaping=fieldAbility.active?.id==='escape';shotRecovery.update(dt);fieldAbility.update(dt,{player,move});if(typeof overdriveAbility!=='undefined')overdriveAbility.update(dt,{player,move});updateAbilityHud();const lockedDoor=nearbyDoor();if(lockedDoor?.hintTarget)guidanceDoorIndex=doors.indexOf(lockedDoor);operationStats.elapsed+=dt;if(runConfig.daily&&typeof noteDailyCombat==='function')noteDailyCombat();for(const d of doors)d.slide=THREE.MathUtils.clamp(d.slide+(d.open?1:-1)*dt*2.7,0,1);const touch=touchControls?.getState();if(!keys.has(bindings().interact)&&!touch?.interactHeld)releaseCrateGrab(puzzle);let dx=Number(keys.has(bindings().moveRight))-Number(keys.has(bindings().moveLeft))+(touch?.move.x??0),dz=Number(keys.has(bindings().moveDown))-Number(keys.has(bindings().moveUp))+(touch?.move.z??0);const l=Math.max(1,Math.hypot(dx,dz)),speed=operatorMoveSpeed({grabbed:puzzle.grabbed!=null,sprint:keys.has(bindings().sprint)||touch?.sprint,firing:shooting||touch?.firing||keys.has(bindings().fire),shotRecovery:shotRecovery.active,burstActive:burstFire.active,sprintMultiplier:skillEffects().sprintMultiplier,moveMultiplier:(typeof operatorBonuses==='function'?operatorBonuses():{maxHp:100,damageMultiplier:1,moveMultiplier:1}).moveMultiplier*(typeof perkMods==='function'?perkMods().move??1:1)});if(!escaping)move(player,dx/l*dt*speed,dz/l*dt*speed);if(updatePressurePuzzle(puzzle,player)){doors[0].unlocked=true;toast('ACCEPTED');queueCheckpoint('Insertion door powered');audio.puzzle(true);}updatePuzzleArt();if(typeof packTick==='function')packTick(dt);progression.update(player,dt);stageEncounterSupplies(loot,{operation:runConfig.operation,progression:progression.state,player,weapons,solid,lineOfSight:los,ammoScale:typeof rules!=='undefined'?rules?.pickupScale??1:1});{const freshRoaches=mutationNotes.record(enemies,visible);if(Array.isArray(freshRoaches)&&typeof showRoachIntro==='function')for(const id of freshRoaches)showRoachIntro(id);}puzzleDiscovery.record(encounteredPuzzles({player,devices:progression.state.devices,plates:puzzle.plates,visible}));const ax=Number(keys.has(bindings().aimRight))-Number(keys.has(bindings().aimLeft)),az=Number(keys.has(bindings().aimDown))-Number(keys.has(bindings().aimUp));if((ax||az)&&menu?.settings.aimMode!=='mouse'){const length=Math.hypot(ax,az);keyboardAim={x:ax/length,z:az/length};aimMode='keyboard';}const touchDirection=touch?.aim?.active&&typeof assistAim==='function'?assistAim(player,touchAimDirection(touch),enemies.filter(e=>e.hp>0&&!((e.spawnDelay??0)>0)&&visible(e.x,e.z)).map(e=>({x:e.x,z:e.z,radius:e.radius??.32}))):touchAimDirection(touch);if(touchDirection){keyboardAim=touch?.aim?.active&&typeof smoothAim==='function'?smoothAim(keyboardAim,touchDirection,dt):touchDirection;aimMode='keyboard';}if(ax||az||touchDirection)tutorial?.event('aim');if(!(typeof bootCamp!=='undefined'&&bootCamp))tutorial?.update(player,puzzle);if(aimMode==='keyboard')aim.set(player.x+keyboardAim.x*10,0,player.z+keyboardAim.z*10);else{ray.setFromCamera(mouse,camera);ray.ray.intersectPlane(plane,aim);if(typeof cameraShake!=='undefined'){aim.x-=cameraShake.x;aim.z-=cameraShake.z;}}if(Math.hypot(aim.x-player.x,aim.z-player.z)>.05)player.angle=Math.atan2(-(aim.x-player.x),-(aim.z-player.z));grenadeActions?.update(dt,player,aim,solid);advanceWeaponTimers(dt);player.hurtGrace=Math.max(0,(player.hurtGrace??0)-dt);burstFire.update(dt,()=>{if(!isRunning()||reload>0||player.ammo<=0)return false;shoot(true);return !ended;});if(shooting||touch?.firing||keys.has(bindings().fire))shoot();if(ended)return;
++ if(isRunning()){const escaping=fieldAbility.active?.id==='escape';shotRecovery.update(dt);fieldAbility.update(dt,{player,move});if(typeof overdriveAbility!=='undefined')overdriveAbility.update(dt,{player,move});updateAbilityHud();const lockedDoor=nearbyDoor();if(lockedDoor?.hintTarget)guidanceDoorIndex=doors.indexOf(lockedDoor);operationStats.elapsed+=dt;if(runConfig.daily&&typeof noteDailyCombat==='function')noteDailyCombat();for(const d of doors)d.slide=THREE.MathUtils.clamp(d.slide+(d.open?1:-1)*dt*2.7,0,1);const touch=touchControls?.getState();if(!keys.has(bindings().interact)&&!touch?.interactHeld)releaseCrateGrab(puzzle);let dx=Number(keys.has(bindings().moveRight))-Number(keys.has(bindings().moveLeft))+(touch?.move.x??0),dz=Number(keys.has(bindings().moveDown))-Number(keys.has(bindings().moveUp))+(touch?.move.z??0);const l=Math.max(1,Math.hypot(dx,dz)),speed=operatorMoveSpeed({grabbed:puzzle.grabbed!=null,sprint:keys.has(bindings().sprint)||touch?.sprint,firing:shooting||touch?.firing||keys.has(bindings().fire),shotRecovery:shotRecovery.active,burstActive:burstFire.active,sprintMultiplier:skillEffects().sprintMultiplier,moveMultiplier:(typeof operatorBonuses==='function'?operatorBonuses():{maxHp:100,damageMultiplier:1,moveMultiplier:1}).moveMultiplier*(typeof perkMods==='function'?perkMods().move??1:1)});if(!escaping)move(player,dx/l*dt*speed,dz/l*dt*speed);if(updatePressurePuzzle(puzzle,player)){doors[0].unlocked=true;toast('ACCEPTED');queueCheckpoint('Insertion door powered');audio.puzzle(true);}updatePuzzleArt();if(typeof packTick==='function')packTick(dt);progression.update(player,dt);if(typeof actionTick==='function')actionTick(dt);stageEncounterSupplies(loot,{operation:runConfig.operation,progression:progression.state,player,weapons,solid,lineOfSight:los,ammoScale:typeof rules!=='undefined'?rules?.pickupScale??1:1});{const freshRoaches=mutationNotes.record(enemies,visible);if(Array.isArray(freshRoaches)&&typeof showRoachIntro==='function')for(const id of freshRoaches)showRoachIntro(id);}puzzleDiscovery.record(encounteredPuzzles({player,devices:progression.state.devices,plates:puzzle.plates,visible}));const ax=Number(keys.has(bindings().aimRight))-Number(keys.has(bindings().aimLeft)),az=Number(keys.has(bindings().aimDown))-Number(keys.has(bindings().aimUp));if((ax||az)&&menu?.settings.aimMode!=='mouse'){const length=Math.hypot(ax,az);keyboardAim={x:ax/length,z:az/length};aimMode='keyboard';}const touchDirection=touch?.aim?.active&&typeof assistAim==='function'?assistAim(player,touchAimDirection(touch),enemies.filter(e=>e.hp>0&&!((e.spawnDelay??0)>0)&&visible(e.x,e.z)).map(e=>({x:e.x,z:e.z,radius:e.radius??.32}))):touchAimDirection(touch);if(touchDirection){keyboardAim=touch?.aim?.active&&typeof smoothAim==='function'?smoothAim(keyboardAim,touchDirection,dt):touchDirection;aimMode='keyboard';}if(ax||az||touchDirection)tutorial?.event('aim');if(!(typeof bootCamp!=='undefined'&&bootCamp))tutorial?.update(player,puzzle);if(aimMode==='keyboard')aim.set(player.x+keyboardAim.x*10,0,player.z+keyboardAim.z*10);else{ray.setFromCamera(mouse,camera);ray.ray.intersectPlane(plane,aim);if(typeof cameraShake!=='undefined'){aim.x-=cameraShake.x;aim.z-=cameraShake.z;}}if(Math.hypot(aim.x-player.x,aim.z-player.z)>.05)player.angle=Math.atan2(-(aim.x-player.x),-(aim.z-player.z));grenadeActions?.update(dt,player,aim,solid);advanceWeaponTimers(dt);player.hurtGrace=Math.max(0,(player.hurtGrace??0)-dt);burstFire.update(dt,()=>{if(!isRunning()||reload>0||player.ammo<=0)return false;shoot(true);return !ended;});if(shooting||touch?.firing||keys.has(bindings().fire))shoot();if(ended)return;
+  const livingEnemies=enemies.filter(enemy=>enemy.hp>0);
+  for(const e of livingEnemies){
+    if((e.spawnDelay??0)>0){e.spawnDelay=Math.max(0,e.spawnDelay-dt);e.mesh.visible=false;if(e.spawnCue){e.spawnCue.visible=visible(e.x,e.z);e.spawnCue.scale.setScalar(1+(.7-e.spawnDelay)*.6);e.spawnCue.material.opacity=.35+Math.sin(time*18)*.2;}if(e.spawnDelay===0)removeSpawnCue(e);continue;}
+@@ -541,20 +546,149 @@
+  const collected=collectNearbyLoot(loot,player,weapons,los,economy.state.items,economy.state.claimedSupplies);if(collected.health||collected.rifle||collected.pistol||collected.grenade||collected.fireGrenade){if(collected.grenade||collected.fireGrenade)persistCampaignProfile();tutorial?.event('loot');audio.pickup();hud();if(collected.health)toast(`+${collected.health} HEALTH`);}
+  refreshGuidance();
+  const horde=progression.state.zones.find(z=>z.status==='active');
+- const encounter=encounterStatus(horde,{tasks:progression.state.operationTasks}),hordeDisplay=$('#horde-status');hordeDisplay.hidden=!encounter;if(encounter){hordeDisplay.textContent=encounter.text;hordeDisplay.dataset.phase=encounter.phase;hordeDisplay.setAttribute('aria-label',encounter.label);hordeDisplay.style.setProperty('--objective',String(Number.isFinite(encounter.progress)?encounter.progress:0));hordeDisplay.classList.toggle('has-goal',Number.isFinite(encounter.progress));}
++ const encounter=encounterStatus(horde,{tasks:progression.state.operationTasks,compact:typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS}),hordeDisplay=$('#horde-status');hordeDisplay.hidden=!encounter;if(encounter){hordeDisplay.textContent=encounter.text;hordeDisplay.dataset.phase=encounter.phase;hordeDisplay.setAttribute('aria-label',encounter.label);hordeDisplay.style.setProperty('--objective',String(Number.isFinite(encounter.progress)?encounter.progress:0));hordeDisplay.classList.toggle('has-goal',Number.isFinite(encounter.progress));}
+  {const goalZone=progression.state.zones.find(z=>z.status==='active'&&z.objective?.status==='active'),goal=goalZone?.objective;objectiveMarker?.update({objective:goal??null,elite:goal?.type==='hunt'&&goal.targetId?enemies.find(e=>e.id===goal.targetId):null,time,reducedEffects:!!menu?.settings.reducedEffects});}
+  if(typeof combo!=='undefined'&&combo.count){combo.update(dt);updateComboHud();}
+- for(const zone of progression.state.zones)if(zone.status==='cleared'&&!rewardedZones.has(zone.id)){rewardedZones.add(zone.id);player.hp=Math.min(player.maxHp,player.hp+8);hud();if(typeof offerRunPerk==='function'&&runConfig.operation!=='bootcamp')offerRunPerk(zone);queueCheckpoint(zone.label+' cleared');}
++ for(const zone of progression.state.zones)if(zone.status==='cleared'&&!rewardedZones.has(zone.id)){rewardedZones.add(zone.id);player.hp=Math.min(player.maxHp,player.hp+8);hud();if(typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS&&typeof openRoomChest==='function')openRoomChest(zone);else if(typeof offerRunPerk==='function'&&runConfig.operation!=='bootcamp')offerRunPerk(zone);queueCheckpoint(zone.label+' cleared');}
+  if(runConfig.mission!=='campaign'&&progression.isMissionComplete()){queueCheckpoint('Operation completed');commitCheckpoint();end(true);return;}
+  if(safeRegroup(progression.state.zones,enemies,player)){const phase=progression.state.zones.filter(z=>z.status==='active').map(z=>z.id+':'+z.spawned).join('|');if(phase!==commitCheckpoint.regroupPhase){queueCheckpoint('Regroup checkpoint');commitCheckpoint.regroupPhase=phase;}}
+  if(checkpointPending)commitCheckpoint();
+  if(progression.state.elapsed-lastCheckpointTime>120&&!horde&&enemies.every(e=>e.hp<=0||Math.hypot(player.x-e.x,player.z-e.z)>8)){queueCheckpoint('Field checkpoint');commitCheckpoint();}
+- const room=roomDefs.find(r=>player.x>=r.x&&player.x<r.x+r.w&&player.z>=r.z&&player.z<r.z+r.h);if(room){if(!seenRooms.has(room.name)&&room.name!=='INSERTION'&&!horde&&enemies.every(e=>e.hp<=0||Math.hypot(player.x-e.x,player.z-e.z)>5))queueCheckpoint(room.name+' reached');if(!seenRooms.has(room.name))hud.signature=null;seenRooms.add(room.name);if($('#sector').textContent!==room.name){$('#sector').textContent=room.name;hud();}}if(!player.intel&&progression.canCollectIntel()&&Math.hypot(player.x-93,player.z-7)<1.2){player.intel=true;queueCheckpoint('Research intel recovered');refreshGuidance(true);toast('INTEL SECURED · GET TO EXTRACTION');audio.pickup();}if(!runConfig.operation&&player.intel&&Math.hypot(player.x-92,player.z-60)<1.2){queueCheckpoint('Evacuation reached');commitCheckpoint();end(true);}
++ const room=roomDefs.find(r=>player.x>=r.x&&player.x<r.x+r.w&&player.z>=r.z&&player.z<r.z+r.h);if(room){if(!seenRooms.has(room.name)&&room.name!=='INSERTION'&&!horde&&enemies.every(e=>e.hp<=0||Math.hypot(player.x-e.x,player.z-e.z)>5))queueCheckpoint(room.name+' reached');if(!seenRooms.has(room.name))hud.signature=null;if(!seenRooms.has(room.name)&&typeof actionRoomEntered==='function')actionRoomEntered(room);seenRooms.add(room.name);if($('#sector').textContent!==room.name){$('#sector').textContent=room.name;hud();}}if(!player.intel&&progression.canCollectIntel()&&Math.hypot(player.x-93,player.z-7)<1.2){player.intel=true;queueCheckpoint('Research intel recovered');refreshGuidance(true);toast('INTEL SECURED · GET TO EXTRACTION');audio.pickup();}if(!runConfig.operation&&player.intel&&Math.hypot(player.x-92,player.z-60)<1.2){queueCheckpoint('Evacuation reached');commitCheckpoint();end(true);}
+  }
+ }
+ 
+ liftTransfer=createLiftTransfer({doors,blocked:solid});
+ const liftCurtain=document.createElement('div');liftCurtain.id='lift-transition';liftCurtain.setAttribute('aria-hidden','true');document.body.append(liftCurtain);
++/* ---------- Action rooms: opening fight, walk-up doors, chests and bonus puzzles ---------- */
++function actionStage(){const i=CAMPAIGN_OPERATIONS.findIndex(op=>op.id===runConfig.operation);return i>=0?i+1:1;}
++/** Fresh deployment: open the route, then put live roaches in front of the player within seconds. */
++function startActionRooms(){
++ if(typeof ACTION_ROOMS==='undefined'||!ACTION_ROOMS)return;
++ actionBonusSeen=null;actionAmbushes=0;actionLastRoach=time;const op=runConfig.operation;
++ if(op==='breach'&&puzzlesOptional(op)&&doors[0]?.needsPower){doors[0].unlocked=true;doors[0].status?.material?.color?.set?.(0x7bd88f);}
++ if(op==='bootcamp'){const tasks=progression.state.operationTasks;tasks.bootPlate=true;tasks.bootSupplies=true;progression.refreshLocks();openPackDoor('gate');openPackDoor('drill');}
++ // Crowds need rounds: a fresh deployment carries two extra magazines.
++ if(weapons.rifle)weapons.rifle.reserve=Math.min(300,(weapons.rifle.reserve??0)+(weapons.rifle.capacity??30)*2);
++ spawnOpeningSkirmish();
++}
++function spawnOpeningSkirmish(){
++ const op=runConfig.operation||'breach',list=openingSkirmish(op,actionStage()),training=op==='bootcamp';
++ const points=skirmishPoints(player,(x,z)=>!solid(x,z,.45),{count:list.length,min:training?4:5,max:training?8:11});
++ list.forEach((variant,i)=>{const p=points[i%Math.max(1,points.length)];if(!p)return;const e=spawnEnemy(p.x,p.z,variant,{rewardIdentity:`kill.opening-${op}.${i}`});if(!e)return;e.alerted=true;e.spawnDelay=.5+i*.15;if(training){e.speed*=.65;e.biteDamage=Math.max(1,Math.round((e.biteDamage??8)*.5));}});
++}
++/** Per-frame: doors open as you walk up, optional puzzles pay out, and the HUD knows when you fight. */
++function actionTick(dt){
++ if(typeof ACTION_ROOMS==='undefined'||!ACTION_ROOMS)return;
++ const d=nearbyDoor();
++ if(d&&!d.open&&!d.progressLocked&&!(d.needsPower&&!d.unlocked)&&Math.hypot(d.x-player.x,d.z-player.z)<1.7&&!(d.actionClosedAt&&time-d.actionClosedAt<4)){d.open=true;audio.door?.(true);updateFog();}
++ const flags=actionBonusFlags();
++ if(!actionBonusSeen)actionBonusSeen=new Set(Object.keys(flags).filter(k=>flags[k]));
++ for(const [key,done] of Object.entries(flags))if(done&&!actionBonusSeen.has(key)){actionBonusSeen.add(key);openBonusChest(key);}
++ const fighting=progression.state.zones.some(z=>z.status==='active')||enemies.some(e=>e.hp>0&&(e.spawnDelay??0)<=0&&Math.hypot(e.x-player.x,e.z-player.z)<9&&visible(e.x,e.z));
++ if(fighting||enemies.some(e=>e.hp>0&&Math.hypot(e.x-player.x,e.z-player.z)<12&&visible(e.x,e.z)))actionLastRoach=time;
++ document.body.classList.toggle('in-fight',fighting);
++ updateActionChests(dt);
++ // Training never ends on an empty gun: Boot Camp tops the reserve back up.
++ if(runConfig.operation==='bootcamp'&&weapons.rifle&&(weapons.rifle.reserve??0)<(weapons.rifle.capacity??30)){weapons.rifle.reserve=(weapons.rifle.capacity??30)*2;hud();}
++}
++/** Dead air breaker: walking into a new room after a quiet stretch springs a small ambush. */
++let actionLastRoach=0,actionAmbushes=0;
++function actionRoomEntered(room){
++ if(typeof ACTION_ROOMS==='undefined'||!ACTION_ROOMS||runConfig.operation==='bootcamp'||!active||ended)return;
++ if(progression.state.zones.some(z=>z.status==='active')||time-actionLastRoach<5||actionAmbushes>=12)return;
++ const op=runConfig.operation||'breach',stage=actionStage(),list=openingSkirmish(op,stage).slice(0,4+Math.min(4,Math.floor(stage/2)));
++ const points=skirmishPoints(player,(x,z)=>!solid(x,z,.45),{count:list.length,min:4,max:9});if(points.length<2)return;
++ const tag=`ambush-${op}-${actionAmbushes++}`.slice(0,40);
++ list.forEach((variant,i)=>{const p=points[i%points.length];const e=spawnEnemy(p.x,p.z,variant,{rewardIdentity:`kill.${tag}.${i}`});if(e){e.alerted=true;e.spawnDelay=.4+i*.12;}});
++ actionLastRoach=time;
++}
++function actionBonusFlags(){const op=runConfig.operation;if(!BONUS_PUZZLES[op]||!puzzlesOptional(op))return {};return {plate:!!puzzle.solved,archive:!!progression.state.archive?.solved,relay:!!progression.state.relay?.completed};}
++/** During a fight only the messages that matter get through; routine chatter is dropped. */
++function actionQuiet(message){
++ if(typeof ACTION_ROOMS==='undefined'||!ACTION_ROOMS)return false;const text=String(message??'');
++ if(/HOSTILES INCOMING|EXITS SEALED|REINFORCEMENTS INCOMING|ELIMINATED|^NOT READY$|^ACCEPTED$|MATRIARCH INCOMING/.test(text))return true;
++ if(document.body.classList.contains('in-fight')&&!/^(PERK|BONUS|CHEST|NO |LOW |ZONE HELD|EXIT REACHED|CONSOLE|ELITE)/.test(text))return true;
++ return false;
++}
++const chestGeometry=new THREE.BoxGeometry(1,1,1);
++function spawnActionChest(x,z,{bonus=false}={}){
++ const group=new THREE.Group();group.position.set(x,stairHeightAt(x,z),z);
++ const wood=new THREE.MeshStandardMaterial({color:bonus?0x2f5f86:0x6b4a1e,roughness:.7}),gold=new THREE.MeshStandardMaterial({color:0xffc400,emissive:0x5a4300,roughness:.4});
++ const base=new THREE.Mesh(chestGeometry,wood);base.scale.set(.9,.45,.6);base.position.y=.23;group.add(base);
++ const band=new THREE.Mesh(chestGeometry,gold);band.scale.set(.92,.08,.62);band.position.y=.4;group.add(band);
++ const hinge=new THREE.Group();hinge.position.set(0,.45,-.3);group.add(hinge);
++ const lid=new THREE.Mesh(chestGeometry,wood);lid.scale.set(.9,.2,.6);lid.position.set(0,.1,.3);hinge.add(lid);
++ const glow=new THREE.Mesh(new THREE.RingGeometry(.55,.95,32),new THREE.MeshBasicMaterial({color:0xffc400,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}));glow.rotation.x=-Math.PI/2;glow.position.y=.04;group.add(glow);
++ const sparks=[];for(let i=0;i<14;i++){const spark=new THREE.Mesh(chestGeometry,gold);spark.scale.setScalar(.09);spark.position.set(0,.5,0);const a=i/14*Math.PI*2;spark.userData.v=new THREE.Vector3(Math.cos(a)*1.6,3.2+(i%3)*.6,Math.sin(a)*1.6);group.add(spark);sparks.push(spark);}
++ group.scale.setScalar(.2);scene.add(group);
++ const chest={group,hinge,glow,sparks,t:0};actionChests.push(chest);audio.pickup?.();return chest;
++}
++function updateActionChests(dt){
++ for(let i=actionChests.length-1;i>=0;i--){const c=actionChests[i];c.t+=dt;
++  c.group.scale.setScalar(Math.min(1.25,.2+c.t*5)-(c.t>.18?Math.min(.25,(c.t-.18)*2):0));
++  c.hinge.rotation.x=-Math.min(1.9,Math.max(0,c.t-.15)*7);c.glow.material.opacity=Math.max(0,.8-c.t*.25);c.glow.scale.setScalar(1+c.t*.8);
++  for(const s of c.sparks){s.userData.v.y-=9.8*dt;s.position.addScaledVector(s.userData.v,dt);if(s.position.y<.05){s.position.y=.05;s.userData.v.set(0,0,0);}s.visible=c.t<1.6;}
++  if(c.t>6){scene.remove(c.group);c.glow.geometry.dispose();actionChests.splice(i,1);}}
++}
++/** Coins fly from a world point to the coin counter. Purely visual; the wallet updates separately. */
++function flyCoins(x,z,amount){
++ const target=$('#credits')?.getBoundingClientRect?.();if(!target||typeof document==='undefined')return;
++ const v=new THREE.Vector3(x,.8,z).project(camera),rect=renderer.domElement.getBoundingClientRect(),sx=rect.left+(v.x+1)/2*rect.width,sy=rect.top+(1-v.y)/2*rect.height;
++ const tx=target.left+target.width*.3,ty=target.top+target.height/2,count=Math.max(5,Math.min(14,Math.round(amount/3)));
++ const reduced=!!menu?.settings.reducedEffects;
++ for(let i=0;i<count;i++){const coin=document.createElement('i');coin.className='coin-fly';coin.style.left=sx+'px';coin.style.top=sy+'px';document.body.append(coin);
++  const spread=(i-count/2)*9,delay=reduced?0:i*45;
++  const run=coin.animate?.([{transform:'translate(-50%,-50%) scale(.6)',opacity:1},{transform:`translate(calc(-50% + ${spread}px),calc(-50% - 60px)) scale(1.2)`,opacity:1,offset:.35},{transform:`translate(calc(-50% + ${tx-sx}px),calc(-50% + ${ty-sy}px)) scale(.7)`,opacity:.9}],{duration:reduced?300:820,delay,easing:'cubic-bezier(.3,.7,.4,1)',fill:'forwards'});
++  if(run)run.onfinish=()=>{coin.remove();};else setTimeout(()=>coin.remove(),900);}
++ const label=document.createElement('b');label.className='coin-gain';label.textContent='+'+amount;label.style.left=sx+'px';label.style.top=(sy-24)+'px';document.body.append(label);setTimeout(()=>label.remove(),1300);
++ setTimeout(()=>{const node=$('#credits');node?.classList.add('coin-bump');setTimeout(()=>node?.classList.remove('coin-bump'),450);},reduced?300:900);
++}
++function payChest(id,x,z){
++ if(runConfig.daily||runConfig.operation==='bootcamp')return;
++ void campaignProfile.claimCashReward(id).then(result=>{if(result?.ok&&result.amount>0){flyCoins(x,z,result.amount);setTimeout(()=>{hud();persistCampaignProfile();},900);}}).catch(()=>{});
++}
++/** A cleared room bursts a chest open, pays its coins once, then offers the perk pick. */
++/** Chests also hold two magazines, so a bigger room never strands you without ammo. */
++function chestAmmo(){const gun=weapons.rifle;if(!gun)return;gun.reserve=Math.min(300,(gun.reserve??0)+(gun.capacity??30)*2);hud();}
++function openRoomChest(zone){
++ const x=player.x+.9,z=player.z+.4;spawnActionChest(x,z);chestAmmo();
++ if(runConfig.operation==='bootcamp')return;
++ payChest(chestRewardId(runConfig.operation,zone.id),x,z);
++ setTimeout(()=>{if(!ended&&active&&typeof offerRunPerk==='function')offerRunPerk(zone);},850);
++}
++/** Optional puzzle solved: bonus chest with coins and a free perk. */
++function openBonusChest(key){
++ const x=player.x+.9,z=player.z+.4;spawnActionChest(x,z,{bonus:true});chestAmmo();toast('BONUS CHEST');
++ payChest(bonusRewardId(runConfig.operation,key),x,z);
++ setTimeout(()=>{if(ended||!active||runConfig.daily||!perkPicker||typeof runPerks==='undefined')return;const options=runPerks.offer(progression.state.runSeed,'bonus-'+key);if(options.length){burstFire.cancel();shooting=false;perkPicker.open(options);}},850);
++}
++/** Result screen: rewards up front, one big button. */
++function actionResultRewards(win,result){
++ if(typeof ACTION_ROOMS==='undefined'||!ACTION_ROOMS)return;
++ const panel=$('#overlay .result-panel');if(!panel)return;panel.classList.add('result-action-rooms');
++ const box=document.createElement('section');box.className='result-rewards'+(win?' is-win':' is-loss');
++ const coins=()=>Math.max(0,economy.state.credits-actionRun.credits),xp=Math.max(0,currentPlayerXP()-actionRun.xp),level=(({rank,xp,next,max})=>({level:rank,xp,next,max}))(rankFromXP(currentPlayerXP()));
++ const stat=(cls,icon,value,label)=>{const item=document.createElement('div');item.className='reward-stat '+cls;item.innerHTML=`<span class="reward-icon" aria-hidden="true">${icon}</span><b>${value}</b><small>${label}</small>`;return item;};
++ if(win){const stars=runStars({win,hpFraction:player.maxHp?player.hp/player.maxHp:0,elapsed:result.elapsed,par:{bootcamp:90,breach:240}[runConfig.operation]??360});const row=document.createElement('div');row.className='result-stars';row.setAttribute('aria-label',`${stars} of 3 stars`);for(let i=0;i<3;i++){const star=document.createElement('span');star.textContent='★';star.className=i<stars?'on':'off';star.style.animationDelay=(.15+i*.18)+'s';row.append(star);}box.append(row);}
++ const grid=document.createElement('div');grid.className='reward-grid';
++ const coinStat=stat('reward-coins','●','+0','coins');grid.append(coinStat);
++ if(win)grid.append(stat('reward-xp','▲','+'+xp,'XP'));
++ grid.append(stat('reward-kills','✖',String(result.kills),'kills'),stat('reward-time','◷',formatDuration(result.elapsed),'time'));
++ box.append(grid);
++ if(win){const bar=document.createElement('div');bar.className='reward-rank';bar.innerHTML=`<span>RANK ${level.level}</span><i><em style="width:${level.max?100:Math.round(100*level.xp/Math.max(1,level.next))}%"></em></i><small>${level.max?'MAX':`${level.xp} / ${level.next} XP`}</small>`;box.append(bar);}
++ $('#result-context')?.after(box);
++ // Count the coins up, and keep counting while late payouts (first-clear contract) land.
++ const value=coinStat.querySelector('b');let shown=0,started=performance.now();
++ const step=()=>{if(!value.isConnected)return;const want=coins();if(shown<want)shown=Math.min(want,shown+Math.max(1,Math.ceil((want-shown)/8)));value.textContent='+'+shown;if(performance.now()-started<4000)requestAnimationFrame(step);};requestAnimationFrame(step);
++ // One big button: Next on a win, Retry on a loss. Everything else is small.
++ const actions=$('#result-actions');if(!actions)return;
++ if(!win){const retry=$('#restart-checkpoint')??$('#again');if(retry){retry.textContent='Retry';actions.prepend(retry);for(const button of actions.querySelectorAll('button'))button.classList.toggle('result-primary',button===retry);retry.focus?.();}}
++ else{const primary=actions.querySelector('.result-primary');if(primary){actions.prepend(primary);primary.focus?.();}}
++ actions.classList.add('result-actions-big');
++ // The button sits right under the rewards; story and unlock notes follow below it.
++ box.after(actions);
++}
+ let last=performance.now(),lastPausedRender=0;renderer.setAnimationLoop(()=>{
+  const now=performance.now(),elapsed=Math.max(0,(now-last)/1000);last=now;
+  const dt=Math.min(elapsed,.1);if(liftTransfer.active&&active&&!paused&&!mapOpen&&!helpOpen&&!menu?.isOpen()){if(liftTransfer.update(dt,player)){touchControls?.reset();keys.clear();shooting=false;updateFog();audio.door(false);$('#hud-status').textContent='Service lift arrived';}liftCurtain.style.opacity=liftTransfer.active?String(Math.sin(liftTransfer.progress*Math.PI)*.9):'0';}else liftCurtain.style.opacity='0';let running=isRunning();if(running)time+=dt;audio.setPaused(!running);simulation.advance(running?gameFeel.consume(elapsed):elapsed,simulate,running);running=isRunning();if(!running&&!liftTransfer.active&&!doorHint?.isActive()&&now-lastPausedRender<250)return;if(!running)lastPausedRender=now;const hintFocus=doorHint?.update(dt,player);
+@@ -584,7 +718,7 @@
+  puzzle:{solved:puzzle.solved,crates:puzzle.crates.map(c=>({x:c.x,z:c.z,seated:c.seated})),plates:puzzle.plates.map(p=>({active:p.active}))},
+  progression:progression.serializeState(),explored:[...explored],seenRooms:[...seenRooms],rewardedZones:[...rewardedZones]
+ };}
+-function restoreSnapshot(data){burstFire.cancel();
++function restoreSnapshot(data){burstFire.cancel();if(typeof actionBonusSeen!=='undefined')actionBonusSeen=null;
+  if(!validateSnapshot(data))return false;if(typeof DAILY_DAY!=='undefined'&&(data.config.daily??null)!==(DAILY_DAY??null))return false;if(data.world[0]!==W||data.world[1]!==H||data.doors.length!==doors.length)data=upgradeWorldSnapshot(data);
+  if(!validateSnapshot(data,{width:W,height:H,doorCount:doors.length,crateCount:puzzle.crates.length,plateCount:puzzle.plates.length,barrelIds:barrelSystem.state.map(b=>b.id)}))return false;
+  if(typeof combatEffects!=='undefined')combatEffects.clearFeedback?.();
+@@ -607,7 +741,7 @@
+   recoverWorldPosition(player,{operation:runConfig.operation,blocked:solid,rooms:roomDefs});
+   for(const enemy of enemies)if(enemy.hp>0&&recoverWorldPosition(enemy,{operation:runConfig.operation,blocked:solid,radius:enemy.radius??.32}))enemy.mesh.position.set(enemy.x,0,enemy.z);
+  }
+- puzzle.grabbed=null;puzzle.solved=!!data.puzzle.solved;puzzle.crates.forEach((c,i)=>Object.assign(c,data.puzzle.crates[i]));puzzle.plates.forEach((p,i)=>Object.assign(p,data.puzzle.plates[i]));doors[0].unlocked=puzzle.solved;updatePuzzleArt();
++ puzzle.grabbed=null;puzzle.solved=!!data.puzzle.solved;puzzle.crates.forEach((c,i)=>Object.assign(c,data.puzzle.crates[i]));puzzle.plates.forEach((p,i)=>Object.assign(p,data.puzzle.plates[i]));doors[0].unlocked=puzzle.solved||(typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS&&(data.config?.operation??runConfig.operation)==='breach');updatePuzzleArt();
+  explored.clear();for(const id of data.explored)if(Number.isInteger(id)&&id>=0&&id<W*H)explored.add(id);seenRooms.clear();data.seenRooms?.forEach(r=>seenRooms.add(r));rewardedZones.clear();data.rewardedZones?.forEach(z=>rewardedZones.add(z));
+  for(let i=0;i<W*H;i++)fogPixels[i*4+3]=255;for(const id of explored){const x=id%W,z=Math.floor(id/W);fogPixels[((H-1-z)*W+x)*4+3]=209;}previousVisible=[];
+  weapons.rifle.ammo=restoredPrimaryAmmo.loaded;weapons.pistol.ammo=data.magazines?.pistol??12;reload=0;if(data.selected!==selected)equip(data.selected==='pistol'?'pistol':'rifle');weapons.rifle.ammo=restoredPrimaryAmmo.loaded;weapons.pistol.ammo=data.magazines?.pistol??12;weapons.rifle.ammo=Math.min(weapons.rifle.ammo,weapons.rifle.capacity);weapons.pistol.ammo=Math.min(weapons.pistol.ammo,weapons.pistol.capacity);player.ammo=selected==='rifle'&&restoredPrimaryAmmo.changed?restoredPrimaryAmmo.loaded:Math.min(data.player.ammo,weapons[selected].capacity);reload=restoredPrimaryAmmo.changed?0:Math.max(0,Number(data.reload)||0);
+@@ -615,7 +749,7 @@
+ 
+  reload=Math.max(0,reload);refreshPlayerWeapon();persistCampaignProfile();refreshGuidance(true);updateFog();hud();if(retainPurchases)queueCheckpoint('Loadout updated');return true;
+ }
+-function startOperation(saveInitial=true){if(!requireAccount())return false;let replayIssue=null;if(saveInitial&&runConfig.daily&&typeof createDailyAttempts==='function')createDailyAttempts(browserStorage()).abandon(runConfig.daily);if(saveInitial&&runConfig.mission==='campaign'&&!runConfig.daily&&runConfig.operation!=='bootcamp'){const attempt=campaignProfile.beginReplayAttempt(runConfig.operation);replayRewardId=attempt.ok?attempt.rewardId:null;if(!attempt.ok&&campaignProgress.completed().includes(runConfig.operation))replayIssue=attempt.message??'Replay payout unavailable for this deployment.';}if(saveInitial&&typeof runPerks!=='undefined'){runPerks.reset();combo.reset();perkPicker?.close();updatePerkHud();updateComboHud();}if(typeof rankKit==='function'&&typeof rankPlate!=='undefined'){const kit=rankKit();rankPlate=kit.armorPlate;applyRankKit();if(saveInitial){secondWindUsed=false;rankGadgets?.reset();overdriveAbility.cancel();if(kit.bonusGrenades&&!runConfig.daily&&runConfig.operation!=='bootcamp'){economy.state.items.grenade=Math.min(5,economy.state.items.grenade+kit.bonusGrenades);persistCampaignProfile();}}}active=true;ended=false;resumeRun();menu?.hide();renderer.domElement.focus();toast(replayIssue??operationTitle().toUpperCase());if(saveInitial)queueCheckpoint('Operation deployment');if(checkpointPending)commitCheckpoint();if(runConfig.operation!=='bootcamp')tutorial?.start(player,{touch:!!touchControls?.enabled,eligible:runConfig.mission==='campaign'&&runConfig.operation==='breach'&&!runConfig.daily,returning:campaignProgress.completed().length>0});}
++function startOperation(saveInitial=true){if(!requireAccount())return false;if(typeof actionRun!=='undefined'&&(saveInitial||!actionRun.started)){actionRun.started=true;actionRun.credits=economy.state.credits;actionRun.xp=currentPlayerXP();}let replayIssue=null;if(saveInitial&&runConfig.daily&&typeof createDailyAttempts==='function')createDailyAttempts(browserStorage()).abandon(runConfig.daily);if(saveInitial&&runConfig.mission==='campaign'&&!runConfig.daily&&runConfig.operation!=='bootcamp'){const attempt=campaignProfile.beginReplayAttempt(runConfig.operation);replayRewardId=attempt.ok?attempt.rewardId:null;if(!attempt.ok&&campaignProgress.completed().includes(runConfig.operation))replayIssue=attempt.message??'Replay payout unavailable for this deployment.';}if(saveInitial&&typeof runPerks!=='undefined'){runPerks.reset();combo.reset();perkPicker?.close();updatePerkHud();updateComboHud();}if(typeof rankKit==='function'&&typeof rankPlate!=='undefined'){const kit=rankKit();rankPlate=kit.armorPlate;applyRankKit();if(saveInitial){secondWindUsed=false;rankGadgets?.reset();overdriveAbility.cancel();if(kit.bonusGrenades&&!runConfig.daily&&runConfig.operation!=='bootcamp'){economy.state.items.grenade=Math.min(5,economy.state.items.grenade+kit.bonusGrenades);persistCampaignProfile();}}}active=true;ended=false;resumeRun();menu?.hide();renderer.domElement.focus();toast(replayIssue??operationTitle().toUpperCase());if(saveInitial)queueCheckpoint('Operation deployment');if(checkpointPending)commitCheckpoint();if(runConfig.operation!=='bootcamp'&&!(typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS))tutorial?.start(player,{touch:!!touchControls?.enabled,eligible:runConfig.mission==='campaign'&&runConfig.operation==='breach'&&!runConfig.daily,returning:campaignProgress.completed().length>0});}
+ function continueConnectedSector(config){
+  if(!canContinueSector(sectorDeparture,config))return false;
+  persistCampaignProfile();Object.assign(runConfig,config);sectorDeparture=null;
+@@ -624,7 +758,7 @@
+  for(const device of progression.state.devices)if(device.kind==='log'||device.kind==='artifact')device.active=(device.kind==='log'?progression.state.logs:progression.state.artifacts).includes(device.id);
+  Object.assign(operationStats,createOperationStats());activeFieldSkill=fieldSkills.selected(campaignProgress.completed());activeFieldSkillState=null;
+  applyPrimaryLoadout();shotRecovery.cancel();fieldAbility.cancel();reload=0;progression.refreshLocks();updateOperationEnvironment();focus.x=player.x;focus.z=player.z;updatePuzzleArt();refreshGuidance(true);
+- history.replaceState(null,'',restartOperationUrl(location.pathname,runConfig));startOperation();updateFog();hud();return true;
++ history.replaceState(null,'',restartOperationUrl(location.pathname,runConfig));if(typeof startActionRooms==='function')startActionRooms();startOperation();updateFog();hud();return true;
+ }
+ function queueLoad(slot){const snapshot=saveSlots.load(slot);if(snapshot?.config?.daily!=null)throw new Error('Daily Breach runs cannot be loaded from a save slot.');if(!snapshot)throw new Error('This save slot is empty or could not be read.');try{compatibleStorage(sessionStorage).setItem('nulldelve.pendingLoad',JSON.stringify(snapshot));}catch{throw new Error('Browser session storage is unavailable. Enable storage to load this save.');}location.href=location.pathname+'?play=load';return true;}
+ menu=createGameMenu({overlay:$('#overlay'),
+@@ -651,7 +785,7 @@
+ else if(params.get('play')==='1'&&(!runConfig.operation||runConfig.daily||campaignProgress.isUnlocked(runConfig.operation))){
+  if(runConfig.mission==='campaign'&&runConfig.operation){deployCampaignOperation(runConfig.operation,{player,puzzle,progression,doors});progression.state.logs=campaignProgress.researchLogs();progression.state.artifacts=campaignProgress.artifacts();for(const device of progression.state.devices)if(device.kind==='log')device.active=progression.state.logs.includes(device.id);else if(device.kind==='artifact')device.active=progression.state.artifacts.includes(device.id);for(const e of enemies)if(runConfig.operation!=='breach'||e.z>16||e.x>29){e.hp=0;e.mesh.visible=false;}for(const z of progression.state.zones)if(z.status==='cleared')rewardedZones.add(z.id);focus.x=player.x;focus.z=player.z;updatePuzzleArt();refreshGuidance(true);}
+  if(runConfig.mission!=='campaign'){progression.startMission(runConfig.mission,player);for(const z of progression.state.zones)if(z.status==='cleared')rewardedZones.add(z.id);focus.x=player.x;focus.z=player.z;for(const e of enemies){e.hp=0;e.mesh.visible=false;}$('#objective').textContent=runConfig.mission==='siege'?'Survive the reactor horde':'Destroy the nest horde';}
+- startOperation();updateFog();
++ if(typeof startActionRooms==='function')startActionRooms();startOperation();updateFog();
+ }else if(params.get('play')==='1'&&runConfig.operation){menu.show('campaign-map');toast('FINISH THE PREVIOUS OPERATION TO UNLOCK THIS LOCATION');}
+ 
+ }
+@@ -755,7 +889,7 @@
+   combatEffects.experience(x,z,stairHeightAt(x,z)+1.6,{amount:result.xp,reducedMotion:!!menu?.settings.reducedEffects});
+  }
+  hud();cloudSync.schedule();
+- }).catch(()=>{});let drops=dropEnemyLoot(loot,enemy,{player,weapons,difficulty:runConfig.difficulty,selected,items:economy.state.items,claimedSupplies:economy.state.claimedSupplies,reachable:los});if(runConfig.daily&&typeof scaleAmmoDrops==='function')drops=scaleAmmoDrops(loot,drops,rules.pickupScale??1);placeLootDrops(loot,drops,enemy,{solid,lineOfSight:los});if(typeof gameFeel==='undefined'||!gameFeel.kill(enemy))scene.remove(enemy.mesh);if(enemy.healthBar)scene.remove(enemy.healthBar.group);enemy.mesh=new THREE.Group();enemy.mesh.visible=false;persistCampaignProfile();hud();}
++ }).catch(()=>{});let drops=dropEnemyLoot(loot,enemy,{player,weapons,difficulty:runConfig.difficulty,selected,items:economy.state.items,claimedSupplies:economy.state.claimedSupplies,reachable:los,generous:typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS});if(runConfig.daily&&typeof scaleAmmoDrops==='function')drops=scaleAmmoDrops(loot,drops,rules.pickupScale??1);placeLootDrops(loot,drops,enemy,{solid,lineOfSight:los});if(typeof gameFeel==='undefined'||!gameFeel.kill(enemy))scene.remove(enemy.mesh);if(enemy.healthBar)scene.remove(enemy.healthBar.group);enemy.mesh=new THREE.Group();enemy.mesh.visible=false;persistCampaignProfile();hud();}
+ 
+ /** Combo, elite bounty and on-kill perks. Returns the reward tag (variant or "variant+bonus"). */
+ function noteKillBonuses(enemy){
+--- a/src/mission-salvage.js
++++ b/src/mission-salvage.js
+@@ -1,4 +1,5 @@
+-import {EXPLORATION_CACHES} from './exploration.js?v=twinstick-r73';
++import {EXPLORATION_CACHES} from './exploration.js?v=action-rooms-r74';
++import {chestReward} from './action-rooms.js?v=action-rooms-r74';
+ /** Finite authored exploration coins and first-clear contracts; never random loot. */
+ export const SALVAGE_CACHES=Object.freeze([
+  ['breach','archive',8,14,20],['breach','storage',25,25,25],
+@@ -16,7 +17,7 @@
+ const PAYOUTS=Object.freeze({breach:45,command:60,research:75,containment:95,nest:120,hospital:150,freight:180,signal:190,canteen:200,dormitory:210,office:225});
+ export const cacheById=id=>SALVAGE_CACHES.find(cache=>cache.id===id)??null;
+ export const missionPayout=operation=>Object.prototype.hasOwnProperty.call(PAYOUTS,operation)?PAYOUTS[operation]:0;
+-export function cashReward(id){const replay=replayReward(id);if(replay)return replay;const cache=cacheById(id)??EXPLORATION_CACHES.find(cache=>cache.id===id);if(cache)return {id:cache.id,operation:cache.operation,amount:cache.amount,label:'Salvage coins'};if(typeof id==='string'&&id.startsWith('contract.')){const operation=id.slice(9),amount=missionPayout(operation);if(amount)return {id,operation,amount,label:'First-clear contract'};}return null;}
++export function cashReward(id){const replay=replayReward(id);if(replay)return replay;const chest=chestReward(id);if(chest)return chest;const cache=cacheById(id)??EXPLORATION_CACHES.find(cache=>cache.id===id);if(cache)return {id:cache.id,operation:cache.operation,amount:cache.amount,label:'Salvage coins'};if(typeof id==='string'&&id.startsWith('contract.')){const operation=id.slice(9),amount=missionPayout(operation);if(amount)return {id,operation,amount,label:'First-clear contract'};}return null;}
+ export const validEnemyRewardId=id=>typeof id==='string'&&/^kill\.[a-z][a-z0-9-]{0,39}\.(0|[1-9][0-9]{0,3})$/.test(id);
+ export function normalizeRewardLedger(value){return Object.fromEntries(Object.keys(value&&typeof value==='object'&&!Array.isArray(value)?value:{}).filter(id=>value[id]===true&&(cashReward(id)||validEnemyRewardId(id))).map(id=>[id,true]));}
+ 
+--- a/src/progression.js
++++ b/src/progression.js
+@@ -1,15 +1,16 @@
+-import {dailyVariant,DAILY_TWIST_IDS} from './daily-rules.js?v=twinstick-r73';
+-import {annexMechanismPanel,annexMechanismSolved} from './annex-mechanisms.js?v=twinstick-r73';
+-import {freightEscortStatus,FREIGHT_ESCORT_DURATION,freightEscortPhaseReady} from './freight-escort.js?v=twinstick-r73';
+-import {initialMechanism,mechanismAction,mechanismSolved,mechanismStateValid,mechanismPanel,nextMechanismAction} from './physical-puzzles.js?v=twinstick-r73';
+-import {puzzleAccessVisible,puzzleAccessPoint} from './puzzle-access.js?v=twinstick-r73';
+-import {OPERATION_ROUTES} from './operation-routes.js?v=twinstick-r73';
+-import {WIRE_LAYOUT,WIRE_SOLUTION,junctionPorts,createWireCircuit,rotateJunction,powerCircuit} from './wire-circuit.js?v=twinstick-r73';
+-import {DIFFICULTY_RULES} from './difficulty.js?v=twinstick-r73';
+-import {buildSquadQueue,hashSeed} from './enemy-squads.js?v=twinstick-r73';
+-import {campaignThreat,encounterDepth} from './campaign-threat.js?v=twinstick-r73';
+-import {PACK_ZONES,PACK_TASKS,PACK_OPERATION_IDS,packLockRules,packDoorLeads,packConditionMet} from './level-pack.js?v=twinstick-r73';
+-import {ZONE_OBJECTIVES,OBJECTIVE_RULES,createObjective,stepObjective,damageObjective,isSaboteurSpawn,burstSize,finalBurst,normalizeObjective} from './room-objectives.js?v=twinstick-r73';
++import {dailyVariant,DAILY_TWIST_IDS} from './daily-rules.js?v=action-rooms-r74';
++import {annexMechanismPanel,annexMechanismSolved} from './annex-mechanisms.js?v=action-rooms-r74';
++import {freightEscortStatus,FREIGHT_ESCORT_DURATION,freightEscortPhaseReady} from './freight-escort.js?v=action-rooms-r74';
++import {initialMechanism,mechanismAction,mechanismSolved,mechanismStateValid,mechanismPanel,nextMechanismAction} from './physical-puzzles.js?v=action-rooms-r74';
++import {puzzleAccessVisible,puzzleAccessPoint} from './puzzle-access.js?v=action-rooms-r74';
++import {OPERATION_ROUTES} from './operation-routes.js?v=action-rooms-r74';
++import {WIRE_LAYOUT,WIRE_SOLUTION,junctionPorts,createWireCircuit,rotateJunction,powerCircuit} from './wire-circuit.js?v=action-rooms-r74';
++import {DIFFICULTY_RULES} from './difficulty.js?v=action-rooms-r74';
++import {buildSquadQueue,hashSeed} from './enemy-squads.js?v=action-rooms-r74';
++import {actionRoomTotal,actionLiveCap,actionBatch,actionSpawnCount,BURST_SPAWN_GAP,puzzlesOptional} from './action-rooms.js?v=action-rooms-r74';
++import {campaignThreat,encounterDepth} from './campaign-threat.js?v=action-rooms-r74';
++import {PACK_ZONES,PACK_TASKS,PACK_OPERATION_IDS,packLockRules,packDoorLeads,packConditionMet} from './level-pack.js?v=action-rooms-r74';
++import {ZONE_OBJECTIVES,OBJECTIVE_RULES,createObjective,stepObjective,damageObjective,isSaboteurSpawn,burstSize,finalBurst,normalizeObjective} from './room-objectives.js?v=action-rooms-r74';
+ export function progressionSequences(remix=false){return remix?{archive:['square','triangle','circle'],power:['power-c','power-a','power-b'],valves:['valve-b','valve-a','valve-b','valve-a']}:{archive:['triangle','circle','square'],power:['power-a','power-b','power-c'],valves:['valve-a','valve-b','valve-a','valve-b']};}
+ // Facility progression is pure state, independent of rendering and collision.
+ // Door 0's pressure-plate power requirement remains owned by pressure-puzzle.js.
+@@ -26,7 +27,7 @@
+ export const hospitalAirlockTarget=remix=>remix?[1,2,1]:[2,1,0];
+ export const hospitalFlowSequence=remix=>remix?['hospitalValveC','hospitalValveA','hospitalValveB']:['hospitalValveA','hospitalValveB','hospitalValveC'];
+ export function createOperationTasks(){return {...Object.fromEntries([...HOSPITAL_TASKS,...FREIGHT_TASKS,...SIGNAL_TASKS,...PACK_TASKS].map(task=>[task,false])),...Object.fromEntries(OPERATION_ROUTES.map(route=>[route.task,false])),signalLoadout:{feeders:[-1,-1,-1]},freightRoute:{switches:[0,0],running:false,remaining:0,delivered:false},hospitalAirlock:{settings:[0,0,0],running:false,remaining:0},generatorDefense:{started:false,progress:0,jammed:false,completed:false,saboteurIds:[]},commandFuse:false,genInserted:false,commandRepair:false,researchCoolant:false,evacPower:false,nestRelay:{started:false,remaining:0,linked:false,decoded:false}};}
+-export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHint=()=>{},getDifficulty=()=> 'normal',remix=false,seed=null,isOpen=()=>true,onHazard=()=>{},onEnemyEscaped=()=>{},onGoal=null}){
++export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHint=()=>{},getDifficulty=()=> 'normal',remix=false,seed=null,isOpen=()=>true,onHazard=()=>{},onEnemyEscaped=()=>{},onGoal=null,actionRooms=false}){
+   const goalToast=text=>(onGoal??onToast)(text);
+   const initialSequences=progressionSequences(remix);
+   const devices=[
+@@ -75,10 +76,15 @@
+   definitions.sort((a,b)=>(Number(!!a.operation)-Number(!!b.operation))||a.total-b.total);
+   const difficulty=()=>DIFFICULTY_RULES[getDifficulty()]??DIFFICULTY_RULES.normal;
+   // Daily Breach keeps the pre-power-curve horde sizes (dailyTotal) for its stock loadout.
+-  const scaledTotal=(definition,daily=false)=>Math.max(1,Math.round((daily?definition.dailyTotal??definition.total:definition.total)*(difficulty().waveSize??1)));
+-  const zones=definitions.map(d=>({id:d.id,label:d.label,status:'dormant',wave:[],liveCap:d.liveCap,total:scaledTotal(d),spawned:0,queued:0,remaining:0,queue:[],rewardQueue:[],spawnTimer:0,phaseRested:false,objective:null,burst:false}));
++  // Action rooms (campaign, never Daily) fill each locked room with a real crowd.
++  const actionOn=daily=>!!actionRooms&&!daily;
++  const scaledTotal=(definition,daily=false)=>Math.max(1,Math.round((daily?definition.dailyTotal??definition.total:actionOn(daily)?actionRoomTotal(definition):definition.total)*(difficulty().waveSize??1)));
++  const zones=definitions.map(d=>({id:d.id,label:d.label,status:'dormant',wave:[],liveCap:actionRooms?actionLiveCap(d):d.liveCap,total:scaledTotal(d),spawned:0,queued:0,remaining:0,queue:[],rewardQueue:[],spawnTimer:0,phaseRested:false,objective:null,burst:false}));
+   // The game passes a fresh random seed per deployment; the default keeps tools and tests repeatable.
+   const state={runSeed:Number.isSafeInteger(seed)&&seed>0&&seed<=0xffffffff?seed:1,devices,zones,clue:{x:9,z:13,label:'ARCHIVE PANEL'},remix:!!remix,daily:null,archive:{sequence:initialSequences.archive,input:[],solved:false,mechanism:initialMechanism('glyphs')},relay:{started:false,remaining:0,duration:8,completed:false},elapsed:0,totalEnemies:zones.reduce((sum,zone)=>sum+zone.total,0),liveCap:36,mission:'campaign',operationId:null,operationTasks:createOperationTasks(),circuit:createWireCircuit(),milestone:0,operationZoneIds:null,power:{sequence:initialSequences.power,input:[],solved:false,mechanism:initialMechanism('routing')},valves:{sequence:initialSequences.valves,input:[],solved:false,mechanism:initialMechanism('valves')},logs:[],artifacts:[],evacuation:{started:false,remaining:20,completed:false}};
++  // Not saved: the deployment decides it. Puzzles turn optional only where action rooms say so.
++  state.actionRooms=!!actionRooms;
++  const optionalPuzzles=()=>!!actionRooms&&!state.daily&&puzzlesOptional(state.operationId);
+   state.clue.id='archive';state.clue.kind='clue';
+   state.clues=[state.clue,{id:'signal',kind:'clue',x:216,z:25,label:'FEEDER CAPACITY PLATE'},{id:'freight',kind:'clue',x:164,z:25,label:'CARGO ROUTING PLATE'},{id:'hospital',kind:'clue',x:118,z:31,label:'HOSPITAL FLOW PLAQUE'},{id:'power',kind:'clue',x:59,z:33,label:'REACTOR ROUTING PLAQUE'},{id:'valves',kind:'clue',x:86,z:32,label:'CONTAINMENT MAINTENANCE PLAQUE'}];
+   // Inspection describes the mechanism, never its hidden target/order.
+@@ -104,7 +110,7 @@
+     const nestLockReason=nestArtifactsLocked?`NEST SEAL · ${state.artifacts.length} / 3 SOCKETS FILLED`:nestSignalLocked?'NEST SIGNAL SHIELD · LINK RELAYS AND DECODE':'SECTOR SEALED · ELIMINATE THE HORDE';
+     const commandPowerLocked=state.operationId==='command'&&!state.operationTasks.commandRepair,researchExitLocked=state.operationId==='research'&&(!state.operationTasks.researchCoolant||transit.status!=='cleared');
+     const rules=[
+-      [1,!state.archive.solved,'ARCHIVE CIPHER LOCKED'],
++      [1,!state.archive.solved&&!optionalPuzzles(),'ARCHIVE CIPHER LOCKED'],
+       [2,securityLocked||active(storage),active(storage)?'STORAGE SEALED · ELIMINATE THE HORDE':'SECURITY LOCKDOWN · LINK THE RELAYS AND CLEAR THE PURGE'],
+       [3,active(storage),'STORAGE SEALED · ELIMINATE THE HORDE'],
+       [4,active(command),'COMMAND SEALED · DEFEAT THE MUTATION HORDE'],
+@@ -153,7 +159,7 @@
+     const target=(index,point,label)=>{if(doors[index]?.progressLocked)doors[index].hintTarget={x:point.x,z:point.z,label};};
+     if(doors[0]?.needsPower&&!doors[0].unlocked)doors[0].hintTarget={x:4,z:23.5,label:'A nearby floor circuit'};
+     target(1,state.clue,'An Archive clue');
+-    for(const index of [2,5])if(securityLocked)target(index,devices.find(d=>d.id===(state.relay.started?'relay-b':'relay-a')),state.relay.started?'The receiving Security relay':'The Security relay circuit');
++    for(const index of [2,5])if(securityLocked&&!optionalPuzzles())target(index,devices.find(d=>d.id===(state.relay.started?'relay-b':'relay-a')),state.relay.started?'The receiving Security relay':'The Security relay circuit');
+     if(!state.power.solved)target(12,state.clues.find(c=>c.id==='power'),'A Reactor maintenance clue');
+     if(!state.valves.solved)target(13,state.clues.find(c=>c.id==='valves'),'A Containment maintenance clue');
+     if(commandPowerLocked&&!annexLocked){
+@@ -248,10 +254,18 @@
+     const phaseSize=zone.id==='security'?zone.total:Math.ceil(zone.total/3),phaseRemaining=phaseSize-zone.spawned%phaseSize;
+     if(zone===freightYard&&!freightEscortPhaseReady(state.operationTasks.freightRoute,Math.floor(zone.spawned/phaseSize))){zone.spawnTimer=.25;return;}
+     if(zone===hospitalIsolation&&zone.spawned>=phaseSize&&!state.operationTasks.hospitalRecords){zone.spawnTimer=.25;return;}
++    // Action rooms: overlapping bursts. The next burst starts when the live count falls
++    // to the refill line, never on a countdown and never after an empty-room pause.
++    const action=actionRooms&&!state.daily&&!definition.interactive;let attempts;
++    if(action){
++      if(zone.burst)attempts=Math.min(available,zone.queue.length);
++      else{const plan=actionSpawnCount({living:localLiving,inBurst:zone.spawned-(zone.actionBurstStart??0),total:zone.total,available,queued:zone.queue.length,batch:actionBatch(definition)});if(plan.newBurst)zone.actionBurstStart=zone.spawned;attempts=plan.count;}
++    }else{
+     if(!zone.burst&&zone.spawned>0&&zone.spawned%phaseSize===0&&localLiving>0){zone.spawnTimer=.65;return;}
+     // After the usual regroup, the last phase of every room arrives as one rush (bounded by live caps).
+     if(!zone.burst&&zone.id!=='security'&&zone.spawned>=phaseSize*2)zone.burst=true;
+-    const attempts=zone.burst?Math.min(available,zone.queue.length):Math.min(definition.batch,available,zone.queue.length,phaseRemaining);
++    attempts=zone.burst?Math.min(available,zone.queue.length):Math.min(definition.batch,available,zone.queue.length,phaseRemaining);
++    }
+     const objective=zone.objective;
+     let spawnedNow=0;
+     for(let i=0;i<attempts;i++){
+@@ -269,7 +283,7 @@
+     refreshCounts(zone);
+     // Later phases close the gaps slightly; retain the opening pace and full inter-phase respite.
+     const phase=zone.id==='security'?0:Math.min(2,Math.floor((zone.spawned-1)/phaseSize));
+-    zone.spawnTimer=zone.burst?.4:spawnedNow>0?(difficulty().reinforcementInterval??3)*[1,.9,.78][phase]:.65;
++    zone.spawnTimer=action?(spawnedNow>0?BURST_SPAWN_GAP:.25):zone.burst?.4:spawnedNow>0?(difficulty().reinforcementInterval??3)*[1,.9,.78][phase]:.65;
+   }
+   /** Goal met: the rest of the room becomes one short final rush. */
+   function triggerFinalBurst(zone){
+@@ -280,11 +294,11 @@
+   function waveSeed(){return state.daily?`daily:${state.daily.day}`:`run:${state.runSeed}:${state.remix?1:0}`;}
+   function launchWave(zone,player){
+     if(zone.status!=='dormant')return;
+-    const definition=definitions.find(d=>d.id===zone.id);zone.total=scaledTotal(definition,!!state.daily);zone.phaseRested=false;zone.burst=false;state.totalEnemies=zones.reduce((sum,z)=>sum+z.total,0);zone.status='active';
++    const definition=definitions.find(d=>d.id===zone.id);zone.total=scaledTotal(definition,!!state.daily);zone.phaseRested=false;zone.burst=false;zone.actionBurstStart=0;state.totalEnemies=zones.reduce((sum,z)=>sum+z.total,0);zone.status='active';
+     // Seeded squads: brute/sentinel fronts, plain bodies, runner flankers and support specials
+     // behind. Each operation's new roach type features prominently. Daily uses the day seed.
+     const stage=Math.max(1,campaignThreat(zone.id).stage);
+-    const queue=buildSquadQueue({zone:zone.id,total:zone.total,seed:waveSeed(),stage,depth:encounterDepth(zone.id),boss:!!definition.boss});
++    const queue=buildSquadQueue({zone:zone.id,total:zone.total,seed:waveSeed(),stage,depth:encounterDepth(zone.id),boss:!!definition.boss,mix:!!actionRooms&&!state.daily});
+     zone.queue=[];zone.rewardQueue=[];
+     for(let i=0;i<zone.total;i++){
+       const variant=state.daily?dailyVariant(queue[i],state.daily.twist,i):queue[i];
+@@ -452,6 +466,8 @@
+     const airlock=state.operationTasks.hospitalAirlock;
+     if(airlock.running&&!state.operationTasks.hospitalSterile){airlock.remaining=Math.max(0,airlock.remaining-Math.min(step,.5));devices.find(d=>d.id==='hospital-cycle').progress=1-Math.min(1,airlock.remaining/4);if(airlock.remaining===0){airlock.running=false;state.operationTasks.hospitalSterile=true;for(const task of ['hospitalValveA','hospitalValveB','hospitalValveC'])state.operationTasks[task]=true;for(const device of devices.filter(d=>d.task?.startsWith('hospitalValve')||d.id==='hospital-cycle')){device.active=true;device.progress=1;}state.milestone++;onToast('AIRLOCK STERILE · ISOLATION ACCESS OPEN');recomputeLocks();}}
+     if(!archiveEntered&&inBounds(player,2,13,4,15))archiveEntered=true;
++    // Action rooms: Security locks down as soon as you walk in; the relays become a bonus chest.
++    if(optionalPuzzles()&&state.operationId==='breach'&&security.status==='dormant'&&inBounds(player,18,28,4,15)){launchWave(security,player);onToast(`${security.label} · HOSTILES INCOMING`);}
+     if(!securityEntered&&inBounds(player,18,28,4,15))securityEntered=true;
+     for(const zone of [hospitalTriage,hospitalWard,hospitalIsolation]){const prerequisite=zone===hospitalTriage?state.operationTasks.hospitalPower:zone===hospitalWard?hospitalTriage.status==='cleared':state.operationTasks.hospitalSterile;const definition=definitions.find(d=>d.id===zone.id);if(state.operationId==='hospital'&&prerequisite&&zone.status==='dormant'&&inBounds(player,...definition.bounds)){launchWave(zone,player);if(!zone.objective)onToast(`${zone.label} · REINFORCEMENTS INCOMING`);}}
+     for(const definition of definitions){
+@@ -472,7 +488,7 @@
+       // Regroup time starts when the phase is actually clear, never while
+       // its surviving enemies are still fighting the operator.
+       const phaseSize=Math.ceil(zone.total/3);
+-      if(!zone.burst&&zone.id!=='security'&&zone.queue.length&&zone.spawned>0&&zone.spawned%phaseSize===0&&!zone.wave.some(living)&&!zone.phaseRested){zone.phaseRested=true;zone.spawnTimer=6;}
++      if(!(actionRooms&&!state.daily)&&!zone.burst&&zone.id!=='security'&&zone.queue.length&&zone.spawned>0&&zone.spawned%phaseSize===0&&!zone.wave.some(living)&&!zone.phaseRested){zone.phaseRested=true;zone.spawnTimer=6;}
+       updateObjective(zone,player,step);
+       zone.spawnTimer=Math.max(0,zone.spawnTimer-step);
+       if(zone.queue.length&&zone.spawnTimer===0)spawnBatch(zone,player);
+@@ -523,7 +539,7 @@
+     for(const zone of zones){
+       const saved=snapshot.zones.find(item=>item&&item.id===zone.id);
+       const definition=definitions.find(d=>d.id===zone.id);if(!saved&&definition.interactive)continue;const total=saved?.total??definition.legacyTotal;
+-      const maximum=Math.ceil(Math.max(definition.total,definition.legacyTotal,definition.previousTotal??0,definition.dailyTotal??0)*Math.max(1.35,...Object.values(DIFFICULTY_RULES).map(rule=>rule.waveSize??1)));
++      const maximum=Math.ceil(Math.max(definition.total,definition.legacyTotal??0,definition.previousTotal??0,definition.dailyTotal??0,actionRoomTotal(definition))*Math.max(1.35,...Object.values(DIFFICULTY_RULES).map(rule=>rule.waveSize??1)));
+       if(saved?.rewardQueue!==undefined&&(!Array.isArray(saved.rewardQueue)||saved.rewardQueue.length!==saved.queue?.length||!saved.rewardQueue.every(n=>Number.isInteger(n)&&n>=0&&n<total)||new Set(saved.rewardQueue).size!==saved.rewardQueue.length))return false;
+       if(saved?.waveRewardIds!==undefined&&(!Array.isArray(saved.waveRewardIds)||saved.waveRewardIds.length!==saved.waveIds?.length||!saved.waveRewardIds.every(id=>typeof id==='string'&&new RegExp('^kill\\.'+zone.id+'\\.(0|[1-9][0-9]{0,3})$').test(id)&&Number(id.split('.').at(-1))<total)))return false;
+       if(saved?.phaseRested!==undefined&&typeof saved.phaseRested!=='boolean')return false;
+--- a/styles/action-rooms.css
++++ b/styles/action-rooms.css
+@@ -0,0 +1,100 @@
++/* Action rooms: fight-first HUD. One cue at a time, big icons, few words. Only on body.action-rooms. */
++
++/* Room counter: a small roach-and-number pill instead of a wide banner. */
++.action-rooms #horde-status{font-size:24px!important;padding:6px 16px 6px 46px!important;min-width:0!important;width:auto!important;letter-spacing:.04em;line-height:1!important;background-color:#0b0b0a!important;color:var(--hz-white,#f6f4ee)!important;border:2px solid var(--hz-yellow,#ffc400)!important;box-shadow:4px 4px 0 #000!important}
++.action-rooms #horde-status::before{content:""!important;position:absolute;left:12px!important;top:50%!important;bottom:auto!important;width:24px!important;height:24px!important;transform:translateY(-50%);background:var(--hz-yellow,#ffc400) none!important;-webkit-mask:url("../assets/roach-pill.svg") center/contain no-repeat;mask:url("../assets/roach-pill.svg") center/contain no-repeat}
++.action-rooms #horde-status::after{display:none!important}
++.action-rooms #horde-status.has-goal{padding-bottom:12px!important}
++.touch-controls-enabled.action-rooms #horde-status{font-size:18px!important;padding:4px 12px 4px 36px!important}
++.touch-controls-enabled.action-rooms #horde-status::before{left:9px!important;width:18px!important;height:18px!important}
++
++/* Checkpoint ticks are noise; saving still happens. */
++.action-rooms #checkpoint-note{display:none!important}
++
++/* In a fight: the left panels step aside so the room is clear. */
++.action-rooms aside.mission-note,.action-rooms .xp-meter,.action-rooms #toast{transition:opacity .25s ease}
++.action-rooms.in-fight aside.mission-note{opacity:0!important;pointer-events:none}
++.action-rooms.in-fight .xp-meter{opacity:0}
++.action-rooms.in-fight #tutorial:not(.bootcamp-toast){display:none!important}
++/* Phone: in a fight keep only health and ammo in the status block. */
++.touch-controls-enabled.action-rooms.in-fight .player-status .gear-line,
++.touch-controls-enabled.action-rooms.in-fight .player-status .xp-meter,
++.touch-controls-enabled.action-rooms.in-fight .player-status #weapon-preview,
++.touch-controls-enabled.action-rooms.in-fight .player-status #credits,
++.touch-controls-enabled.action-rooms.in-fight .player-status .armor-meter{display:none!important}
++.touch-controls-enabled.action-rooms.in-fight .player-status{width:auto!important;max-width:260px!important;opacity:.92}
++
++/* Phone: rarely used buttons go. Reload is automatic; Use shows only when there is something to use. */
++.touch-controls-enabled.action-rooms .touch-action-reload,
++.touch-controls-enabled.action-rooms .touch-action-weapon,
++.touch-controls-enabled.action-rooms .touch-action-knife,
++.touch-controls-enabled.action-rooms #switch-grenade{display:none!important}
++.touch-controls-enabled.action-rooms .touch-action-interact:not(.available){display:none!important}
++.touch-controls-enabled.action-rooms .touch-actions{grid-template-columns:repeat(1,56px)!important}
++
++/* Boot Camp prompts: a small icon toast at the top, gone after a few seconds. */
++#tutorial.bootcamp-toast{position:fixed!important;top:max(12px,env(safe-area-inset-top))!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%);display:flex!important;align-items:center;gap:10px;width:auto!important;max-width:min(92vw,460px)!important;min-height:0!important;padding:8px 10px 8px 14px!important;background:#0b0b0a!important;border:2px solid var(--hz-yellow,#ffc400)!important;box-shadow:4px 4px 0 #000!important;z-index:25;animation:ar-drop .25s ease-out}
++#tutorial.bootcamp-toast[hidden]{display:none!important}
++#tutorial.bootcamp-toast .training-visual{display:flex;gap:6px;align-items:center}
++#tutorial.bootcamp-toast .training-icon{width:26px;height:26px;stroke:var(--hz-yellow,#ffc400);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
++#tutorial.bootcamp-toast .training-key{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 5px;font:400 16px/1 var(--hz-display,Impact,sans-serif);color:#0b0b0a;background:var(--hz-yellow,#ffc400);border:2px solid #000}
++#tutorial.bootcamp-toast .bootcamp-title{font:400 26px/1 var(--hz-display,Impact,sans-serif);letter-spacing:.04em;color:var(--hz-white,#f6f4ee)}
++#tutorial.bootcamp-toast .bootcamp-skip{min-height:30px;padding:4px 10px!important;font:400 15px/1 var(--hz-display,Impact,sans-serif)!important;letter-spacing:.06em;background:#0b0b0a!important;color:var(--hz-yellow,#ffc400)!important;border:2px solid var(--hz-yellow,#ffc400)!important;cursor:pointer}
++@keyframes ar-drop{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
++
++/* Coins fly from the chest to the counter. */
++.coin-fly{position:fixed;z-index:70;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0 0 20%,#ffc400 21% 70%,#a77b00 71%);box-shadow:0 0 0 2px #000;pointer-events:none;transform:translate(-50%,-50%)}
++.coin-gain{position:fixed;z-index:71;transform:translate(-50%,-50%);font:400 34px/1 var(--hz-display,Impact,sans-serif);color:var(--hz-yellow,#ffc400);text-shadow:3px 3px 0 #000;pointer-events:none;animation:ar-rise 1.2s ease-out forwards}
++@keyframes ar-rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
++#credits.coin-bump{animation:ar-bump .45s ease-out}
++@keyframes ar-bump{40%{transform:scale(1.35)}100%{transform:scale(1)}}
++
++/* Perk pick, Hazard look: big icons, one short line, one tap. */
++#perk-pick{background:#0b0b0ad9!important}
++#perk-pick .perk-panel{font-family:var(--hz-body,'Barlow Condensed',sans-serif)!important;color:var(--hz-white,#f6f4ee)!important;max-width:820px}
++#perk-pick h2{font:400 44px/1 var(--hz-display,Impact,sans-serif)!important;letter-spacing:.05em!important;color:var(--hz-yellow,#ffc400)!important;text-shadow:4px 4px 0 #000;margin:0 0 4px!important}
++#perk-pick p{font:600 15px/1.2 var(--hz-body,'Barlow Condensed',sans-serif)!important;letter-spacing:.08em;text-transform:uppercase;color:#b5afa2!important;margin:0 0 18px!important}
++#perk-pick .perk-cards{gap:14px!important}
++#perk-pick .perk-card{min-height:190px!important;padding:22px 12px 18px!important;background:#1b1a17!important;border:2px solid #000!important;border-top:8px solid var(--hz-yellow,#ffc400)!important;border-radius:0!important;box-shadow:6px 6px 0 #000!important;cursor:pointer;transition:transform .12s ease,background .12s ease;animation:ar-card .28s ease-out backwards}
++#perk-pick .perk-card:nth-child(2){animation-delay:.06s}#perk-pick .perk-card:nth-child(3){animation-delay:.12s}
++#perk-pick .perk-card:hover,#perk-pick .perk-card:focus-visible{transform:translateY(-4px);background:#262420!important;outline:3px solid var(--hz-yellow,#ffc400)!important;outline-offset:0}
++#perk-pick .perk-icon{font-size:58px!important;color:var(--hz-yellow,#ffc400)!important;text-shadow:3px 3px 0 #000}
++#perk-pick .perk-card b{font:400 30px/1 var(--hz-display,Impact,sans-serif)!important;letter-spacing:.04em!important;color:var(--hz-white,#f6f4ee)}
++#perk-pick .perk-card small{font:600 16px/1.2 var(--hz-body,'Barlow Condensed',sans-serif)!important;color:#d6d0c2!important}
++#perk-pick kbd{font:400 15px/1 var(--hz-display,Impact,sans-serif)!important;color:#0b0b0a!important;background:var(--hz-yellow,#ffc400);border:2px solid #000!important;border-radius:0!important;padding:2px 6px!important}
++@keyframes ar-card{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
++@media (max-height:440px){#perk-pick h2{font-size:30px!important}#perk-pick p{margin-bottom:8px!important}#perk-pick .perk-card{min-height:140px!important;padding:14px 8px 12px!important}#perk-pick .perk-icon{font-size:40px!important}#perk-pick .perk-card b{font-size:22px!important}#perk-pick .perk-card small{font-size:13px!important}}
++
++/* Result screen: rewards up front, one big button. */
++.result-action-rooms .result-rewards{display:grid;gap:12px;margin:10px 0 14px}
++.result-stars{display:flex;justify-content:center;gap:10px;font:400 58px/1 var(--hz-display,Impact,sans-serif)}
++.result-stars span{animation:ar-star .45s cubic-bezier(.3,1.6,.5,1) backwards;text-shadow:4px 4px 0 #000}
++.result-stars .on{color:var(--hz-yellow,#ffc400)}.result-stars .off{color:#3a3833}
++@keyframes ar-star{from{opacity:0;transform:scale(.2) rotate(-30deg)}to{opacity:1;transform:none}}
++.reward-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
++.reward-stat{display:grid;justify-items:center;gap:2px;padding:10px 6px;background:#0b0b0a;border:2px solid #000;box-shadow:4px 4px 0 #000}
++.reward-stat .reward-icon{font-size:20px;color:var(--hz-yellow,#ffc400)}
++.reward-stat b{font:400 36px/1 var(--hz-display,Impact,sans-serif);color:var(--hz-white,#f6f4ee)}
++.reward-stat.reward-coins b{color:var(--hz-yellow,#ffc400);font-size:44px}
++.reward-stat small{font:600 13px/1 var(--hz-body,'Barlow Condensed',sans-serif);letter-spacing:.12em;text-transform:uppercase;color:#b5afa2}
++.reward-rank{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;font:400 22px/1 var(--hz-display,Impact,sans-serif);color:var(--hz-yellow,#ffc400)}
++.reward-rank i{display:block;height:12px;background:#000;border:2px solid #000}
++.reward-rank em{display:block;height:100%;background:var(--hz-yellow,#ffc400);animation:ar-fill 1s ease-out .4s backwards}
++.reward-rank small{font:600 13px/1 var(--hz-body,'Barlow Condensed',sans-serif);color:#b5afa2}
++@keyframes ar-fill{from{width:0}}
++.result-action-rooms .result-actions-big{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
++.result-action-rooms .result-actions-big .result-primary{grid-column:1/-1;min-height:64px;font-size:34px!important}
++.result-action-rooms .result-actions-big button:not(.result-primary){min-height:40px;font-size:18px!important;opacity:.85}
++.result-action-rooms .result-details{opacity:.75}
++@media (prefers-reduced-motion:reduce){.result-stars span,.reward-rank em,#perk-pick .perk-card,#tutorial.bootcamp-toast,.coin-gain{animation:none!important}}
++/* Short landscape phones: the whole result card fits without scrolling past the big button. */
++@media (max-height:440px){
++ .result-action-rooms{max-height:calc(100vh - 16px);overflow:auto}
++ .result-action-rooms .result-heading h1{font-size:34px!important;line-height:1!important}
++ .result-action-rooms .result-heading{margin-bottom:2px}
++ .result-action-rooms .result-rewards{margin:4px 0 8px;gap:6px}
++ .result-stars{font-size:36px}
++ .reward-stat{padding:5px 4px}.reward-stat b{font-size:26px}.reward-stat.reward-coins b{font-size:30px}
++ .result-action-rooms .result-actions-big .result-primary{min-height:48px;font-size:26px!important}
++ .result-action-rooms .result-story{display:none}
++}
+--- a/tests/action-rooms.test.cjs
++++ b/tests/action-rooms.test.cjs
+@@ -0,0 +1,173 @@
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const rooms=require('../src/action-rooms.js');
++const {buildSquadQueue}=require('../src/enemy-squads.js');
++const {createProgression}=require('../src/progression.js');
++const {deployCampaignOperation,campaignOperationObjectivesComplete,campaignOperationGuidance}=require('../src/campaign-operations.js');
++const {createBootCampLogic,ACTION_BOOTCAMP_STEPS,ACTION_PROMPT_STEPS,BOOTCAMP_STEPS}=require('../src/boot-camp.js');
++const {packLevel}=require('../src/level-pack.js');
++const {cashReward,normalizeRewardLedger}=require('../src/mission-salvage.js');
++const {encounterStatus}=require('../src/encounter-status.js');
++const {WORLD_DOOR_COUNT}=require('../src/world-layout.js');
++const {createPressurePuzzle}=require('../src/pressure-puzzle.js');
++
++const doorsFor=()=>Array.from({length:WORLD_DOOR_COUNT},()=>({x:0,z:0,open:false,axis:'x'}));
++/** A progression whose spawns become real, killable enemies at the requested points. */
++function arena({actionRooms=true,daily=null}={}){
++ const enemies=[];let id=1;
++ const spawnEnemy=(x,z,variant='normal',{encounter,rewardIdentity}={})=>{const e={id:'e'+id++,x,z,hp:2,variant,encounter,rewardIdentity,spawnDelay:0};enemies.push(e);return e;};
++ const progression=createProgression({doors:doorsFor(),enemies,spawnEnemy,actionRooms,seed:7});
++ if(daily)progression.state.daily=daily;
++ return {progression,enemies};
++}
++const living=enemies=>enemies.filter(e=>e.hp>0).length;
++
++test('action rooms are campaign only; Daily Breach and legacy modes keep their rules',()=>{
++ assert.equal(rooms.actionRoomsEnabled({mission:'campaign',daily:null}),true);
++ assert.equal(rooms.actionRoomsEnabled({mission:'campaign',daily:'2026-12-17'}),false);
++ assert.equal(rooms.actionRoomsEnabled({mission:'siege'}),false);
++ assert.equal(rooms.puzzlesOptional('breach'),true);
++ assert.equal(rooms.puzzlesOptional('command'),false);
++});
++
++test('early rooms hold 15-30 roaches, later rooms ramp up, training stays small',()=>{
++ const security=rooms.actionRoomTotal({total:8}),storage=rooms.actionRoomTotal({total:14});
++ for(const n of [security,storage])assert.ok(n>=15&&n<=30,`early room ${n}`);
++ assert.ok(rooms.actionRoomTotal({total:30})>storage,'later rooms are bigger');
++ assert.ok(rooms.actionRoomTotal({total:90})<=150,'capped');
++ assert.equal(rooms.actionRoomTotal({total:6,training:true}),10);
++ assert.ok(rooms.actionLiveCap({liveCap:6})>=12,'room for 8-12 on screen');
++ assert.ok(rooms.actionLiveCap({liveCap:24})<=24);
++});
++
++test('bursts overlap: the next burst starts when the live count drops, never on a timer',()=>{
++ const total=19,{size,refill}=rooms.burstShape(total);
++ assert.ok(size>=3&&refill>=2&&refill<size);
++ assert.deepEqual(rooms.actionSpawnCount({living:0,inBurst:0,total,available:12,queued:19,batch:5}),{count:5,newBurst:false});
++ // Burst complete with plenty alive: wait.
++ assert.equal(rooms.actionSpawnCount({living:refill+1,inBurst:size,total,available:12,queued:10,batch:5}).count,0);
++ // Down to the refill line while roaches are still alive: the next burst comes in.
++ const next=rooms.actionSpawnCount({living:refill,inBurst:size,total,available:12,queued:10,batch:5});
++ assert.ok(next.count>0&&next.newBurst);
++ assert.equal(rooms.actionSpawnCount({living:0,inBurst:0,total,available:0,queued:5,batch:5}).count,0,'live cap respected');
++});
++
++test('Breach in action rooms: fight starts on entry, peaks at a crowd, and never rests on a countdown',()=>{
++ const {progression,enemies}=arena();const player={x:0,z:0};
++ assert.ok(deployCampaignOperation('breach',{player,puzzle:createPressurePuzzle(),progression,doors:progression.state.doors??doorsFor()}));
++ const doors=progression.state.doors??null;
++ progression.refreshLocks();
++ // Walk into Security: it locks down without the relays.
++ Object.assign(player,{x:23.5,z:10});
++ let peak=0,rested=false,overlapped=false;const security=progression.state.zones.find(z=>z.id==='security');
++ for(let t=0;t<600&&security.status!=='cleared';t++){
++  const before=security.spawned,alive=living(enemies);
++  progression.update(player,.1);
++  if(security.spawned>before&&alive>0&&before>0)overlapped=true;
++  rested||=security.phaseRested===true;peak=Math.max(peak,living(enemies));
++  // Kill one roach every 0.3s, like a player picking them off.
++  if(t%3===0){const e=enemies.find(e=>e.hp>0);if(e)e.hp=0;}
++ }
++ assert.equal(security.status,'cleared');
++ assert.ok(security.total>=15&&security.total<=30,`security total ${security.total}`);
++ assert.ok(peak>=8,`peak ${peak}`);assert.equal(rested,false);assert.ok(overlapped,'a burst arrived while roaches were still alive');
++ void doors;
++});
++
++test('action rooms mix specials into operation 1; Daily and legacy queues do not',()=>{
++ const mixed=buildSquadQueue({zone:'security',total:19,seed:'run:7:0',stage:1,mix:true});
++ const plain=buildSquadQueue({zone:'security',total:19,seed:'run:7:0',stage:1});
++ const specials=q=>q.filter(v=>!['normal','runner'].includes(v));
++ assert.ok(specials(mixed).length>=2,`specials ${specials(mixed)}`);
++ assert.ok(specials(mixed).every(v=>['brute','charger','spitter'].includes(v)));
++ assert.equal(specials(plain).length,0);
++ assert.deepEqual(buildSquadQueue({zone:'security',total:19,seed:'run:7:0',stage:1,mix:true}),mixed,'seeded and repeatable');
++ const daily=arena({daily:{day:'2026-12-17',twist:'none'}});
++ assert.equal(daily.progression.state.zones.find(z=>z.id==='security').total<=24,true);
++});
++
++test('Breach puzzles are optional: the Archive door opens and clearing both rooms is the whole route',()=>{
++ const {progression}=arena();const player={x:0,z:0},doors=doorsFor();
++ const p2=createProgression({doors,enemies:[],spawnEnemy:()=>null,actionRooms:true});
++ deployCampaignOperation('breach',{player,puzzle:createPressurePuzzle(),progression:p2,doors});p2.refreshLocks();
++ assert.equal(doors[1].progressLocked,false,'Archive cipher no longer blocks the route');
++ const legacyDoors=doorsFor(),legacy=createProgression({doors:legacyDoors,enemies:[],spawnEnemy:()=>null});
++ deployCampaignOperation('breach',{player,puzzle:createPressurePuzzle(),progression:legacy,doors:legacyDoors});legacy.refreshLocks();
++ assert.equal(legacyDoors[1].progressLocked,true,'legacy rules unchanged');
++ for(const z of p2.state.zones)if(['security','storage'].includes(z.id))z.status='cleared';
++ for(const z of legacy.state.zones)if(['security','storage'].includes(z.id))z.status='cleared';
++ assert.equal(campaignOperationObjectivesComplete('breach',{player,progression:p2}),true);
++ assert.equal(campaignOperationObjectivesComplete('breach',{player,progression:legacy}),false,'legacy still needs the route tasks');
++ const steps=campaignOperationGuidance('breach',{player,puzzle:createPressurePuzzle(),progression:p2}).steps.map(s=>s.label);
++ assert.ok(!steps.some(s=>/insertion|Archive|relays/i.test(s)),steps.join());
++ void progression;
++});
++
++test('older saves still load into an action-rooms progression',()=>{
++ const doors=doorsFor(),legacy=createProgression({doors,enemies:[],spawnEnemy:()=>null});
++ deployCampaignOperation('breach',{player:{x:0,z:0},puzzle:createPressurePuzzle(),progression:legacy,doors});
++ const snapshot=legacy.serializeState();
++ const fresh=createProgression({doors:doorsFor(),enemies:[],spawnEnemy:()=>null,actionRooms:true});
++ assert.equal(fresh.restoreState(structuredClone(snapshot)),true);
++ const action=createProgression({doors:doorsFor(),enemies:[],spawnEnemy:()=>null,actionRooms:true});
++ assert.equal(action.restoreState(action.serializeState()),true,'action totals fit the save validator');
++});
++
++test('opening skirmish: deterministic roaches on open floor a short walk from the start',()=>{
++ assert.deepEqual(rooms.openingSkirmish('breach',1),rooms.openingSkirmish('breach',1));
++ assert.ok(rooms.openingSkirmish('breach',1).length>=6);
++ assert.equal(rooms.openingSkirmish('command',2)[5],'brute','operation signature joins the opener');
++ assert.ok(rooms.openingSkirmish('bootcamp').every(v=>v==='normal'));
++ const open=(x,z)=>x>=0&&z>=0&&x<20&&z<20&&!(x===10&&z<15);
++ const points=rooms.skirmishPoints({x:2,z:2},open,{count:8});
++ assert.equal(points.length,8);
++ for(const p of points){assert.ok(open(p.x,p.z));assert.ok(Math.hypot(p.x-2,p.z-2)>=3,'not on top of the player');}
++ assert.deepEqual(rooms.skirmishPoints({x:2,z:2},open,{count:8}),points);
++});
++
++test('room and bonus chests pay a fixed amount once per profile',()=>{
++ const chest=cashReward(rooms.chestRewardId('breach','security')),bonus=cashReward(rooms.bonusRewardId('breach','archive'));
++ assert.ok(chest&&chest.amount>0);assert.ok(bonus&&bonus.amount>chest.amount);
++ assert.equal(cashReward('chest.nowhere.security'),null);
++ assert.equal(cashReward('chest.breach.'),null);
++ const ledger=normalizeRewardLedger({'chest.breach.security':true,'bonus.breach.plate':true,'chest.fake.x':true});
++ assert.deepEqual(Object.keys(ledger).sort(),['bonus.breach.plate','chest.breach.security']);
++});
++
++test('action Boot Camp: fight first, no crate, at most three prompts',()=>{
++ const level=packLevel('bootcamp'),logic=createBootCampLogic(level,{action:true});
++ assert.deepEqual(logic.steps,ACTION_BOOTCAMP_STEPS);
++ assert.ok(!ACTION_BOOTCAMP_STEPS.includes('crate')&&!ACTION_BOOTCAMP_STEPS.includes('move'));
++ assert.ok(ACTION_PROMPT_STEPS.length<=3);
++ assert.equal(logic.update({player:{x:0,z:0},kills:0}),'shoot');
++ assert.equal(logic.update({player:{x:0,z:0},kills:2}),'reload');
++ assert.equal(logic.update({player:{x:0,z:0},kills:2,reloading:true}),'ability');
++ assert.equal(logic.update({player:{x:0,z:0},kills:2,abilityCooling:true}),'fight');
++ assert.equal(logic.update({player:{x:0,z:0},kills:9,drill:'cleared'}),'exit');
++ // Skipping reload or the dash never blocks the exit once the drill hall is clear.
++ const lazy=createBootCampLogic(level,{action:true});
++ assert.equal(lazy.update({player:{x:0,z:0},kills:9,drill:'cleared'}),'exit');
++ assert.ok(lazy.target('reload',{player:{x:0,z:0}}),'the floor arrow keeps pointing onward');
++ // Legacy Boot Camp is unchanged.
++ assert.deepEqual(createBootCampLogic(level).steps,BOOTCAMP_STEPS);
++});
++
++test('compact room counter has no countdown or banner text',()=>{
++ const zone={status:'active',label:'SECURITY PURGE',remaining:12,total:19,spawned:8,queue:[1,2],wave:[],phaseRested:false,objective:null};
++ assert.deepEqual(encounterStatus(zone,{compact:true}).text,'12');
++ assert.match(encounterStatus(zone).text,/SECURITY PURGE/);
++});
++
++test('stars reward a clean, quick clear',()=>{
++ assert.equal(rooms.runStars({win:false}),0);
++ assert.equal(rooms.runStars({win:true,hpFraction:.2,elapsed:600,par:240}),1);
++ assert.equal(rooms.runStars({win:true,hpFraction:.8,elapsed:200,par:240}),3);
++});
++
++test('a Boot Camp prompt left alone for 8 seconds counts as taught',()=>{
++ const logic=createBootCampLogic(packLevel('bootcamp'),{action:true}),player={x:0,z:0};
++ assert.equal(logic.update({player,kills:2,now:0}),'reload');
++ assert.equal(logic.update({player,kills:2,now:5}),'reload');
++ assert.equal(logic.update({player,kills:2,now:8.5}),'ability');
++ const t=logic.target('fight',{player}),door=packLevel('bootcamp').doors.find(d=>d.key==='drill');
++ assert.ok(t[0]>door.x+3,'the arrow leads inside the drill hall, where the swarm starts');
++});
+--- a/index.html
++++ b/index.html
+@@ -17,4 +17,4 @@
+ @media (max-height:480px){#overlay>.startup-loading h1{font-size:clamp(48px,16vh,90px)!important;flex-direction:row;gap:.12em}.startup-loading .boot-roach{width:40vw;bottom:2vh}}
+ @media (prefers-reduced-motion:reduce){.startup-loading .boot-bar i,.startup-loading .boot-bar i::after{animation:none}}
+ #overlay>.startup-error{text-align:center;font-family:'Bebas Neue','Arial Narrow',sans-serif;background:#1d1c1a!important;border:3px solid #000!important;border-top:12px solid #ffc400!important;border-radius:0!important;box-shadow:8px 8px 0 #000!important;padding:24px!important;color:#f6f4ee}
+-#overlay>.startup-error h1{font-family:inherit;font-weight:400;font-size:44px;margin:0 0 8px}#overlay>.startup-error button{font-family:inherit;font-size:22px;letter-spacing:.06em;background:#ffc400;color:#0b0b0a;border:2px solid #000;border-radius:0;box-shadow:4px 4px 0 #000;padding:8px 22px;cursor:pointer}#overlay>.startup-error button:focus-visible{outline:3px solid #fff;outline-offset:3px}</style><title>NULLDELVE — Tactical breach</title><meta name="description" content="An early playable preview of Nulldelve: explore a dark facility, reroute its power, and survive mutated swarms. Free browser game with desktop and experimental touch controls."><meta name="theme-color" content="#0b0b0a"><link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><link rel="canonical" href="https://ajavadinezhad.github.io/nulldelve/"><meta property="og:type" content="website"><meta property="og:title" content="Nulldelve — Early playable preview"><meta property="og:description" content="Explore. Restore power. Survive the swarm. A tactical mystery shooter you can play in your browser."><meta property="og:url" content="https://ajavadinezhad.github.io/nulldelve/"><meta property="og:image" content="https://ajavadinezhad.github.io/nulldelve/assets/preview/share-card.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Nulldelve gameplay inside an infested industrial facility"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Nulldelve — Early playable preview"><meta name="twitter:description" content="Explore. Restore power. Survive the swarm. Play the early browser preview."><meta name="twitter:image" content="https://ajavadinezhad.github.io/nulldelve/assets/preview/share-card.jpg"><link rel="stylesheet" href="styles/style.css?v=twinstick-r73"><link rel="stylesheet" href="styles/game-menu.css?v=twinstick-r73"><link rel="stylesheet" href="styles/shop.css?v=twinstick-r73"><link rel="stylesheet" href="styles/ui-theme.css?v=twinstick-r73"><link rel="stylesheet" href="styles/touch-controls.css?v=twinstick-r73"><link rel="stylesheet" href="styles/field-journal.css?v=twinstick-r73"><link rel="stylesheet" href="styles/puzzle-settings.css?v=twinstick-r73"><link rel="stylesheet" href="styles/lobby.css?v=twinstick-r73"><link rel="stylesheet" href="styles/visual-hud.css?v=twinstick-r73"><link rel="stylesheet" href="styles/hazard.css?v=twinstick-r73"><link rel="stylesheet" href="styles/bootcamp.css?v=twinstick-r73"></head><body><canvas id="game" tabindex="0"></canvas><div class="hud"><header><div class="brand">NULL<span>DELVE</span><small>TACTICAL BREACH / OPERATION 01</small></div><div class="hud-menu-controls"><button id="replay-guidance" type="button" hidden aria-label="Buy next-step camera assistance for 20 coins" title="Next step · 20 coins"><img src="assets/camera.svg" alt=""><small>20</small></button><button id="help-button" aria-expanded="false" aria-controls="controls-help" aria-label="Controls help" title="Help (H)"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.6V15M12 18.5v.5"/></svg></button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></div></header><section class="map-panel" aria-label="Discovered facility map"><div class="map-heading"><span class="sector" id="sector">INSERTION</span><span id="map-progress">0% MAPPED</span></div><canvas id="minimap" role="img" aria-label="Minimap of discovered areas. The arrow marks your position and aim direction; dark areas are unexplored."></canvas><button id="toggle-map" type="button" aria-label="Open map" title="Map (M)"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><div class="map-key"><span>▲ YOU</span><span>DIM · EXPLORED</span></div></section><aside class="mission-note" hidden><div class="mission-guidance" aria-label="Current mission objective"><h2 id="objective" data-cue="search"></h2><p id="hint" hidden></p></div><span id="intel">◇ INTEL NOT RECOVERED</span><span id="rooms" hidden>1 / 14</span></aside><div class="player-status"><div class="vital"><span class="status-caption visually-hidden">Health</span><strong class="health-readout"><svg class="hud-glyph heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.5A4 4 0 0 1 12 8a4 4 0 0 1 8 1.5C20 15 12 20 12 20z"/></svg><b id="health">100</b></strong><div class="track"><i id="healthbar"></i></div><div class="armor-meter"><span class="armor-readout"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg><span id="armor" aria-label="Armor">0</span></span><div class="track armor-track" role="progressbar" aria-label="Armor" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0"><i id="armorbar"></i></div></div><span id="credits" aria-label="Coins"><img src="./assets/cash.svg" alt="" aria-hidden="true"><span id="cash-amount">150</span></span></div><div class="weapon-status"><canvas id="weapon-preview" role="img" aria-label="Equipped weapon preview"></canvas><div class="ammo-status"><span class="status-caption" id="weapon">MK4 CARBINE</span><div class="ammo-readout"><svg class="ammo-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 13V9l4-6 4 6v4m-8 0h8v15H6zm12 0V9l4-6 4 6v4m-8 0h8v15h-8zM6 24h8m4 0h8"/></svg><strong id="ammo">24 / 24</strong></div><small id="reserve" class="reserve-count" aria-label="Reserve ammo">120</small></div></div><div class="gear-line"><span id="items" class="inventory-items"><button id="use-skill" class="inventory-item field-ability" type="button" hidden aria-label="Field ability"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m18 3-9 14h8l-4 12 12-17h-9z"/></svg><b>V</b></button><button id="use-medkit" class="inventory-item" type="button" aria-label="Use medkit"><img src="./assets/medkit.svg" alt="" aria-hidden="true"><span class="item-name">Medkit</span><b id="medkit-count">0</b><kbd id="medkit-key">Q</kbd></button><span class="grenade-controls"><button id="use-grenade" class="inventory-item" type="button" aria-label="Throw grenade"><img id="grenade-icon" src="./assets/grenade.svg" alt="" aria-hidden="true"><span id="grenade-name" class="item-name">Frag grenade</span><b id="grenade-count">0</b><kbd id="grenade-key">G</kbd></button><button id="switch-grenade" type="button" aria-label="Switch grenade type" title="Switch grenade type" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-3-3M16 13H4l3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="grenade-type-label">Swap</span></button></span></span></div><div class="xp-meter"><span id="player-level">Lv 1</span><span id="player-xp-count">0 / 150 XP</span><progress id="player-xp" aria-label="XP to next level" value="0" max="150"></progress></div></div><section id="touch-controls" hidden aria-label="Touch controls"></section><footer id="controls-help" hidden><span><kbd>W A S D</kbd> Move</span><span><kbd>MOUSE / ARROWS</kbd> Aim</span><span><kbd>CLICK / SPACE</kbd> Fire</span><span><kbd>R</kbd> Reload</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>E</kbd> Door</span><span><kbd>1 / 2</kbd> Weapons</span><span><kbd>SCROLL</kbd> Zoom</span><span><kbd>T</kbd> Reset puzzle crates</span><span><kbd>B</kbd> Armory</span><span><kbd>Q</kbd> Medkit</span><span><kbd>G</kbd> Grenade</span><span><kbd>M</kbd> Full map</span><span><kbd>H</kbd> Close help</span></footer><div id="hud-status" class="screen-reader-only" role="status" aria-live="polite" aria-atomic="true"></div><div class="hud-feedback"><p id="level-up-notice" class="level-up-notice" role="status" aria-atomic="true"></p><section id="tutorial" hidden aria-label="Field training"></section><div id="toast" role="status" aria-atomic="true"></div><div id="checkpoint-note" role="status"></div></div><div id="horde-status" hidden></div><div id="combo-meter" hidden aria-live="off"><b></b><i aria-hidden="true"></i></div><div id="run-perks" hidden aria-label="Run perks"></div><div id="interact"></div><div class="crosshair" id="crosshair"></div></div><section id="overlay"><div class="startup-loading" role="status" aria-live="polite"><img class="boot-roach" src="assets/hazard-roach.svg" alt="" aria-hidden="true"><p class="boot-tag" aria-hidden="true">Tactical breach</p><h1 aria-label="NULLDELVE"><span>NULL</span><span>DELVE</span></h1><div class="boot-bar" aria-hidden="true"><i></i></div><p>Preparing the facility…</p><noscript>Enable JavaScript to play.</noscript></div></section><script type="module" src="src/bootstrap.js?v=twinstick-r73"></script></body></html>
++#overlay>.startup-error h1{font-family:inherit;font-weight:400;font-size:44px;margin:0 0 8px}#overlay>.startup-error button{font-family:inherit;font-size:22px;letter-spacing:.06em;background:#ffc400;color:#0b0b0a;border:2px solid #000;border-radius:0;box-shadow:4px 4px 0 #000;padding:8px 22px;cursor:pointer}#overlay>.startup-error button:focus-visible{outline:3px solid #fff;outline-offset:3px}</style><title>NULLDELVE — Tactical breach</title><meta name="description" content="An early playable preview of Nulldelve: explore a dark facility, reroute its power, and survive mutated swarms. Free browser game with desktop and experimental touch controls."><meta name="theme-color" content="#0b0b0a"><link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><link rel="canonical" href="https://ajavadinezhad.github.io/nulldelve/"><meta property="og:type" content="website"><meta property="og:title" content="Nulldelve — Early playable preview"><meta property="og:description" content="Explore. Restore power. Survive the swarm. A tactical mystery shooter you can play in your browser."><meta property="og:url" content="https://ajavadinezhad.github.io/nulldelve/"><meta property="og:image" content="https://ajavadinezhad.github.io/nulldelve/assets/preview/share-card.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Nulldelve gameplay inside an infested industrial facility"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Nulldelve — Early playable preview"><meta name="twitter:description" content="Explore. Restore power. Survive the swarm. Play the early browser preview."><meta name="twitter:image" content="https://ajavadinezhad.github.io/nulldelve/assets/preview/share-card.jpg"><link rel="stylesheet" href="styles/style.css?v=action-rooms-r74"><link rel="stylesheet" href="styles/game-menu.css?v=action-rooms-r74"><link rel="stylesheet" href="styles/shop.css?v=action-rooms-r74"><link rel="stylesheet" href="styles/ui-theme.css?v=action-rooms-r74"><link rel="stylesheet" href="styles/touch-controls.css?v=action-rooms-r74"><link rel="stylesheet" href="styles/field-journal.css?v=action-rooms-r74"><link rel="stylesheet" href="styles/puzzle-settings.css?v=action-rooms-r74"><link rel="stylesheet" href="styles/lobby.css?v=action-rooms-r74"><link rel="stylesheet" href="styles/visual-hud.css?v=action-rooms-r74"><link rel="stylesheet" href="styles/hazard.css?v=action-rooms-r74"><link rel="stylesheet" href="styles/bootcamp.css?v=action-rooms-r74"><link rel="stylesheet" href="styles/action-rooms.css?v=action-rooms-r74"></head><body><canvas id="game" tabindex="0"></canvas><div class="hud"><header><div class="brand">NULL<span>DELVE</span><small>TACTICAL BREACH / OPERATION 01</small></div><div class="hud-menu-controls"><button id="replay-guidance" type="button" hidden aria-label="Buy next-step camera assistance for 20 coins" title="Next step · 20 coins"><img src="assets/camera.svg" alt=""><small>20</small></button><button id="help-button" aria-expanded="false" aria-controls="controls-help" aria-label="Controls help" title="Help (H)"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.6V15M12 18.5v.5"/></svg></button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></div></header><section class="map-panel" aria-label="Discovered facility map"><div class="map-heading"><span class="sector" id="sector">INSERTION</span><span id="map-progress">0% MAPPED</span></div><canvas id="minimap" role="img" aria-label="Minimap of discovered areas. The arrow marks your position and aim direction; dark areas are unexplored."></canvas><button id="toggle-map" type="button" aria-label="Open map" title="Map (M)"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><div class="map-key"><span>▲ YOU</span><span>DIM · EXPLORED</span></div></section><aside class="mission-note" hidden><div class="mission-guidance" aria-label="Current mission objective"><h2 id="objective" data-cue="search"></h2><p id="hint" hidden></p></div><span id="intel">◇ INTEL NOT RECOVERED</span><span id="rooms" hidden>1 / 14</span></aside><div class="player-status"><div class="vital"><span class="status-caption visually-hidden">Health</span><strong class="health-readout"><svg class="hud-glyph heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.5A4 4 0 0 1 12 8a4 4 0 0 1 8 1.5C20 15 12 20 12 20z"/></svg><b id="health">100</b></strong><div class="track"><i id="healthbar"></i></div><div class="armor-meter"><span class="armor-readout"><svg class="hud-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg><span id="armor" aria-label="Armor">0</span></span><div class="track armor-track" role="progressbar" aria-label="Armor" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0"><i id="armorbar"></i></div></div><span id="credits" aria-label="Coins"><img src="./assets/cash.svg" alt="" aria-hidden="true"><span id="cash-amount">150</span></span></div><div class="weapon-status"><canvas id="weapon-preview" role="img" aria-label="Equipped weapon preview"></canvas><div class="ammo-status"><span class="status-caption" id="weapon">MK4 CARBINE</span><div class="ammo-readout"><svg class="ammo-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 13V9l4-6 4 6v4m-8 0h8v15H6zm12 0V9l4-6 4 6v4m-8 0h8v15h-8zM6 24h8m4 0h8"/></svg><strong id="ammo">24 / 24</strong></div><small id="reserve" class="reserve-count" aria-label="Reserve ammo">120</small></div></div><div class="gear-line"><span id="items" class="inventory-items"><button id="use-skill" class="inventory-item field-ability" type="button" hidden aria-label="Field ability"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m18 3-9 14h8l-4 12 12-17h-9z"/></svg><b>V</b></button><button id="use-medkit" class="inventory-item" type="button" aria-label="Use medkit"><img src="./assets/medkit.svg" alt="" aria-hidden="true"><span class="item-name">Medkit</span><b id="medkit-count">0</b><kbd id="medkit-key">Q</kbd></button><span class="grenade-controls"><button id="use-grenade" class="inventory-item" type="button" aria-label="Throw grenade"><img id="grenade-icon" src="./assets/grenade.svg" alt="" aria-hidden="true"><span id="grenade-name" class="item-name">Frag grenade</span><b id="grenade-count">0</b><kbd id="grenade-key">G</kbd></button><button id="switch-grenade" type="button" aria-label="Switch grenade type" title="Switch grenade type" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-3-3M16 13H4l3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="grenade-type-label">Swap</span></button></span></span></div><div class="xp-meter"><span id="player-level">Lv 1</span><span id="player-xp-count">0 / 150 XP</span><progress id="player-xp" aria-label="XP to next level" value="0" max="150"></progress></div></div><section id="touch-controls" hidden aria-label="Touch controls"></section><footer id="controls-help" hidden><span><kbd>W A S D</kbd> Move</span><span><kbd>MOUSE / ARROWS</kbd> Aim</span><span><kbd>CLICK / SPACE</kbd> Fire</span><span><kbd>R</kbd> Reload</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>E</kbd> Door</span><span><kbd>1 / 2</kbd> Weapons</span><span><kbd>SCROLL</kbd> Zoom</span><span><kbd>T</kbd> Reset puzzle crates</span><span><kbd>B</kbd> Armory</span><span><kbd>Q</kbd> Medkit</span><span><kbd>G</kbd> Grenade</span><span><kbd>M</kbd> Full map</span><span><kbd>H</kbd> Close help</span></footer><div id="hud-status" class="screen-reader-only" role="status" aria-live="polite" aria-atomic="true"></div><div class="hud-feedback"><p id="level-up-notice" class="level-up-notice" role="status" aria-atomic="true"></p><section id="tutorial" hidden aria-label="Field training"></section><div id="toast" role="status" aria-atomic="true"></div><div id="checkpoint-note" role="status"></div></div><div id="horde-status" hidden></div><div id="combo-meter" hidden aria-live="off"><b></b><i aria-hidden="true"></i></div><div id="run-perks" hidden aria-label="Run perks"></div><div id="interact"></div><div class="crosshair" id="crosshair"></div></div><section id="overlay"><div class="startup-loading" role="status" aria-live="polite"><img class="boot-roach" src="assets/hazard-roach.svg" alt="" aria-hidden="true"><p class="boot-tag" aria-hidden="true">Tactical breach</p><h1 aria-label="NULLDELVE"><span>NULL</span><span>DELVE</span></h1><div class="boot-bar" aria-hidden="true"><i></i></div><p>Preparing the facility…</p><noscript>Enable JavaScript to play.</noscript></div></section><script type="module" src="src/bootstrap.js?v=action-rooms-r74"></script></body></html>
+--- a/assets/roach-pill.svg
++++ b/assets/roach-pill.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><ellipse cx="12" cy="13.5" rx="5" ry="7"/><ellipse cx="12" cy="5.6" rx="3" ry="2.4"/><g stroke="#000" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M7.5 10 3 7.5M7 14H2.5M7.5 18 3.5 21M16.5 10 21 7.5M17 14h4.5M16.5 18l4 3M10.5 3.6 8.5 1M13.5 3.6 15.5 1"/></g></svg>

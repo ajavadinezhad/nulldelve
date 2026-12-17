@@ -16,7 +16,7 @@ export function placeLootDrops(state,drops,origin,{solid=()=>false,lineOfSight=(
   let point=points.find(p=>clear(p,.38)),compact=false;
   if(!point){point=points.find(p=>clear(p,.22));compact=!!point;}
   if(point){Object.assign(drop,point,{compact});resolved.add(drop);placed.push(drop);continue;}
-  const merge=others.filter(other=>other.kind===drop.kind&&distance(other,origin)<=4&&lineOfSight(origin.x,origin.z,other.x,other.z)&&!solid(other.x,other.z,other.compact ? .22 : .38)).sort((a,b)=>distance(a,origin)-distance(b,origin))[0];
+  const merge=others.filter(other=>!['grenade','fireGrenade'].includes(drop.kind)&&other.kind===drop.kind&&distance(other,origin)<=4&&lineOfSight(origin.x,origin.z,other.x,other.z)&&!solid(other.x,other.z,other.compact ? .22 : .38)).sort((a,b)=>distance(a,origin)-distance(b,origin))[0];
   if(merge){
    for(const key of ['amount','rifle','pistol'])merge[key]=(Number(merge[key])||0)+(Number(drop[key])||0);
    state.drops.splice(state.drops.indexOf(drop),1);if(!placed.includes(merge))placed.push(merge);continue;

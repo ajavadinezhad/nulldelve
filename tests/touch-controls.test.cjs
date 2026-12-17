@@ -12,41 +12,7 @@ test('phone crate prompts offer Grab before holding and Release during a grip',(
 
 test('invalid deadzones never produce reversed or non-finite stick input',()=>{for(const deadzone of [-1,1,2,NaN,Infinity])assert.deepEqual(stickVector(.8,.4,deadzone),{x:0,z:0});});
 
-test('rotating the viewport releases actual captured sticks and held Interact',()=>{
- const {createTouchControls}=require('../src/touch-controls.js');
- class Node {
-  constructor(){this.listeners={};this.children=[];this.style={};this.dataset={};this.classList={toggle(){},remove(){}};}
-  addEventListener(type,fn){(this.listeners[type]??=[]).push(fn);}
-  removeEventListener(type,fn){this.listeners[type]=(this.listeners[type]??[]).filter(f=>f!==fn);}
-  emit(type,event={}){for(const fn of this.listeners[type]??[])fn({preventDefault(){},button:0,...event});}
-  setAttribute(){} setPointerCapture(){} replaceChildren(){this.children=[];}
-  append(...nodes){for(const node of nodes){node.parentElement=this;this.children.push(node);}}
-  getBoundingClientRect(){return {left:0,top:0,width:96,height:96};}
- }
- const win=new Node(),doc=new Node();doc.body=new Node();doc.createElement=doc.createElementNS=()=>new Node();const host=new Node();host.ownerDocument=doc;
- const previousAdd=globalThis.addEventListener,previousRemove=globalThis.removeEventListener;
- globalThis.addEventListener=win.addEventListener.bind(win);globalThis.removeEventListener=win.removeEventListener.bind(win);
- try{
-  const events=[],controls=createTouchControls({host,isRunning:()=>true,onAction:a=>events.push(a),device:()=>({coarse:true})});
-  host.children[0].emit('pointerdown',{pointerId:1,clientX:90,clientY:48});
-  assert.equal(host.children.some(n=>n.dataset.stick==='aim'),false);
-  const actions=host.children.find(n=>n.className==='touch-actions');actions.children[0].emit('pointerdown',{pointerId:3});
-  assert.equal(controls.getState().firing,false);assert.equal(controls.getState().interactHeld,true);
-  const fireButton=host.children.find(n=>n.dataset.action==='fire');
-  fireButton.emit('pointerdown',{pointerId:4});assert.equal(controls.getState().firing,true);
-  fireButton.emit('pointerup',{pointerId:5});assert.equal(controls.getState().firing,true);
-  fireButton.emit('pointercancel',{pointerId:4});assert.equal(controls.getState().firing,false);
-  assert.equal(controls.getState().aim.active,false);assert.ok(controls.getState().move.x>0);
-  fireButton.emit('pointerdown',{pointerId:6});assert.equal(controls.getState().firing,true);
-  win.emit('resize');
-  assert.deepEqual(controls.getState().move,{x:0,z:0});assert.equal(controls.getState().firing,false);assert.equal(controls.getState().interactHeld,false);
-  assert.deepEqual(events,['interact','fire','fire','interactEnd']);
-  actions.children[0].emit('pointerup',{pointerId:3});assert.equal(events.length,4);
-  controls.dispose();assert.equal(win.listeners.resize.length,0);
- }finally{globalThis.addEventListener=previousAdd;globalThis.removeEventListener=previousRemove;}
-});
-
-test('aiming never fires, even at full stick deflection',()=>{
+test('the raw stick input never fires by itself; the twin-stick layer decides auto-fire',()=>{
  const input=createTwinStickInput();input.begin('aim',1,.55,0);assert.equal(input.getState().aim.active,true);
  for(const [x,z] of [[1,0],[0,-1],[2,2],[-1,0]]){input.update('aim',1,x,z);assert.equal(input.getState().firing,false);}
  input.end('aim',1);assert.equal(input.getState().firing,false);
@@ -73,44 +39,6 @@ function withTouchHarness(run,options={}){
  const controls=createTouchControls({host,isRunning:()=>running,onAction:action=>events.push(action),device:()=>({coarse:true}),...options});
  try{run({controls,host,doc,win,events,setRunning:value=>{running=value;}});}finally{controls.dispose();globalThis.addEventListener=previousAdd;globalThis.removeEventListener=previousRemove;}
 }
-test('a brief Fire tap shoots once without needing a simulation sample or duplicating its click',()=>withTouchHarness(({controls,host,events})=>{
- const fire=host.children.find(n=>n.dataset.action==='fire');fire.emit('pointerdown',{pointerId:7});assert.deepEqual(events,['fire']);assert.equal(controls.getState().firing,true);
- fire.emit('pointerup',{pointerId:7});fire.emit('click',{detail:1});assert.equal(controls.getState().firing,false);assert.deepEqual(events,['fire']);
- fire.emit('click',{detail:0});assert.deepEqual(events,['fire','fire'],'keyboard activation remains a single explicit shot');
-}));
-test('disabled or stopped phone controls cannot start firing and disposal clears side/size classes',()=>withTouchHarness(({controls,host,doc,events,setRunning})=>{
- const fire=host.children.find(n=>n.dataset.action==='fire');controls.configure('on',{handedness:'left',size:'large'});assert.equal(doc.body.classes.has('touch-left-handed'),true);assert.equal(doc.body.classes.has('touch-large-controls'),true);
- fire.emit('pointerdown',{pointerId:1});assert.equal(controls.getState().firing,true);controls.configure('off');assert.equal(controls.getState().firing,false);fire.emit('pointerdown',{pointerId:2});fire.emit('click',{detail:0});assert.deepEqual(events,['fire']);
- controls.configure('on',{handedness:'left',size:'large'});setRunning(false);fire.emit('pointerdown',{pointerId:3});fire.emit('click',{detail:0});assert.equal(controls.getState().firing,false);assert.deepEqual(events,['fire']);
- controls.dispose();assert.equal(doc.body.classes.has('touch-controls-enabled'),false);assert.equal(doc.body.classes.has('touch-left-handed'),false);assert.equal(doc.body.classes.has('touch-large-controls'),false);
-}));
-
-test('a pointer ending outside controls releases its owner without stopping another finger',()=>withTouchHarness(({controls,host,win})=>{
- const move=host.children.find(n=>n.dataset.stick==='move'),fire=host.children.find(n=>n.dataset.action==='fire');
- move.emit('pointerdown',{pointerId:1,clientX:90,clientY:48});fire.emit('pointerdown',{pointerId:2});assert.equal(controls.getState().firing,true);
- win.emit('pointerup',{pointerId:2});assert.equal(controls.getState().firing,false);assert.ok(controls.getState().move.x>0);win.emit('pointercancel',{pointerId:1});assert.deepEqual(controls.getState().move,{x:0,z:0});
-}));
-
-
-test('holding Fire locks facing for retreat and strafe, releasing returns movement-facing immediately',()=>withTouchHarness(({controls,host,win})=>{
- const move=host.children.find(n=>n.dataset.stick==='move'),fire=host.children.find(n=>n.dataset.action==='fire');
- move.emit('pointerdown',{pointerId:1,clientX:90,clientY:48});fire.emit('pointerdown',{pointerId:2});
- assert.equal(controls.getState().facingLocked,true);assert.deepEqual(controls.getState().aim,{x:1,z:0,active:true});
- move.emit('pointermove',{pointerId:1,clientX:6,clientY:48});assert.ok(controls.getState().move.x<0);assert.deepEqual(controls.getState().aim,{x:1,z:0,active:true});
- fire.emit('pointerup',{pointerId:999});assert.equal(controls.getState().facingLocked,true);
- win.emit('pointerup',{pointerId:2});assert.equal(controls.getState().facingLocked,false);assert.equal(controls.getState().aim.active,false);assert.ok(controls.getState().move.x<0);
- fire.emit('pointerdown',{pointerId:3});assert.deepEqual(controls.getState().aim,{x:-1,z:0,active:true});win.emit('blur');assert.equal(controls.getState().facingLocked,false);assert.equal(controls.getState().firing,false);
-}));
-
-test('fresh movement beats a stale simulation-facing callback when Fire arrives in the same frame',()=>withTouchHarness(({controls,host})=>{
- const move=host.children.find(n=>n.dataset.stick==='move'),fire=host.children.find(n=>n.dataset.action==='fire');move.emit('pointerdown',{pointerId:1,clientX:90,clientY:48});fire.emit('pointerdown',{pointerId:2,clientX:20,clientY:20});assert.ok(controls.getState().aim.x>.99);assert.ok(Math.abs(controls.getState().aim.z)<.001);move.emit('pointermove',{pointerId:1,clientX:5,clientY:48});assert.ok(controls.getState().move.x<0);assert.ok(controls.getState().aim.x>.99);
- fire.emit('pointermove',{pointerId:2,clientX:20,clientY:-80});assert.ok(controls.getState().aim.z<-.8,'Fire drag retargets without needing to release');fire.emit('pointercancel',{pointerId:2});assert.equal(controls.getState().aim.active,false);assert.equal(controls.getState().firing,false);
-},{getFacing:()=>({x:0,z:-1})}));
-test('automatic hybrid controls follow real touch use and return to precise-input presentation',()=>withTouchHarness(({controls,host,win})=>{
- assert.equal(controls.enabled,false);win.emit('pointerdown',{pointerType:'touch'});assert.equal(controls.enabled,true);const fire=host.children.find(n=>n.dataset.action==='fire');fire.emit('pointerdown',{pointerId:8,clientX:20,clientY:20});assert.equal(controls.getState().firing,true);win.emit('pointerdown',{pointerType:'mouse'});assert.equal(controls.enabled,false);assert.equal(controls.getState().firing,false);controls.configure('on');win.emit('pointerdown',{pointerType:'mouse'});assert.equal(controls.enabled,true);controls.configure('off');win.emit('pointerdown',{pointerType:'touch'});assert.equal(controls.enabled,false);
-},{device:()=>({coarse:false,touchPoints:5})}));
-test('touch modality detection does not reset an already enabled stick on its first touch',()=>withTouchHarness(({controls,host,win})=>{host.children[0].emit('pointerdown',{pointerId:1,clientX:90,clientY:48});win.emit('pointerdown',{pointerType:'touch'});assert.ok(controls.getState().move.x>.9);}));
-
 test('Fire steering stays continuous through backward drags for every facing',()=>{
  const {fireDragDirection}=require('../src/touch-controls.js');
  for(const angle of [0,.7,Math.PI/2,Math.PI,-2.3]){
@@ -130,13 +58,52 @@ test('Fire steering stays continuous through backward drags for every facing',()
  }
  for(const [facing,dx,dz] of [[{x:0,z:0},0,0],[{x:NaN,z:1},0,0],[{x:1,z:0},Infinity,0]])assert.equal(fireDragDirection(facing,dx,dz),null);
 });
-test('actual Fire owner alone can steer and cancel while another finger keeps moving',()=>withTouchHarness(({controls,host,win})=>{
- const move=host.children.find(n=>n.dataset.stick==='move'),fire=host.children.find(n=>n.dataset.action==='fire');
- move.emit('pointerdown',{pointerId:1,clientX:90,clientY:48});fire.emit('pointerdown',{pointerId:2,clientX:60,clientY:300});
- fire.emit('pointermove',{pointerId:3,clientX:60,clientY:150});assert.ok(controls.getState().aim.x>.999);
- for(const distance of [40,43,44,45,46,90]){fire.emit('pointermove',{pointerId:2,clientX:60-distance,clientY:300});assert.ok(controls.getState().aim.x>.999);}
- fire.emit('pointermove',{pointerId:2,clientX:60,clientY:200});assert.ok(controls.getState().aim.z<-.99);
- win.emit('pointercancel',{pointerId:3});assert.equal(controls.getState().firing,true);assert.ok(controls.getState().move.x>.9);
- win.emit('pointercancel',{pointerId:2});assert.equal(controls.getState().firing,false);assert.equal(controls.getState().aim.active,false);assert.ok(controls.getState().move.x>.9);
- fire.emit('pointermove',{pointerId:2,clientX:600,clientY:900});assert.equal(controls.getState().aim.active,false);
+const touchDown=(doc,id,x,y,extra={})=>doc.emit('pointerdown',{pointerId:id,pointerType:'touch',clientX:x,clientY:y,...extra});
+const touchMove=(doc,id,x,y)=>doc.emit('pointermove',{pointerId:id,pointerType:'touch',clientX:x,clientY:y});
+const touchUp=(win,id)=>win.emit('pointerup',{pointerId:id,pointerType:'touch'});
+test('left half moves and right half aims, each stick floating to where the thumb lands',()=>withTouchHarness(({controls,host,doc,win})=>{
+ touchDown(doc,1,100,300);touchMove(doc,1,160,300);assert.ok(controls.getState().move.x>.9);assert.equal(controls.getState().aim.active,false);
+ const move=host.children.find(n=>n.dataset.stick==='move');assert.equal(move.style.left,(100-48)+'px');assert.equal(move.style.top,(300-48)+'px');
+ touchDown(doc,2,600,200);touchMove(doc,2,600,180);assert.equal(controls.getState().aim.active,true);assert.ok(controls.getState().aim.z<0);
+ touchUp(win,1);assert.deepEqual(controls.getState().move,{x:0,z:0});assert.equal(controls.getState().aim.active,true);assert.equal(move.style.left,'');
+ touchUp(win,2);assert.equal(controls.getState().aim.active,false);
 }));
+test('pushing the aim stick fires automatically; a light touch only turns',()=>withTouchHarness(({controls,doc,win})=>{
+ const {TOUCH_TUNING}=require('../src/touch-controls.js');assert.ok(TOUCH_TUNING.autoFire>0&&TOUCH_TUNING.autoFire<1);
+ touchDown(doc,2,600,200);touchMove(doc,2,600+36*.3,200);assert.equal(controls.getState().aim.active,true);assert.equal(controls.getState().firing,false);
+ touchMove(doc,2,600+36,200);assert.equal(controls.getState().firing,true);
+ touchUp(win,2);assert.equal(controls.getState().firing,false);
+}));
+test('a second finger on the same side cannot hijack a stick, and lifting it leaves the owner alone',()=>withTouchHarness(({controls,doc,win})=>{
+ touchDown(doc,1,100,300);touchMove(doc,1,160,300);touchDown(doc,3,140,250);touchMove(doc,3,60,250);assert.ok(controls.getState().move.x>.9);touchUp(win,3);assert.ok(controls.getState().move.x>.9);touchUp(win,1);assert.deepEqual(controls.getState().move,{x:0,z:0});
+}));
+test('taps on buttons and menus never start a stick, nor do mouse clicks',()=>withTouchHarness(({controls,doc})=>{
+ touchDown(doc,1,100,300,{target:{closest:selector=>selector.includes('button')?{}:null}});touchMove(doc,1,160,300);assert.deepEqual(controls.getState().move,{x:0,z:0});
+ doc.emit('pointerdown',{pointerId:2,pointerType:'mouse',clientX:600,clientY:200});touchMove(doc,2,640,200);assert.equal(controls.getState().aim.active,false);
+}));
+test('stopped or disabled phone controls cannot start sticks, and disposal clears side/size classes',()=>withTouchHarness(({controls,doc,setRunning})=>{
+ setRunning(false);touchDown(doc,1,600,200);touchMove(doc,1,660,200);assert.equal(controls.getState().firing,false);setRunning(true);
+ controls.configure('off');touchDown(doc,2,600,200);touchMove(doc,2,660,200);assert.equal(controls.getState().firing,false);
+ controls.configure('on',{handedness:'left',size:'large'});assert.ok(doc.body.classes.has('touch-left-handed'));assert.ok(doc.body.classes.has('touch-large-controls'));controls.dispose();assert.equal(doc.body.classes.size,0);
+}));
+test('left-handed players move on the right and aim on the left',()=>{const {touchZoneFor}=require('../src/touch-controls.js');assert.equal(touchZoneFor(100,800),'move');assert.equal(touchZoneFor(700,800),'aim');assert.equal(touchZoneFor(100,800,'left'),'aim');assert.equal(touchZoneFor(700,800,'left'),'move');});
+test('rotating the viewport releases floating sticks and held Interact',()=>withTouchHarness(({controls,host,doc,win,events})=>{
+ touchDown(doc,1,100,300);touchMove(doc,1,160,300);touchDown(doc,2,600,200);touchMove(doc,2,660,200);
+ const actions=host.children.find(n=>n.className==='touch-actions');actions.children[0].emit('pointerdown',{pointerId:3});assert.equal(controls.getState().interactHeld,true);
+ win.emit('resize');assert.deepEqual(controls.getState().move,{x:0,z:0});assert.equal(controls.getState().firing,false);assert.equal(controls.getState().interactHeld,false);assert.deepEqual(events,['interact','interactEnd']);
+}));
+test('automatic hybrid controls follow real touch use and return to precise-input presentation',()=>withTouchHarness(({controls,doc,win})=>{
+ assert.equal(controls.enabled,false);win.emit('pointerdown',{pointerType:'touch'});assert.equal(controls.enabled,true);touchDown(doc,8,600,200);touchMove(doc,8,660,200);assert.equal(controls.getState().firing,true);
+ win.emit('pointerdown',{pointerType:'mouse'});assert.equal(controls.enabled,false);assert.equal(controls.getState().firing,false);controls.configure('on');win.emit('pointerdown',{pointerType:'mouse'});assert.equal(controls.enabled,true);controls.configure('off');win.emit('pointerdown',{pointerType:'touch'});assert.equal(controls.enabled,false);
+},{device:()=>({coarse:false,touchPoints:5})}));
+test('aim help pulls a rough aim onto the nearest roach in the cone but leaves dead-centre crits to the player',()=>{
+ const {assistAim}=require('../src/touch-controls.js'),{shotOffset,critHit}=require('../src/combat-bonus.js'),origin={x:0,z:0},roach={x:10,z:2,radius:.4};
+ const rough=assistAim(origin,{x:1,z:0},[roach]),offset=shotOffset(origin,rough,roach);assert.ok(offset<=roach.radius&&offset>roach.radius*.45,'rough aim hits the body, not the weak spot');assert.equal(critHit({offset,radius:roach.radius,roll:1}).crit,false);
+ const exact=assistAim(origin,{x:10,z:2},[roach]);assert.ok(shotOffset(origin,exact,roach)<1e-9);assert.equal(critHit({offset:0,radius:roach.radius,roll:1}).crit,true);
+ assert.deepEqual(assistAim(origin,{x:0,z:1},[roach]),{x:0,z:1},'outside the cone is untouched');
+ assert.deepEqual(assistAim(origin,{x:1,z:0},[{x:40,z:0,radius:.4}]),{x:1,z:0},'out of range is untouched');
+ const near={x:4,z:1.2,radius:.4},far={x:12,z:0.3,radius:.4},pick=assistAim(origin,{x:1,z:0},[far,near]);assert.ok(shotOffset(origin,pick,far)<=far.radius,'prefers the target closest to the stick line');
+ assert.equal(assistAim(origin,{x:NaN,z:0},[roach]).x,NaN);
+});
+test('small movement-stick pushes walk slowly while the outer ring still runs at full speed',()=>{const {curveStick}=require('../src/touch-controls.js');assert.deepEqual(curveStick({x:0,z:0}),{x:0,z:0});const half=curveStick({x:.5,z:0});assert.ok(half.x<.4&&half.x>.2);const full=curveStick({x:0,z:1});assert.ok(Math.abs(full.z-1)<1e-9);});
+test('touch aim turns toward the stick at a capped rate instead of snapping',()=>{const {smoothAim}=require('../src/touch-controls.js'),rate=12,step=smoothAim({x:1,z:0},{x:-1,z:0},1/60,rate);assert.ok(Math.abs(Math.atan2(step.z,step.x))-rate/60<1e-9);assert.deepEqual(smoothAim(null,{x:0,z:1},1/60),{x:0,z:1});const close=smoothAim({x:1,z:0},{x:Math.cos(.05),z:Math.sin(.05)},1/60,rate);assert.ok(Math.abs(Math.atan2(close.z,close.x)-.05)<1e-9);});

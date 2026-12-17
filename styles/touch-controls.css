@@ -355,3 +355,108 @@
     top: calc(var(--phone-top) + var(--combat-panel-height, 60px) + 4px);
   }
 }
+/* Fun pass: keep the combo meter and perk icons clear of the thumbsticks. */
+.touch-controls-enabled #combo-meter{top:auto;bottom:152px;font-size:10px;padding:3px 8px 6px}
+.touch-controls-enabled #run-perks{top:auto;bottom:182px}
+.touch-controls-enabled #run-perks span{width:18px;height:18px;font-size:11px}
+
+/* Twin-stick controls (r73): left half moves, right half aims and fires. Sticks float to where the thumb lands. */
+#touch-controls .touch-stick{position:fixed;width:124px;height:124px;opacity:.5;pointer-events:none;transition:opacity .12s}
+#touch-controls .touch-stick-move{left:max(22px,env(safe-area-inset-left));right:auto;bottom:max(22px,env(safe-area-inset-bottom));top:auto}
+#touch-controls .touch-stick-aim{right:max(22px,env(safe-area-inset-right));left:auto;bottom:max(22px,env(safe-area-inset-bottom));top:auto}
+.touch-left-handed #touch-controls .touch-stick-move{right:max(22px,env(safe-area-inset-right));left:auto}
+.touch-left-handed #touch-controls .touch-stick-aim{left:max(22px,env(safe-area-inset-left));right:auto}
+#touch-controls .touch-stick.floating,#touch-controls .touch-stick.engaged{opacity:1;transition:none}
+#touch-controls .touch-stick-track{inset:18px}
+#touch-controls .touch-stick-knob{width:46px;height:46px;left:calc(50% - 23px);top:calc(50% - 23px)}
+#touch-controls .touch-stick-label{bottom:-22px}
+.touch-controls-enabled #touch-controls .touch-stick-aim .touch-stick-knob{background:#ff8a3c!important}
+.touch-controls-enabled #touch-controls .touch-stick.firing{background:radial-gradient(circle,#ff5a3c66,#0b0b0acc)!important}
+.touch-controls-enabled #touch-controls .touch-stick.firing .touch-stick-knob{background:#ff5a3c!important}
+.touch-large-controls #touch-controls .touch-stick{width:148px;height:148px}
+#touch-controls .touch-actions{position:fixed;left:50%;right:auto;top:auto;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px;grid-template-columns:none}
+.touch-controls-enabled #touch-controls .touch-action{width:58px;min-width:58px;height:58px;min-height:58px}
+.touch-controls-enabled #touch-controls .touch-action-interact{width:78px;min-width:78px;height:78px;opacity:.55}
+.touch-controls-enabled #touch-controls .touch-action-interact.available{opacity:1;animation:touch-use-pulse 1.2s ease-in-out infinite}
+.touch-controls-enabled #touch-controls .touch-action svg{width:26px;height:26px}
+@keyframes touch-use-pulse{50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.touch-controls-enabled #touch-controls .touch-action-interact.available{animation:none}}
+/* r73: keep the middle of the screen for play on phones. */
+.touch-controls-enabled .hud .player-status{zoom:.72}
+body.touch-controls-enabled .hud aside.mission-note{top:calc(118px + env(safe-area-inset-top))!important;width:min(260px,calc(100vw - 16px))!important}
+body.touch-controls-enabled .hud .hud-feedback{top:max(8px,env(safe-area-inset-top));bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:min(380px,calc(100vw - 470px));min-width:240px;max-height:none}
+body.touch-controls-enabled .hud #tutorial.bootcamp-card{zoom:.8;width:auto}
+#touch-controls .touch-stick-move{left:max(96px,env(safe-area-inset-left))}
+.touch-left-handed #touch-controls .touch-stick-aim{left:max(96px,env(safe-area-inset-left))}
+body.touch-controls-enabled .hud aside.mission-note h2{font-size:15px!important;line-height:1.2!important}
+body.touch-controls-enabled .player-status #use-skill{width:88px!important;height:88px!important;min-width:88px!important}
+body.touch-controls-enabled .player-status #use-skill svg{width:40px;height:40px}
+/* r73 portrait phones: a top bar (status left, map + menu buttons right), a play view in the middle,
+   one action row above the two stick zones, and the ability button between the sticks. Nothing overlaps. */
+@media (orientation:portrait){
+ body.touch-controls-enabled .hud .player-status{zoom:1!important;position:fixed!important;top:calc(6px + env(safe-area-inset-top))!important;left:max(6px,env(safe-area-inset-left))!important;right:auto!important;bottom:auto!important;width:auto!important;max-width:calc(100vw - 196px)!important;height:auto!important;padding:4px 8px!important;display:flex!important;align-items:center!important;gap:8px!important;transform:none!important}
+ body.touch-controls-enabled .hud .player-status .xp-meter,body.touch-controls-enabled .hud .player-status #weapon-preview,body.touch-controls-enabled .hud .player-status #weapon,body.touch-controls-enabled .hud .player-status .armor-meter,body.touch-controls-enabled .hud .player-status #credits{display:none!important}
+ body.touch-controls-enabled .hud .player-status .vital{width:auto!important;padding:0!important;border:0!important;box-shadow:none!important;background:none!important;min-width:0!important}
+ body.touch-controls-enabled .hud .player-status .vital>.track{width:64px!important}
+ body.touch-controls-enabled .hud .player-status #health{font-size:24px!important}
+ body.touch-controls-enabled .hud .player-status .weapon-status{display:flex!important;min-width:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:none!important}
+ body.touch-controls-enabled .hud .player-status #ammo{font-size:24px!important}
+ body.touch-controls-enabled .hud .player-status .reserve-count{font-size:15px!important}
+ body.touch-controls-enabled .hud>header{position:fixed!important;top:calc(6px + env(safe-area-inset-top))!important;right:max(6px,env(safe-area-inset-right))!important;left:auto!important;width:auto!important;height:44px!important}
+ body.touch-controls-enabled .hud .hud-menu-controls{display:flex!important;gap:4px!important}
+ body.touch-controls-enabled .hud .hud-menu-controls button{width:44px!important;height:44px!important;min-width:44px!important;padding:2px!important}
+ body.touch-controls-enabled .hud .map-panel:not(.map-expanded){position:fixed!important;top:calc(6px + env(safe-area-inset-top))!important;right:calc(max(6px,env(safe-area-inset-right)) + 144px)!important;left:auto!important;width:44px!important;height:44px!important;min-height:44px!important}
+ body.touch-controls-enabled .hud aside.mission-note{position:fixed!important;top:calc(72px + env(safe-area-inset-top))!important;left:max(6px,env(safe-area-inset-left))!important;right:auto!important;width:calc(100vw - 12px)!important;max-width:none!important}
+ body.touch-controls-enabled .hud:has(#tutorial.bootcamp-card:not([hidden])) aside.mission-note{display:none!important}
+ body.touch-controls-enabled .hud .hud-feedback{position:fixed!important;top:calc(72px + env(safe-area-inset-top))!important;left:50%!important;transform:translateX(-50%)!important;width:calc(100vw - 12px)!important;min-width:0!important;max-height:none!important}
+ body.touch-controls-enabled .hud:has(aside.mission-note:not([hidden])):not(:has(#tutorial.bootcamp-card:not([hidden]))) .hud-feedback{top:calc(126px + env(safe-area-inset-top))!important}
+ body.touch-controls-enabled .hud #tutorial.bootcamp-card{zoom:.82;width:auto}
+ body.touch-controls-enabled .hud #horde-status{top:calc(72px + env(safe-area-inset-top))!important;bottom:auto!important;height:auto!important}
+ body.touch-controls-enabled .hud:has(#horde-status:not([hidden])) .hud-feedback{top:calc(122px + env(safe-area-inset-top))!important}
+ #touch-controls .touch-stick,.touch-large-controls #touch-controls .touch-stick{width:112px;height:112px}
+ #touch-controls .touch-stick-move{left:max(12px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom))}
+ #touch-controls .touch-stick-aim{right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}
+ .touch-left-handed #touch-controls .touch-stick-aim{left:max(12px,env(safe-area-inset-left))}
+ #touch-controls .touch-stick-label{bottom:auto;top:-18px}
+ #touch-controls .touch-actions{left:calc(50% - 171px);transform:none;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 132px);gap:6px}
+ .touch-controls-enabled #touch-controls .touch-action{width:50px;min-width:50px;height:50px;min-height:50px}
+ .touch-controls-enabled #touch-controls .touch-action-interact{width:60px;min-width:60px;height:60px}
+ body.touch-controls-enabled .hud .player-status .gear-line{position:fixed!important;left:calc(50% + 65px)!important;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 132px)!important;top:auto!important;right:auto!important;display:flex!important;gap:6px!important;margin:0!important;padding:0!important;border:0!important}
+ body.touch-controls-enabled .hud .player-status .gear-line .inventory-items{display:flex!important;gap:6px!important}
+ body.touch-controls-enabled .hud .player-status #use-medkit,body.touch-controls-enabled .hud .player-status #use-grenade{width:50px!important;min-width:50px!important;height:50px!important;padding:2px!important}
+ body.touch-controls-enabled .hud .player-status #use-skill{left:calc(50% - 32px)!important;right:auto!important;bottom:max(40px,env(safe-area-inset-bottom))!important;width:64px!important;height:64px!important;min-width:64px!important}
+}
+body.touch-controls-enabled .hud:has(#tutorial.bootcamp-card:not([hidden])) aside.mission-note{display:none!important}
+
+/* Gap fix r76: right-thumb arc. Dodge, grenade and medkit sit by the aim thumb so the
+   move thumb never leaves its stick. The field ability (#use-skill) joins the arc. */
+#touch-controls .touch-arc{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 150px);display:flex;flex-direction:column-reverse;align-items:flex-end;gap:10px;pointer-events:auto;z-index:26}
+.touch-controls-enabled #touch-controls .touch-arc .touch-action{position:relative;width:56px;min-width:56px;height:56px;min-height:56px;display:grid;place-items:center;padding:0}
+.touch-controls-enabled #touch-controls .touch-arc .touch-arc-dodge{width:66px;min-width:66px;height:66px;min-height:66px;margin-right:18px}
+.touch-controls-enabled #touch-controls .touch-arc .touch-action svg{width:28px;height:28px;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.touch-controls-enabled #touch-controls .touch-arc .touch-action.empty{opacity:.4}
+#touch-controls .touch-arc-count{position:absolute;right:3px;bottom:2px;font:800 13px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000}
+body.touch-left-handed #touch-controls .touch-arc{right:auto;left:max(12px,env(safe-area-inset-left));align-items:flex-start}
+body.touch-left-handed #touch-controls .touch-arc .touch-arc-dodge{margin-right:0;margin-left:18px}
+@media (max-height:340px){#touch-controls .touch-arc{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 120px);gap:6px}.touch-controls-enabled #touch-controls .touch-arc .touch-action{width:48px;min-width:48px;height:48px;min-height:48px}}
+@media (orientation:portrait){#touch-controls .touch-arc{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 190px)}}
+/* The old top-left item icons stay as counters only on touch; the arc is where you press. */
+body.touch-controls-enabled .hud .player-status #use-skill{left:auto!important;right:calc(max(12px,env(safe-area-inset-right)) + 110px)!important;top:auto!important;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 150px)!important;width:56px!important;height:56px!important;min-width:56px!important}
+body.touch-controls-enabled.touch-left-handed .hud .player-status #use-skill{right:auto!important;left:calc(max(12px,env(safe-area-inset-left)) + 110px)!important}
+body.touch-controls-enabled .hud .player-status #use-skill svg{width:26px;height:26px}
+
+/* Gap fix r76: the room goal banner is one short line on every phone layout. A top and a
+   bottom offset from different layouts used to stretch it down the whole screen. */
+body.touch-controls-enabled .hud #horde-status{max-height:48px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+/* Landscape phones are short: the arc runs sideways above the aim stick and the field ability sits on top of Dodge. */
+@media (orientation:landscape) and (max-height:520px){
+ #touch-controls .touch-arc{flex-direction:row-reverse;align-items:flex-end;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 140px);gap:8px}
+ .touch-controls-enabled #touch-controls .touch-arc .touch-arc-dodge{margin-right:0}
+ .touch-controls-enabled #touch-controls .touch-arc .touch-action:not(.touch-arc-dodge){width:50px;min-width:50px;height:50px;min-height:50px}
+ body.touch-left-handed #touch-controls .touch-arc{flex-direction:row}
+ body.touch-left-handed #touch-controls .touch-arc .touch-arc-dodge{margin-left:0}
+ body.touch-controls-enabled .hud .player-status #use-skill{right:max(12px,env(safe-area-inset-right))!important;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 216px)!important;width:52px!important;height:52px!important;min-width:52px!important}
+ body.touch-controls-enabled.touch-left-handed .hud .player-status #use-skill{right:auto!important;left:max(12px,env(safe-area-inset-left))!important}
+}
+/* Gap fix r76: Help and Pause showed their symbol twice (an old pseudo-element icon plus the SVG). */
+#pause:before,#help-button:before{content:none!important;display:none!important}

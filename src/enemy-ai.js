@@ -14,10 +14,12 @@ export const SCREECHER_PULSE={radius:3.2,windup:1.25,cooldown:6,damage:14};
 export const LEAPER_HOP={range:6,distance:5.5,windup:1,duration:.6,cooldown:4.8,radius:1.15,damage:12};
 export const SPITTER_SHOT={range:7,minRange:3,radius:1.05,windup:1.2,cooldown:5,damage:11};
 export const MENDER_PULSE={radius:3.2,windup:1.4,cooldown:6,healing:2,charges:3};
+/** Runners close the last gap with a short telegraphed lunge. */
+export const RUNNER_LUNGE={minRange:1.4,range:3.2,windup:.3,speed:8.5,duration:.26,cooldown:3.2,damage:7,hitRadius:.6};
 export const NEST_PULSE={radius:5.5,windup:1.1,cooldown:6,safeHalfAngle:.6,damage:20};
 const angleDifference=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 /** Roaches announce a bite before striking. Stats may live directly on enemy or in stats. */
-export function updateRoachEnemy(enemy,player,dt,{lineOfSight,move,onBite,onMend=()=>false,allowMovement=true}) {
+export function updateRoachEnemy(enemy,player,dt,{lineOfSight,move,onBite,onMend=()=>false,onSpit=null,onShriek=null,allowMovement=true}) {
   if(enemy.hp<=0||!Number.isFinite(dt)||dt<=0)return;
   const stat=(name,fallback)=>enemy[name]??enemy.stats?.[name]??fallback;
   const visual=enemy.mesh.userData;
@@ -31,16 +33,17 @@ export function updateRoachEnemy(enemy,player,dt,{lineOfSight,move,onBite,onMend
   enemy.leapCooldown=Math.max(0,(enemy.leapCooldown??0)-dt);
   enemy.spitCooldown=Math.max(0,(enemy.spitCooldown??0)-dt);
   enemy.mendCooldown=Math.max(0,(enemy.mendCooldown??0)-dt);
+  enemy.lungeCooldown=Math.max(0,(enemy.lungeCooldown??0)-dt);
   enemy.cooldown=Math.max(0,(enemy.cooldown??0)-dt);
   if((enemy.pulseWindup??0)>0){
     enemy.pulseWindup=Math.max(0,enemy.pulseWindup-dt);visual.pulse={active:enemy.pulseWindup>0,angle:enemy.pulseGapAngle,radius:NEST_PULSE.radius,progress:1-enemy.pulseWindup/NEST_PULSE.windup};
     if(enemy.pulseWindup===0){const dx=player.x-enemy.x,dz=player.z-enemy.z;enemy.pulseCooldown=NEST_PULSE.cooldown;if(Math.hypot(dx,dz)<=NEST_PULSE.radius&&Math.abs(angleDifference(Math.atan2(dz,dx),enemy.pulseGapAngle))>NEST_PULSE.safeHalfAngle&&lineOfSight(enemy.x,enemy.z,player.x,player.z))onBite(NEST_PULSE.damage);}
     return;
   }
-  if((enemy.staggerTime??0)>0){if((enemy.spitWindup??0)>0)enemy.spitCooldown=SPITTER_SHOT.cooldown;if((enemy.mendWindup??0)>0)enemy.mendCooldown=MENDER_PULSE.cooldown;enemy.spitWindup=0;enemy.mendWindup=0;visual.spitTarget=null;visual.mendWindup=0;if((enemy.shriekWindup??0)>0)enemy.shriekCooldown=SCREECHER_PULSE.cooldown;if((enemy.leapWindup??0)>0||(enemy.leapRemaining??0)>0)enemy.leapCooldown=LEAPER_HOP.cooldown;enemy.shriekWindup=0;enemy.leapWindup=0;enemy.leapRemaining=0;visual.shriekWindup=0;visual.leapTarget=null;visual.leapProgress=0;if((enemy.chargeWindup??0)>0||(enemy.chargeRemaining??0)>0)enemy.chargeCooldown=CHARGER_RUSH.cooldown;enemy.chargeWindup=0;enemy.chargeRemaining=0;visual.chargeWindup=0;enemy.staggerTime=Math.max(0,enemy.staggerTime-dt);cancelBite();return;}
+  if((enemy.staggerTime??0)>0){if((enemy.lungeWindup??0)>0||(enemy.lungeRemaining??0)>0)enemy.lungeCooldown=RUNNER_LUNGE.cooldown;enemy.lungeWindup=0;enemy.lungeRemaining=0;if((enemy.spitWindup??0)>0)enemy.spitCooldown=SPITTER_SHOT.cooldown;if((enemy.mendWindup??0)>0)enemy.mendCooldown=MENDER_PULSE.cooldown;enemy.spitWindup=0;enemy.mendWindup=0;visual.spitTarget=null;visual.mendWindup=0;if((enemy.shriekWindup??0)>0)enemy.shriekCooldown=SCREECHER_PULSE.cooldown;if((enemy.leapWindup??0)>0||(enemy.leapRemaining??0)>0)enemy.leapCooldown=LEAPER_HOP.cooldown;enemy.shriekWindup=0;enemy.leapWindup=0;enemy.leapRemaining=0;visual.shriekWindup=0;visual.leapTarget=null;visual.leapProgress=0;if((enemy.chargeWindup??0)>0||(enemy.chargeRemaining??0)>0)enemy.chargeCooldown=CHARGER_RUSH.cooldown;enemy.chargeWindup=0;enemy.chargeRemaining=0;visual.chargeWindup=0;enemy.staggerTime=Math.max(0,enemy.staggerTime-dt);cancelBite();return;}
   if(enemy.variant==='spitter'&&(enemy.spitWindup??0)>0){
     enemy.spitWindup=Math.max(0,enemy.spitWindup-dt);visual.spitWindup=1-enemy.spitWindup/SPITTER_SHOT.windup;
-    if(enemy.spitWindup===0){enemy.spitCooldown=SPITTER_SHOT.cooldown;visual.spitTarget=null;if(Math.hypot(player.x-enemy.spitX,player.z-enemy.spitZ)<=SPITTER_SHOT.radius&&lineOfSight(enemy.x,enemy.z,player.x,player.z))onBite(SPITTER_SHOT.damage);}
+    if(enemy.spitWindup===0){enemy.spitCooldown=SPITTER_SHOT.cooldown;visual.spitTarget=null;if(onSpit){onSpit(enemy,{x:enemy.spitX,z:enemy.spitZ});return;}if(Math.hypot(player.x-enemy.spitX,player.z-enemy.spitZ)<=SPITTER_SHOT.radius&&lineOfSight(enemy.x,enemy.z,player.x,player.z))onBite(SPITTER_SHOT.damage);}
     return;
   }
   if(enemy.variant==='mender'&&(enemy.mendWindup??0)>0){
@@ -50,7 +53,7 @@ export function updateRoachEnemy(enemy,player,dt,{lineOfSight,move,onBite,onMend
   }
   if(shrieks&&(enemy.shriekWindup??0)>0){
     enemy.shriekWindup=Math.max(0,enemy.shriekWindup-dt);visual.shriekWindup=enemy.shriekWindup>0?1-enemy.shriekWindup/SCREECHER_PULSE.windup:0;
-    if(enemy.shriekWindup===0){enemy.shriekCooldown=SCREECHER_PULSE.cooldown;enemy.cooldown=Math.max(enemy.cooldown,stat('attackCooldown',1.3));if(Math.hypot(player.x-enemy.x,player.z-enemy.z)<=SCREECHER_PULSE.radius&&lineOfSight(enemy.x,enemy.z,player.x,player.z))onBite(SCREECHER_PULSE.damage);}
+    if(enemy.shriekWindup===0){enemy.shriekCooldown=SCREECHER_PULSE.cooldown;enemy.cooldown=Math.max(enemy.cooldown,stat('attackCooldown',1.3));if(onShriek){onShriek(enemy);return;}if(Math.hypot(player.x-enemy.x,player.z-enemy.z)<=SCREECHER_PULSE.radius&&lineOfSight(enemy.x,enemy.z,player.x,player.z))onBite(SCREECHER_PULSE.damage);}
     return;
   }
   if(enemy.variant==='leaper'&&(enemy.leapWindup??0)>0){
@@ -62,6 +65,16 @@ export function updateRoachEnemy(enemy,player,dt,{lineOfSight,move,onBite,onMend
     for(let i=0;i<steps&&!blocked;i++){const x=enemy.x,z=enemy.z,tx=x+dx/steps,tz=z+dz/steps;if(!lineOfSight(x,z,tx,tz)){blocked=true;break;}move(enemy,dx/steps,dz/steps);if(Math.abs(enemy.x-tx)>.001||Math.abs(enemy.z-tz)>.001)blocked=true;}
     enemy.leapRemaining=blocked?0:Math.max(0,enemy.leapRemaining-elapsed);visual.leapProgress=enemy.leapRemaining>0?1-enemy.leapRemaining/LEAPER_HOP.duration:0;
     if(enemy.leapRemaining===0){enemy.leapCooldown=LEAPER_HOP.cooldown;enemy.cooldown=Math.max(enemy.cooldown,stat('attackCooldown',1.1));visual.leapTarget=null;if(!blocked&&Math.hypot(player.x-enemy.x,player.z-enemy.z)<=LEAPER_HOP.radius&&lineOfSight(enemy.x,enemy.z,player.x,player.z))onBite(LEAPER_HOP.damage);}return;
+  }
+  if((enemy.lungeWindup??0)>0){
+    enemy.lungeWindup=Math.max(0,enemy.lungeWindup-dt);visual.attackWindup=1-enemy.lungeWindup/RUNNER_LUNGE.windup;
+    if(enemy.lungeWindup===0){enemy.lungeRemaining=RUNNER_LUNGE.duration;enemy.lungeHit=false;visual.attackWindup=0;}return;
+  }
+  if((enemy.lungeRemaining??0)>0){
+    const step=Math.min(dt,enemy.lungeRemaining)*RUNNER_LUNGE.speed;enemy.lungeRemaining=Math.max(0,enemy.lungeRemaining-dt);
+    if(allowMovement&&lineOfSight(enemy.x,enemy.z,enemy.x+enemy.lungeX*step,enemy.z+enemy.lungeZ*step))move(enemy,enemy.lungeX*step,enemy.lungeZ*step);else enemy.lungeRemaining=0;
+    if(!enemy.lungeHit&&Math.hypot(player.x-enemy.x,player.z-enemy.z)<=RUNNER_LUNGE.hitRadius+(enemy.radius??.24)){enemy.lungeHit=true;enemy.lungeRemaining=0;enemy.cooldown=Math.max(enemy.cooldown,stat('attackCooldown',.55));visual.biteTime=.2;onBite(RUNNER_LUNGE.damage);}
+    if(enemy.lungeRemaining===0)enemy.lungeCooldown=RUNNER_LUNGE.cooldown;return;
   }
   if(rushes&&(enemy.chargeWindup??0)>0){
     enemy.chargeWindup=Math.max(0,enemy.chargeWindup-dt);visual.chargeWindup=1-enemy.chargeWindup/CHARGER_RUSH.windup;
@@ -101,6 +114,7 @@ export function updateRoachEnemy(enemy,player,dt,{lineOfSight,move,onBite,onMend
   }
   if(shrieks&&d>1.4&&d<=SCREECHER_PULSE.radius+.4&&enemy.shriekCooldown<=0){cancelBite();enemy.shriekWindup=SCREECHER_PULSE.windup;visual.shriekWindup=.001;return;}
   if(enemy.variant==='leaper'&&allowMovement&&d>2.5&&d<=LEAPER_HOP.range&&enemy.leapCooldown<=0){const length=Math.min(d,LEAPER_HOP.distance);cancelBite();enemy.leapX=enemy.x+dx/d*length;enemy.leapZ=enemy.z+dz/d*length;enemy.leapWindup=LEAPER_HOP.windup;visual.leapWindup=.001;visual.leapTarget={x:enemy.leapX,z:enemy.leapZ};return;}
+  if(enemy.variant==='runner'&&!enemy.elite&&allowMovement&&enemy.lunges!==false&&d>=RUNNER_LUNGE.minRange&&d<=RUNNER_LUNGE.range&&(enemy.lungeCooldown??0)<=0&&enemy.cooldown<=0){cancelBite();enemy.lungeX=dx/d;enemy.lungeZ=dz/d;enemy.lungeWindup=RUNNER_LUNGE.windup;visual.attackWindup=.01;return;}
   if(rushes&&allowMovement&&d>3&&d<7&&(enemy.chargeCooldown??0)<=0){cancelBite();enemy.chargeX=dx/d;enemy.chargeZ=dz/d;enemy.chargeHit=false;enemy.chargeWindup=CHARGER_RUSH.windup;visual.chargeWindup=.01;return;}
   const duration=Math.max(enemy.variant==='sentinel'?.65:.15,stat('windupDuration',.35));
   if((enemy.attackWindup??0)>0){

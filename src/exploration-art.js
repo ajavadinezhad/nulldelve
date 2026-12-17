@@ -1,11 +1,11 @@
 import * as THREE from '../vendor/three.module.js';
-import {EXPLORATION_ALCOVES,EXPLORATION_CACHES,EXPLORATION_EVENTS,EXPLORATION_SHORTCUTS,WORLD_REVEALS,NEST_CONDUIT_GATES,nestConduitState} from './exploration.js?v=mandatory-google-r61';
+import {EXPLORATION_ALCOVES,EXPLORATION_CACHES,EXPLORATION_EVENTS,EXPLORATION_SHORTCUTS,WORLD_REVEALS,NEST_CONDUIT_GATES,nestConduitState} from './exploration.js?v=gapfix-r79';
 /** Quiet recess dressing and small atmospheric effects remain below discovery fog. */
 export function createExplorationArt(scene,{operation,claimed=()=>false,visible=()=>false,reducedEffects=()=>false,tasks=()=>({}),elapsed=()=>0,player=()=>null}={}){
  const root=new THREE.Group();root.name='optional-exploration';scene.add(root);
- const geometries={box:new THREE.BoxGeometry(1,1,1),sphere:new THREE.SphereGeometry(1,6,4)},materials=new Set(),sites=[],caches=[],effects=[],gates=[],releases=[],reveals=[],conduits=[];
+ const geometries={box:new THREE.BoxGeometry(1,1,1),sphere:new THREE.SphereGeometry(1,6,4),coin:new THREE.CylinderGeometry(1,1,1,16)},materials=new Set(),sites=[],caches=[],effects=[],gates=[],releases=[],reveals=[],conduits=[];
  const material=(color,extra={})=>{const m=new THREE.MeshStandardMaterial({color,roughness:.85,...extra});materials.add(m);return m;};
- const steel=material(0x556578),edge=material(0x8796a4),dark=material(0x26313e),paper=material(0xb8c1a1),bill=material(0x567553),band=material(0xc3ad82);
+ const steel=material(0x556578),edge=material(0x8796a4),dark=material(0x26313e),coinGold=material(0xc39448,{metalness:.6,roughness:.4}),coinFace=material(0xe0b56b,{metalness:.55,roughness:.45}),band=material(0xc3ad82);
  const block=(group,x,y,z,w,h,d,mat)=>{const mesh=new THREE.Mesh(geometries.box,mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.receiveShadow=true;group.add(mesh);return mesh;};
  for(const site of EXPLORATION_ALCOVES){
   const group=new THREE.Group();group.position.set(site.room.x+2,0,site.room.z+.5);group.name=site.id;group.visible=false;root.add(group);sites.push({site,group});
@@ -13,8 +13,15 @@ export function createExplorationArt(scene,{operation,claimed=()=>false,visible=
   block(group,-1.7,.45,0,.18,.9,1.35,steel);block(group,-1.62,.95,0,.42,.06,1.4,edge);
   const loose=block(group,1.7,.14,-.1,.7,.08,.8,dark);loose.rotation.y=.26;
  }
- for(const cache of EXPLORATION_CACHES){const group=new THREE.Group();group.position.set(cache.x,0,cache.z);group.name=cache.id;group.visible=false;root.add(group);for(let i=0;i<3;i++)block(group,(i%2)*.025,.16+i*.07,0,.62,.07,.3,i===2?bill:paper);block(group,.02,.24,0,.11,.25,.32,band);caches.push({cache,group});}
- // Cash is stored beside a physical service-release switch. The same durable
+ for(const cache of EXPLORATION_CACHES){
+  const group=new THREE.Group();group.position.set(cache.x,0,cache.z);group.name=cache.id;group.visible=false;root.add(group);
+  for(const [x,z,count]of [[-.18,0,3],[.15,.09,2],[.1,-.2,1]])for(let i=0;i<count;i++){
+   const coin=new THREE.Mesh(geometries.coin,coinGold);coin.scale.set(.15,.045,.15);coin.position.set(x,.04+i*.05,z);coin.castShadow=true;coin.receiveShadow=true;group.add(coin);
+   const stamp=new THREE.Mesh(geometries.coin,coinFace);stamp.scale.set(.105,.006,.105);stamp.position.set(x,.065+i*.05,z);group.add(stamp);
+  }
+  caches.push({cache,group});
+ }
+ // Coins are stored beside a physical service-release switch. The same durable
  // claim moves this lever and its remote gate, making the reward causal.
  for(const cache of EXPLORATION_CACHES){
   const group=new THREE.Group();group.name='release-'+cache.id;group.position.set(cache.x+.8,0,cache.z);group.visible=false;root.add(group);

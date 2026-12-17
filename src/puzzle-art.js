@@ -3,16 +3,16 @@ import * as THREE from '../vendor/three.module.js';
 /** Visuals only: the puzzle controller owns pushing, seating and unlocking. */
 export function createPuzzleArt(scene, box, crates, plates, door) {
   const root=new THREE.Group();root.name='pressure-plate-puzzle';scene.add(root);
-  const dark=new THREE.MeshStandardMaterial({color:0x29313d,roughness:.8,metalness:.3});
-  const yellow=new THREE.MeshStandardMaterial({color:0xc5a573,roughness:.65,metalness:.2});
-  const bodyMaterial=new THREE.MeshStandardMaterial({color:0x778493,roughness:.75,metalness:.3});
+  const dark=new THREE.MeshStandardMaterial({color:0x141310,roughness:.8,metalness:.3});
+  const yellow=new THREE.MeshStandardMaterial({color:0xffc400,roughness:.55,metalness:.15});
+  const bodyMaterial=new THREE.MeshStandardMaterial({color:0x4a463d,roughness:.75,metalness:.3});
   const cube=new THREE.BoxGeometry(1,1,1);
   function part(parent,x,y,z,w,h,d,material){
     const mesh=new THREE.Mesh(cube,material);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
   }
-  function stencil(text,w,h,color='#d7c29e'){
+  function stencil(text,w,h,color='#ffc400'){
     const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;
-    const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.textAlign='center';ctx.font='bold 42px monospace';ctx.fillText(text,128,60);
+    const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.textAlign='center';ctx.font="64px 'Bebas Neue','Arial Narrow',sans-serif";ctx.fillText(text,128,60);
 
     const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));mesh.rotation.x=-Math.PI/2;return mesh;
@@ -43,13 +43,14 @@ export function createPuzzleArt(scene, box, crates, plates, door) {
   }
   const indicators=[],marks=[];
   const lampGeo=new THREE.CylinderGeometry(.085,.085,.035,12);
-  const green=new THREE.Color(0x9acfe9),red=new THREE.Color(0xf07953);
+  // Hazard: green = seated, danger red = still waiting.
+  const green=new THREE.Color(0x7bd88f),red=new THREE.Color(0xff3b26);
   const plateViews=plates.map((plate,index)=>{
     const g=new THREE.Group();g.name=`pressure-sensor-${index?'B':'A'}`;g.position.set(plate.x,0,plate.z);root.add(g);
     part(g,0,.04,0,1.5,.08,1.5,dark);
     const platform=part(g,0,.095,0,1.31,.055,1.31,bodyMaterial);
     const status=new THREE.MeshBasicMaterial({color:red});
-    const outline=new THREE.MeshBasicMaterial({color:0xd7e1ee});
+    const outline=new THREE.MeshBasicMaterial({color:0xffc400});
     for(const side of [-1,1])for(const end of [-1,1]){part(g,side*.57,.13,end*.47,.065,.025,.26,outline);part(g,side*.47,.13,end*.57,.26,.025,.065,outline);}
     for(const x of [-.63,.63])for(const z of [-.63,.63]){
       const lamp=new THREE.Mesh(lampGeo,status);lamp.position.set(x,.105,z);g.add(lamp);
@@ -70,7 +71,7 @@ export function createPuzzleArt(scene, box, crates, plates, door) {
       const color=plate.active?green:red;plateViews[index].status.color.copy(color);indicators[index].color.copy(color);
       plateViews[index].platform.position.y=plate.active?.065:.095;
     });
-    if(door.status?.material){door.status.material.color.set(door.unlocked?0x9acfe9:0xf07953);}
+    if(door.status?.material){door.status.material.color.set(door.unlocked?0x7bd88f:0xff3b26);}
   }
   update();return update;
 }

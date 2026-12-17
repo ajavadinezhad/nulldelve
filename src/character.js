@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { weapon } from './weapons.js?v=weighted-xp-r70';
+import { weapon } from './weapons.js?v=gapfix-r79';
 
 const sphere = new THREE.SphereGeometry(1, 14, 10);
 const cube = new THREE.BoxGeometry(1, 1, 1);
@@ -126,9 +126,25 @@ export function soldier(color, scene) {
   const gunMount=new THREE.Vector3(.28,1.18,-.31);
   const gun=weapon('rifle');gun.position.copy(gunMount);g.add(gun);
   const flash=new THREE.Mesh(new THREE.ConeGeometry(.15,.48,6),new THREE.MeshBasicMaterial({color:0xffd386}));
-  flash.rotation.x=-Math.PI/2;flash.position.set(.28,1.18,-1.56);flash.visible=false;g.add(flash);
+  flash.rotation.x=-Math.PI/2;flash.visible=false;
   Object.assign(g.userData,{flash,flashTime:0,gunMount,upper,hips,legs,arms,armRig:rig,heldGrenade,throwPhase:null,grenadeCharging:false,chargeStart:new THREE.Vector3(),throwStart:new THREE.Vector3(),chargeElapsed:0,wasCharging:false,wasThrowing:false,reloadElapsed:0,phase:0,idle:0,lastPosition:null,moveBlend:0,recoil:0,helmet,helmetRim});
+  mountMuzzleFlash(g,gun);
   scene.add(g);return g;
+}
+
+const DEFAULT_MUZZLE={x:0,y:0,z:-1.25},DEFAULT_MOUNT={x:.28,y:1.18,z:-.31};
+/** Parent the muzzle flash to the held gun's own muzzle, so it follows recoil and every gun swap. */
+export function mountMuzzleFlash(mesh,gun=mesh?.getObjectByName?.('weapon')){
+  const flash=mesh?.userData?.flash;if(!flash||!gun?.add)return;
+  const m=gun.userData?.muzzle??DEFAULT_MUZZLE;
+  // The cone is centred on its origin; shift it forward so its base sits on the barrel tip.
+  flash.position.set(m.x,m.y,m.z-.2);gun.add(flash);
+}
+/** World point of the held gun's muzzle from gameplay position and facing (independent of the last rendered frame). */
+export function muzzlePoint(mesh,x,z,angle,floor=0){
+  const gun=mesh?.getObjectByName?.('weapon'),m=gun?.userData?.muzzle??DEFAULT_MUZZLE,mount=mesh?.userData?.gunMount??DEFAULT_MOUNT;
+  const lx=mount.x+m.x,ly=mount.y+m.y,lz=mount.z+m.z,c=Math.cos(angle),s=Math.sin(angle);
+  return {x:x+lx*c+lz*s,y:floor+ly,z:z-lx*s+lz*c,forward:-lz,side:lx};
 }
 
 /** Call after updating the root position and aim angle; no gameplay state is changed here. */

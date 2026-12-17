@@ -1,20 +1,22 @@
-import {earnedKillXP} from './player-level.js?v=weighted-xp-r70';
-import {createFieldSkills,normalizeFieldSkill,FIELD_SKILLS_KEY} from './field-skills.js?v=operator-xp-r65';
-import {compatibleStorage,LEGACY_BACKUP_FORMAT} from './storage-compat.js?v=mandatory-google-r61';
-import {normalizeCampaignProfile,defaultCampaignProfile,CAMPAIGN_PROFILE_KEY} from './campaign-profile.js?v=weighted-xp-r70';
-import {createCampaignProgress,normalizeCampaignProgress,CAMPAIGN_PROGRESS_KEY} from './campaign-progress.js?v=mandatory-google-r61';
-import {validateSnapshot} from './snapshot-validation.js?v=mandatory-google-r61';
-import {normalizeSettings} from './controls.js?v=mandatory-google-r61';
+import {earnedKillXP} from './player-level.js';
+import {createFieldSkills,normalizeFieldSkill,FIELD_SKILLS_KEY} from './field-skills.js?v=gapfix-r79';
+import {compatibleStorage,LEGACY_BACKUP_FORMAT} from './storage-compat.js?v=gapfix-r79';
+import {normalizeCampaignProfile,defaultCampaignProfile,CAMPAIGN_PROFILE_KEY} from './campaign-profile.js?v=gapfix-r79';
+import {createCampaignProgress,normalizeCampaignProgress,CAMPAIGN_PROGRESS_KEY} from './campaign-progress.js?v=gapfix-r79';
+import {validateSnapshot} from './snapshot-validation.js?v=gapfix-r79';
+import {normalizeSettings} from './controls.js?v=gapfix-r79';
 const KEY='nulldelve.saves.v2';
 const VERSION=2;
 const CHECKPOINT_KEY='nulldelve.autosave.v1';
 const empty=()=>({version:VERSION,slots:[null,null,null]});
 const validSlot=slot=>Number.isInteger(slot)&&slot>=1&&slot<=3;
 const copy=value=>JSON.parse(JSON.stringify(value));
+// Daily Breach snapshots live only in their own checkpoint key, never in the campaign's manual slots.
+const isDaily=snapshot=>snapshot?.config?.daily!=null;
 
 // Public slot numbers are 1–3. Only game snapshots and their display metadata
 // are stored; malformed or unavailable browser storage behaves as empty slots.
-export function createSaveSlots(storage){
+export function createSaveSlots(storage,{checkpointKey=CHECKPOINT_KEY}={}){
   if(storage===undefined){try{storage=globalThis.localStorage;}catch{storage=null;}}storage=compatibleStorage(storage);
   function read(){
     try{
@@ -26,7 +28,7 @@ export function createSaveSlots(storage){
         if(!entry||typeof entry!=='object'||!Object.prototype.hasOwnProperty.call(entry,'snapshot'))return null;
         const meta=entry.metadata;
         if(!meta||meta.slot!==index+1||typeof meta.name!=='string'||typeof meta.time!=='string'||!Number.isFinite(Date.parse(meta.time))||typeof meta.mission!=='string'||typeof meta.difficulty!=='string')return null;
-        return {metadata:{slot:index+1,name:meta.name,time:meta.time,mission:meta.mission,difficulty:meta.difficulty,summary:meta.summary??''},snapshot:entry.snapshot};
+        return {metadata:{slot:index+1,name:meta.name,time:meta.time,mission:meta.mission,operation:meta.operation,difficulty:meta.difficulty,summary:meta.summary??''},snapshot:entry.snapshot};
       });
       return {version:VERSION,slots};
     }catch{return empty();}
@@ -34,10 +36,10 @@ export function createSaveSlots(storage){
   function readCheckpoint(){
     try{
       if(!storage||typeof storage.getItem!=='function')return null;
-      const raw=storage.getItem(CHECKPOINT_KEY);if(!raw)return null;
+      const raw=storage.getItem(checkpointKey);if(!raw)return null;
       const entry=JSON.parse(raw),meta=entry?.metadata;
       if(entry?.version!==1||!Object.prototype.hasOwnProperty.call(entry,'snapshot')||!meta||meta.slot!=='checkpoint'||typeof meta.name!=='string'||typeof meta.time!=='string'||!Number.isFinite(Date.parse(meta.time))||typeof meta.mission!=='string'||typeof meta.difficulty!=='string')return null;
-      return {metadata:{slot:'checkpoint',name:meta.name,time:meta.time,mission:meta.mission,difficulty:meta.difficulty,summary:meta.summary??''},snapshot:entry.snapshot};
+      return {metadata:{slot:'checkpoint',name:meta.name,time:meta.time,mission:meta.mission,operation:meta.operation,difficulty:meta.difficulty,summary:meta.summary??''},snapshot:entry.snapshot};
     }catch{return null;}
   }
   function nextTime(data=read()){
@@ -64,7 +66,7 @@ export function createSaveSlots(storage){
       const live=overrides.checkpoint;
       if(!live||!validateSnapshot(live.snapshot))throw new Error('The current operation could not be backed up.');
       const meta=live.metadata??{},config=live.snapshot.config;
-      checkpoint={metadata:{slot:'checkpoint',name:typeof meta.name==='string'&&meta.name.trim()?meta.name.trim().slice(0,100):'Session backup',time:new Date().toISOString(),mission:config.mission,difficulty:config.difficulty,summary:typeof meta.summary==='string'?meta.summary.slice(0,1000):''},snapshot:copy(live.snapshot)};
+      checkpoint={metadata:{slot:'checkpoint',name:typeof meta.name==='string'&&meta.name.trim()?meta.name.trim().slice(0,100):'Session backup',time:new Date().toISOString(),mission:config.mission,operation:typeof config.operation==='string'?config.operation:undefined,difficulty:config.difficulty,summary:typeof meta.summary==='string'?meta.summary.slice(0,1000):''},snapshot:copy(live.snapshot)};
     }
     return {format:'nulldelve-backup',version:1,createdAt:new Date().toISOString(),saves:read(),checkpoint,settings,campaign,profile,fieldSkill};
   }
@@ -110,6 +112,7 @@ export function createSaveSlots(storage){
   function list(){return read().slots.map(entry=>entry?copy(entry.metadata):null);}
   function save(slot,snapshot,meta={}){
     if(!validSlot(slot))throw new Error('Choose save slot 1, 2, or 3.');
+    if(isDaily(snapshot))throw new Error('Manual saves are off during Daily Breach.');
     if(!storage||typeof storage.setItem!=='function')throw new Error('Game saves are unavailable in this browser.');
     let safeSnapshot,safeSummary;
     try{safeSnapshot=copy(snapshot);safeSummary=copy(meta.summary??'');}catch{throw new Error('This game state could not be saved. Try saving again after restarting the mission.');}
@@ -120,7 +123,7 @@ export function createSaveSlots(storage){
     persist(KEY,data);
     return copy(metadata);
   }
-  function load(slot){if(!validSlot(slot))return null;const entry=read().slots[slot-1];return entry?copy(entry.snapshot):null;}
+  function load(slot){if(!validSlot(slot))return null;const entry=read().slots[slot-1];return entry&&!isDaily(entry.snapshot)?copy(entry.snapshot):null;}
   function latest(){
     let found=null,time=-Infinity;
     for(const meta of list()){if(meta&&Date.parse(meta.time)>time){found=meta.slot;time=Date.parse(meta.time);}}
@@ -131,7 +134,7 @@ export function createSaveSlots(storage){
     let safeSnapshot,safeSummary;
     try{safeSnapshot=copy(snapshot);safeSummary=copy(meta.summary??'');}catch{throw new Error('This game state could not be saved. Try saving again after restarting the mission.');}
     const metadata={slot:'checkpoint',name:typeof meta.name==='string'&&meta.name.trim()?meta.name.trim().slice(0,100):'Checkpoint',time:nextTime(),mission:typeof meta.mission==='string'?meta.mission:'campaign',difficulty:typeof meta.difficulty==='string'?meta.difficulty:'normal',summary:safeSummary};
-    persist(CHECKPOINT_KEY,{version:1,metadata,snapshot:safeSnapshot});return copy(metadata);
+    persist(checkpointKey,{version:1,metadata,snapshot:safeSnapshot});return copy(metadata);
   }
   function loadCheckpoint(){const checkpoint=readCheckpoint();return checkpoint?copy(checkpoint.snapshot):null;}
   function checkpointInfo(){const checkpoint=readCheckpoint();return checkpoint?copy(checkpoint.metadata):null;}

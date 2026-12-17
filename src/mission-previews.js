@@ -1,10 +1,14 @@
 import * as THREE from '../vendor/three.module.js';
-import {soldier} from './character.js?v=mandatory-google-r61';
-import {createRoach} from './roach.js?v=mandatory-google-r61';
+import {soldier} from './character.js?v=gapfix-r79';
+import {createRoach} from './roach.js?v=gapfix-r79';
+import {propParts} from './prop-kit.js?v=gapfix-r79';
 
 const cache=new Map();
 let renderAttempted=false;
 const DESCRIPTIONS={
+ canteen:'3D preview of Staff Canteen: steel kitchen counters and stoves, dining tables, an operator and a Leaper.',
+ dormitory:'3D preview of Dormitory: bunk beds, shower stalls, an operator and a Spitter.',
+ office:'3D preview of Office Block: cubicle partitions, desks, server racks, an operator and a Sentinel.',
  signal:'3D preview of Dead Signal: violet-lit feeder cabinets, antenna dishes, an operator, a Spitter and a Mender.',
  freight:'3D preview of Flooded freight: rusted rail tracks, cargo containers, pooled water, an operator and mutated creatures.',
  hospital:'3D preview of Silent hospital: clinical beds, a red medical cross, operating equipment, and pale and violet mutations.',
@@ -64,6 +68,11 @@ function renderPreviews(){
   box(s,-7,.8,-5.6,1.4,1.6,.8,0x4c4138);box(s,-7,1.64,-5.6,1.1,.04,.6,0xbf7043,0x843b23);
   box(s,6,1.35,-6.35,2.5,.12,.16,0xd37e58,0x9c3c21);
  }
+ // Pack previews reuse the in-game furniture kit so the card matches the level.
+ function furnish(s,props){for(const p of props)for(const q of propParts(p))box(s,q.x,q.y,q.z,q.w,q.h,q.d,q.color,q.emissive);}
+ function canteen(s){room(s,0,0,19,14,0x4d5559);furnish(s,[{t:'counter',x:-6,z:-3,w:5,h:1.1},{t:'stove',x:-1,z:-3,w:4,h:1.1},{t:'table',x:4,z:1,w:2.6,h:1.2},{t:'table',x:7.5,z:1,w:2.6,h:1.2},{t:'table',x:4,z:4.5,w:2.6,h:1.2},{t:'locker',x:-8.5,z:3,w:.7,h:4}]);operator(s,-4,2);roach(s,3,-1,'leaper',-.4);roach(s,6,3,'normal',.6);}
+ function dormitory(s){room(s,0,0,19,14,0x4b4f46);furnish(s,[{t:'bunk',x:-7,z:-3,w:1.4,h:2.6},{t:'bunk',x:-4.5,z:-3,w:1.4,h:2.6},{t:'bunk',x:-7,z:2.5,w:1.4,h:2.6},{t:'partition',x:3,z:-4,w:2.8,h:.18},{t:'partition',x:3,z:-1.5,w:2.8,h:.18},{t:'pool',x:6,z:3,w:3.2,h:1.8}]);operator(s,-2,1);roach(s,4,-2.5,'spitter',-.4);}
+ function office(s){room(s,0,0,19,14,0x46505a);furnish(s,[{t:'partition',x:-6,z:-4.3,w:2.8,h:.16},{t:'partition',x:-4.7,z:-3,w:.16,h:2.8},{t:'desk',x:-6.6,z:-3.6,w:1.2,h:.9},{t:'partition',x:-1,z:-4.3,w:2.8,h:.16},{t:'partition',x:.3,z:-3,w:.16,h:2.8},{t:'rack',x:5,z:-2,w:5,h:1},{t:'rack',x:5,z:2,w:5,h:1}]);operator(s,-3,2);roach(s,1,1,'sentinel',.4);}
  function signal(s){
   room(s,0,0,19,14,0x494358);
   for(const x of [-7,-4,-1]){box(s,x,.8,-4,2,1.6,1.3,0x343748);box(s,x,1.64,-4,1.5,.06,.9,0xc0a6dc,0x594773);for(let z=-2;z<5;z+=1.5)box(s,x,.03,z,.13,.04,1.5,0xc7ad68);}
@@ -95,7 +104,7 @@ function renderPreviews(){
   for(const {geometry,material,matrices} of groups.values()){const m=new THREE.InstancedMesh(geometry,material,matrices.length);matrices.forEach((matrix,i)=>m.setMatrixAt(i,matrix));m.castShadow=true;m.receiveShadow=true;m.instanceMatrix.needsUpdate=true;s.add(m);}
  }
  try{
-  for(const [id,build] of Object.entries({campaign,siege,nest,hospital,freight,signal})){
+  for(const [id,build] of Object.entries({campaign,siege,nest,hospital,freight,signal,canteen,dormitory,office})){
    const s=new THREE.Scene();s.background=new THREE.Color(id==='nest'?0x121315:0x0d1818);
    s.add(new THREE.HemisphereLight(0xe8f4df,0x28342f,2.3));const key=new THREE.DirectionalLight(id==='nest'?0xffd7bd:0xf6fff3,3.2);key.position.set(-6,16,10);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:50});key.shadow.normalBias=.04;s.add(key);
    build(s);instanceScene(s);

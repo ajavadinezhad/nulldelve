@@ -1,3 +1,4 @@
+import {PACK_ROUTES} from './level-pack.js?v=gapfix-r79';
 /** Authored return routes. Only the current operation's devices can be used. */
 export const OPERATION_ROUTES=Object.freeze([
  {id:'route-manifest',task:'breachManifest',operation:'breach',x:5,z:12,label:'RECOVER ARCHIVE ACCESS MANIFEST',requires:'security',hint:'Return through Security to the Archive. Recover its access manifest from the western terminal.'},
@@ -12,5 +13,6 @@ export const OPERATION_ROUTES=Object.freeze([
  {id:'route-uplink',task:'nestUplink',operation:'nest',x:91,z:48,label:'TRANSMIT BLACK BOX',previous:'nestBlackbox',requires:'nest',hint:'Carry the black box south through Containment to the northeast Evacuation uplink.'},
  {id:'route-hospital-records',task:'hospitalRecords',operation:'hospital',duringCombat:true,x:142,z:60,label:'RECOVER QUARANTINE PATIENT LEDGER',requires:'hospital-isolation',hint:'Recover the patient ledger inside Isolation while holding off the quarantine breach.'},
  {id:'route-hospital-dispatch',task:'hospitalDispatch',operation:'hospital',x:143,z:66,label:'TRANSMIT AMBULANCE MANIFEST',previous:'hospitalRecords',requires:'hospital-isolation',hint:'Return to Admission and follow the long southern service gallery to ambulance dispatch.'},
+...PACK_ROUTES,
 ].map(Object.freeze));
 export function operationRouteComplete(id,tasks){return OPERATION_ROUTES.filter(route=>route.operation===id&&!route.optional).every(route=>tasks[route.task]===true);}
