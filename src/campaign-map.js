@@ -1,4 +1,4 @@
-import {CAMPAIGN_OPERATIONS,isCampaignOperationUnlocked} from './campaign-operations.js?v=gapfix-r79';
+import {CAMPAIGN_OPERATIONS,isCampaignOperationUnlocked} from './campaign-operations.js?v=gapfix-r80';
 const NS='http://www.w3.org/2000/svg';
 function svgNode(tag,attributes={},parent){const node=document.createElementNS(NS,tag);for(const [key,value] of Object.entries(attributes))node.setAttribute(key,String(value));parent?.append(node);return node;}
 /** 24×24 stroke icons, one per operation, so the strip reads at a glance without text. */

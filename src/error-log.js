@@ -3,7 +3,7 @@
  * device only (last 20, trimmed), so a player can attach them to "Report an issue".
  * Nothing is sent anywhere by this module.
  */
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r79';
+import {compatibleStorage} from './storage-compat.js?v=gapfix-r80';
 export const ERROR_LOG_KEY='nulldelve.errorLog.v1';
 const MAX=20,trim=(value,n)=>String(value??'').replace(/[\u0000-\u001f]+/g,' ').slice(0,n);
 export function readErrorLog(storage){try{const list=JSON.parse(compatibleStorage(storage)?.getItem(ERROR_LOG_KEY)||'[]');return Array.isArray(list)?list.filter(e=>e&&typeof e.message==='string').slice(-MAX):[];}catch{return [];}}

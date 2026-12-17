@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import {packLevel} from './level-pack.js?v=gapfix-r79';
+import {packLevel} from './level-pack.js?v=gapfix-r80';
 const packRooms=id=>packLevel(id).rooms.map(r=>r.name);
 
 /** Regional dressing stays below walls and never changes collision or door access. */

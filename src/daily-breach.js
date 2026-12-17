@@ -1,7 +1,7 @@
-import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=gapfix-r79';
-import {completedCampaignOperations} from './operation-records.js?v=gapfix-r79';
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r79';
-import {createCampaignProgress} from './campaign-progress.js?v=gapfix-r79';
+import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=gapfix-r80';
+import {completedCampaignOperations} from './operation-records.js?v=gapfix-r80';
+import {compatibleStorage} from './storage-compat.js?v=gapfix-r80';
+import {createCampaignProgress} from './campaign-progress.js?v=gapfix-r80';
 const KEY='nulldelve.daily.v1',DAY_MS=86400e3,KEEP_DAYS=7;
 export const DAILY_TWISTS=Object.freeze([
  {id:'blackout',name:'Blackout',rule:'Facility lights fail for 5 seconds every 30 seconds.'},

@@ -1,6 +1,6 @@
-import {freightEscortPoint} from './freight-escort.js?v=gapfix-r79';
-import {puzzleAccessVisible} from './puzzle-access.js?v=gapfix-r79';
-import {createWireCircuitArt} from './wire-circuit-art.js?v=gapfix-r79';
+import {freightEscortPoint} from './freight-escort.js?v=gapfix-r80';
+import {puzzleAccessVisible} from './puzzle-access.js?v=gapfix-r80';
+import {createWireCircuitArt} from './wire-circuit-art.js?v=gapfix-r80';
 import * as THREE from '../vendor/three.module.js';
 
 /** Physical interfaces for the progression puzzles; state and collision stay in the controller. */

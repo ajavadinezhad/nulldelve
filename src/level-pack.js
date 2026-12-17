@@ -1,4 +1,4 @@
-import {propCover,buildProps} from './prop-kit.js?v=gapfix-r79';
+import {propCover,buildProps} from './prop-kit.js?v=gapfix-r80';
 /**
  * Level pack r72: Boot Camp plus three "real place" operations east of the
  * old world (x >= 253). Every earlier coordinate and door index stays fixed;

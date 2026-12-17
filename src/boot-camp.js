@@ -1,8 +1,8 @@
 import * as THREE from '../vendor/three.module.js';
-import {CRATE_SIZE} from './pressure-puzzle.js?v=gapfix-r79';
-import {trainingIcon,markTrainingBasicsDone} from './onboarding.js?v=gapfix-r79';
-import {formatKey} from './controls.js?v=gapfix-r79';
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r79';
+import {CRATE_SIZE} from './pressure-puzzle.js?v=gapfix-r80';
+import {trainingIcon,markTrainingBasicsDone} from './onboarding.js?v=gapfix-r80';
+import {formatKey} from './controls.js?v=gapfix-r80';
+import {compatibleStorage} from './storage-compat.js?v=gapfix-r80';
 /**
  * Boot Camp: a short training wing played once before Breach. Every step is
  * gated by a real action; nothing here grants persistent items, cash or XP.

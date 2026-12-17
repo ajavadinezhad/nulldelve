@@ -119,6 +119,7 @@ public final class MainActivity extends Activity {
         });
         game.addJavascriptInterface(new BackupExport(), "NulldelveFiles");
         game.addJavascriptInterface(new NativeAuth(), "NulldelveAuth");
+        game.addJavascriptInterface(new NativeFeel(), "NulldelveNative");
         final WebView exportView = game;
         game.setDownloadListener((url, agent, disposition, mime, length) -> {
             if (game != exportView) return;
@@ -149,6 +150,23 @@ public final class MainActivity extends Activity {
         // Reload only our fixed asset entry. The stored PKCE verifier survives.
         setIntent(new Intent(this, MainActivity.class));
         game.loadUrl(callback);
+    }
+    /** Phone vibration and the system share sheet for the run card. Bounded inputs only. */
+    private final class NativeFeel {
+        @JavascriptInterface public void vibrate(int ms) {
+            if (ms < 1 || ms > 400) return;
+            android.os.Vibrator vibrator = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (vibrator == null || !vibrator.hasVibrator()) return;
+            vibrator.vibrate(android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+        }
+        @JavascriptInterface public void shareText(String text) {
+            if (text == null || text.isEmpty() || text.length() > 500) return;
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+                try { startActivity(Intent.createChooser(send, "Share run")); }
+                catch (ActivityNotFoundException error) { Toast.makeText(MainActivity.this, "No app to share with", Toast.LENGTH_SHORT).show(); }
+            });
+        }
     }
     private static final class NativeAuth {
         @JavascriptInterface public String redirectUri() { return AuthCallback.REDIRECT; }
@@ -232,6 +250,7 @@ public final class MainActivity extends Activity {
         if (failed.getParent() instanceof ViewGroup) ((ViewGroup) failed.getParent()).removeView(failed);
         failed.removeJavascriptInterface("NulldelveFiles");
         failed.removeJavascriptInterface("NulldelveAuth");
+        failed.removeJavascriptInterface("NulldelveNative");
         failed.destroy();
         showRendererRecovery();
         return true;
@@ -342,7 +361,7 @@ public final class MainActivity extends Activity {
         if (fileResult != null) { fileResult.onReceiveValue(null); fileResult = null; }
         pendingBackup = null;
         if (game != null) {
-            game.removeJavascriptInterface("NulldelveFiles"); game.removeJavascriptInterface("NulldelveAuth"); game.destroy(); game = null;
+            game.removeJavascriptInterface("NulldelveFiles"); game.removeJavascriptInterface("NulldelveAuth"); game.removeJavascriptInterface("NulldelveNative"); game.destroy(); game = null;
         }
         super.onDestroy();
     }

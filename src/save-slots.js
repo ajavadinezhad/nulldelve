@@ -1,10 +1,10 @@
 import {earnedKillXP} from './player-level.js';
-import {createFieldSkills,normalizeFieldSkill,FIELD_SKILLS_KEY} from './field-skills.js?v=gapfix-r79';
-import {compatibleStorage,LEGACY_BACKUP_FORMAT} from './storage-compat.js?v=gapfix-r79';
-import {normalizeCampaignProfile,defaultCampaignProfile,CAMPAIGN_PROFILE_KEY} from './campaign-profile.js?v=gapfix-r79';
-import {createCampaignProgress,normalizeCampaignProgress,CAMPAIGN_PROGRESS_KEY} from './campaign-progress.js?v=gapfix-r79';
-import {validateSnapshot} from './snapshot-validation.js?v=gapfix-r79';
-import {normalizeSettings} from './controls.js?v=gapfix-r79';
+import {createFieldSkills,normalizeFieldSkill,FIELD_SKILLS_KEY} from './field-skills.js?v=gapfix-r80';
+import {compatibleStorage,LEGACY_BACKUP_FORMAT} from './storage-compat.js?v=gapfix-r80';
+import {normalizeCampaignProfile,defaultCampaignProfile,CAMPAIGN_PROFILE_KEY} from './campaign-profile.js?v=gapfix-r80';
+import {createCampaignProgress,normalizeCampaignProgress,CAMPAIGN_PROGRESS_KEY} from './campaign-progress.js?v=gapfix-r80';
+import {validateSnapshot} from './snapshot-validation.js?v=gapfix-r80';
+import {normalizeSettings} from './controls.js?v=gapfix-r80';
 const KEY='nulldelve.saves.v2';
 const VERSION=2;
 const CHECKPOINT_KEY='nulldelve.autosave.v1';

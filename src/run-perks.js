@@ -3,7 +3,7 @@
  * the current deployment only and are saved with checkpoints. Daily Breach
  * never offers perks, so its leaderboard stays identical for every player.
  */
-import {createRng,hashSeed} from './enemy-squads.js?v=gapfix-r79';
+import {createRng,hashSeed} from './enemy-squads.js?v=gapfix-r80';
 
 export const RUN_PERKS=Object.freeze([
  {id:'rapid',name:'Hair trigger',icon:'⚡',text:'Fire 20% faster.'},
@@ -26,8 +26,24 @@ export const RUN_PERKS=Object.freeze([
  {id:'tank',name:'Plated',icon:'▣',text:'+25 max health.'},
  {id:'hunter',name:'Big game',icon:'♛',text:'+35% damage to bosses and specials.'}
 ].map(Object.freeze));
-const IDS=new Set(RUN_PERKS.map(p=>p.id));
-export function perkInfo(id){return RUN_PERKS.find(p=>p.id===id)??null;}
+// Evolutions: owning both parent perks puts the evolved perk on the next card set.
+// Each card of a parent names its partner, so the pairs never need looking up.
+export const PERK_EVOLUTIONS=Object.freeze([
+ {id:'storm',name:'Storm rounds',icon:'☈',from:['rapid','arc'],text:'EVOLVED · Fire 35% faster and every kill arcs lightning.'},
+ {id:'juggernaut',name:'Juggernaut',icon:'⛊',from:['tank','thick'],text:'EVOLVED · +60 max health and take 30% less damage.'},
+ {id:'vampire',name:'Vampire',icon:'❣',from:['leech','medic'],text:'EVOLVED · Heal 3 per kill and 40 per cleared room.'},
+ {id:'deadeye',name:'Deadeye',icon:'⌖',from:['keen','heavy'],text:'EVOLVED · +25% critical chance and +30% gun damage.'},
+ {id:'ghost',name:'Ghost step',icon:'≋',from:['slip','fleet'],text:'EVOLVED · Move 22% faster; dodge recharges twice as fast.'},
+ {id:'demolition',name:'Demolition',icon:'✷',from:['blast','volatile'],text:'EVOLVED · Every 3rd shot explodes and every kill bursts.'},
+ {id:'bottomless',name:'Bottomless mag',icon:'◎',from:['scavenger','reload'],text:'EVOLVED · Every 2nd kill refills 6 rounds; reload twice as fast.'},
+ {id:'pinball',name:'Pinball rounds',icon:'⟿',from:['ricochet','pierce'],text:'EVOLVED · Shots pierce 2 more roaches and still ricochet.'}
+].map(p=>Object.freeze({...p,evolution:true,from:Object.freeze(p.from)})));
+const IDS=new Set([...RUN_PERKS,...PERK_EVOLUTIONS].map(p=>p.id));
+export function perkInfo(id){return RUN_PERKS.find(p=>p.id===id)??PERK_EVOLUTIONS.find(p=>p.id===id)??null;}
+/** The evolution a perk belongs to, with its partner perk. */
+export function perkPartner(id){const evo=PERK_EVOLUTIONS.find(e=>e.from.includes(id));return evo?{evolution:evo,partner:perkInfo(evo.from.find(x=>x!==id))}:null;}
+/** Evolutions whose two parents are owned and that are not owned yet. */
+export function readyEvolutions(owned=[]){const have=new Set(owned);return PERK_EVOLUTIONS.filter(e=>!have.has(e.id)&&e.from.every(id=>have.has(id))).map(e=>e.id);}
 
 /** Three different perks not yet owned, seeded by run and room. */
 export function perkOffer(owned=[],seed=1,roomId='',{rare=false}={}){
@@ -45,14 +61,26 @@ export function perkEffects(owned=[]){
   extraPierce:has.has('pierce')?1:0,critChance:has.has('keen')?.1:0,volatileKills:has.has('volatile'),
   ammoEvery:has.has('scavenger')?3:0,ammoAmount:4,healOnKill:has.has('leech')?1:0,healOnClear:has.has('medic')?20:0,
   move:has.has('fleet')?1.1:1,damageTaken:has.has('thick')?.85:1,comboWindow:has.has('momentum')?2:1,
-  ricochet:has.has('ricochet'),arcKills:has.has('arc'),blastEvery:has.has('blast')?5:0,quickDodge:has.has('slip'),bonusHp:has.has('tank')?25:0,specialDamage:has.has('hunter')?1.35:1
+  ricochet:has.has('ricochet'),arcKills:has.has('arc'),blastEvery:has.has('blast')?5:0,quickDodge:has.has('slip'),bonusHp:has.has('tank')?25:0,specialDamage:has.has('hunter')?1.35:1,
+  ...evolvedEffects(has)
  };
 }
+// Evolved perks replace their parents' numbers with stronger ones.
+function evolvedEffects(has){const e={};
+ if(has.has('storm')){e.fireInterval=1/1.35;e.arcKills=true;}
+ if(has.has('juggernaut')){e.bonusHp=60;e.damageTaken=.7;}
+ if(has.has('vampire')){e.healOnKill=3;e.healOnClear=40;}
+ if(has.has('deadeye')){e.critChance=.25;e.damage=1.3;}
+ if(has.has('ghost')){e.move=1.22;e.quickDodge=true;}
+ if(has.has('demolition')){e.blastEvery=3;e.volatileKills=true;}
+ if(has.has('bottomless')){e.ammoEvery=2;e.ammoAmount=6;e.reload=.5;}
+ if(has.has('pinball')){e.extraPierce=2;e.ricochet=true;}
+ return e;}
 export function createRunPerks(){
  let owned=[],pending=[],kills=0;
  return {
   get owned(){return [...owned];},get pending(){return [...pending];},get effects(){return perkEffects(owned);},
-  offer(seed,roomId,options={}){if(pending.length)return [...pending];pending=perkOffer(owned,seed,roomId,options);return [...pending];},
+  offer(seed,roomId,options={}){if(pending.length)return [...pending];pending=perkOffer(owned,seed,roomId,options);const ready=readyEvolutions(owned);if(ready.length){pending=[ready[0],...pending.filter(id=>id!==ready[0])].slice(0,3);}return [...pending];},
   choose(id){if(!pending.includes(id))return false;owned.push(id);pending=[];return true;},
   skip(){pending=[];},
   /** Counts kills for Scavenger; returns rounds to add for this kill. */

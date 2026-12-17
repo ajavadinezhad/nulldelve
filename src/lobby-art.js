@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
-import {soldier,animateSoldier} from './character.js?v=gapfix-r79';
-import {weapon} from './weapons.js?v=gapfix-r79';
+import {soldier,animateSoldier} from './character.js?v=gapfix-r80';
+import {weapon} from './weapons.js?v=gapfix-r80';
 
 const portraitCache=new Map();
 /** Hero render of the operator holding the equipped primary. Static image: no render loop or lasting WebGL context. */

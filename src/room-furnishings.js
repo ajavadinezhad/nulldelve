@@ -1,4 +1,4 @@
-import {propCover,buildProps} from './prop-kit.js?v=gapfix-r79';
+import {propCover,buildProps} from './prop-kit.js?v=gapfix-r80';
 /**
  * r72 furnishing pass for the original sectors. Rooms keep their outer walls,
  * doors, devices, puzzle pieces, spawn corners and objective centres; these props

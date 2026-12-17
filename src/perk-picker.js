@@ -1,4 +1,4 @@
-import {perkInfo} from './run-perks.js?v=gapfix-r79';
+import {perkInfo,perkPartner} from './run-perks.js?v=gapfix-r80';
 /** "Pick 1 of 3" overlay. Big icons, one short line each; keys 1-3 or a tap choose. */
 export function createPerkPicker({parent=document.body,onChoose=()=>{}}={}){
  const root=document.createElement('div');root.id='perk-pick';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','perk-pick-title');
@@ -11,7 +11,7 @@ export function createPerkPicker({parent=document.body,onChoose=()=>{}}={}){
   cards.replaceChildren(...options.map((id,index)=>{const info=perkInfo(id),button=document.createElement('button');button.type='button';button.className='perk-card';button.dataset.perk=id;
    const icon=document.createElement('span');icon.className='perk-icon';icon.setAttribute('aria-hidden','true');icon.textContent=info.icon;
    const name=document.createElement('b');name.textContent=info.name;const text=document.createElement('small');text.textContent=info.text;const key=document.createElement('kbd');key.textContent=String(index+1);
-   button.append(key,icon,name,text);button.setAttribute('aria-label',`${info.name}: ${info.text}`);button.onclick=()=>choose(index);return button;}));
+   button.append(key,icon,name,text);if(info.evolution)button.classList.add('perk-evolved');else{const pair=perkPartner(id);if(pair){const hint=document.createElement('em');hint.className='perk-pair';hint.textContent=`+ ${pair.partner.name} → ${pair.evolution.name}`;button.append(hint);}}button.setAttribute('aria-label',`${info.name}: ${info.text}`);button.onclick=()=>choose(index);return button;}));
   root.hidden=false;cards.querySelector('button')?.focus({preventScroll:true});return true;
  }
  function close(){root.hidden=true;options=[];}

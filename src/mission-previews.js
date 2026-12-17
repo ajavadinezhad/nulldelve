@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
-import {soldier} from './character.js?v=gapfix-r79';
-import {createRoach} from './roach.js?v=gapfix-r79';
-import {propParts} from './prop-kit.js?v=gapfix-r79';
+import {soldier} from './character.js?v=gapfix-r80';
+import {createRoach} from './roach.js?v=gapfix-r80';
+import {propParts} from './prop-kit.js?v=gapfix-r80';
 
 const cache=new Map();
 let renderAttempted=false;

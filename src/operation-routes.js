@@ -1,4 +1,4 @@
-import {PACK_ROUTES} from './level-pack.js?v=gapfix-r79';
+import {PACK_ROUTES} from './level-pack.js?v=gapfix-r80';
 /** Authored return routes. Only the current operation's devices can be used. */
 export const OPERATION_ROUTES=Object.freeze([
  {id:'route-manifest',task:'breachManifest',operation:'breach',x:5,z:12,label:'RECOVER ARCHIVE ACCESS MANIFEST',requires:'security',hint:'Return through Security to the Archive. Recover its access manifest from the western terminal.'},

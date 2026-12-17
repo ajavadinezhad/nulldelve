@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
-import {createCameraShake,createHitStop,effectBudget} from './game-feel.js?v=gapfix-r79';
-import {createCorpses} from './roach-death.js?v=gapfix-r79';
-import {flashRoach} from './roach.js?v=gapfix-r79';
+import {createCameraShake,createHitStop,effectBudget} from './game-feel.js?v=gapfix-r80';
+import {createCorpses} from './roach-death.js?v=gapfix-r80';
+import {flashRoach} from './roach.js?v=gapfix-r80';
 
 const HEAVY={boss:1,sentinel:.7,brute:.6,charger:.55,mender:.5,screecher:.5};
 const SHOTGUNS=new Set(['shotgun','scattergun']);
