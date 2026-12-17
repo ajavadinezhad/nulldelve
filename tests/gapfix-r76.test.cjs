@@ -87,3 +87,11 @@ test('gamepad: sticks map to move and aim with a dead zone; buttons fire actions
  pads=[pad([0,0,0,0],[PAD.X])];g.poll(.016,{inRun:true});pads=[pad([0,0,0,0])];g.poll(.016,{inRun:true});assert.deepEqual(actions.slice(1),['interact','interactEnd']);
  pads=[pad([0,0,0,0],[PAD.DOWN,PAD.A])];g.poll(.016,{inRun:false});assert.deepEqual(menu,['ArrowDown','press']);
 });
+
+test('field weapons: about one room in three drops a case, the HAMMER explodes, armory guns load at base stats',()=>{
+ const {fieldGun,fieldGunDrop,FIELD_GUN_IDS}=require('../src/run-guns.js');
+ assert.equal(fieldGun('hammer').explosive.radius>0,true);assert.equal(fieldGun('shotgun').pellets,5);assert.equal(fieldGun('nope'),null);
+ const drops=Array.from({length:90},(_,i)=>fieldGunDrop(7,'room'+i,{stage:5})).filter(Boolean);assert.ok(drops.length>15&&drops.length<45,'roughly a third');
+ assert.ok(drops.every(id=>FIELD_GUN_IDS.includes(id)));assert.equal(fieldGunDrop(7,'room1',{stage:5}),fieldGunDrop(7,'room1',{stage:5}),'seeded');
+ assert.ok(Array.from({length:90},(_,i)=>fieldGunDrop(7,'r'+i,{stage:1})).every(id=>!['mantis','lmg'].includes(id)),'heavy guns wait for later operations');
+});

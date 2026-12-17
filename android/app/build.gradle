@@ -13,8 +13,8 @@ android {
         applicationId 'com.ajavadinezhad.nulldelve'
         minSdk 26
         targetSdk 36
-        versionCode 5
-        versionName '0.1.4'
+        versionCode 6
+        versionName '0.1.5'
     }
     signingConfigs {
         if (signingValue('NULLDELVE_KEYSTORE')) {
@@ -46,6 +46,7 @@ tasks.register('syncGameAssets', Sync) {
         include 'src/**/*.js', 'styles/**/*.css', 'vendor/**/*.js', 'vendor/LICENSE'
         include 'assets/**/*.svg', 'assets/**/*.png', 'assets/**/*.jpg', 'assets/**/*.jpeg', 'assets/**/*.webp'
         include 'assets/**/*.gif', 'assets/**/*.mp3', 'assets/**/*.wav', 'assets/**/*.ogg', 'assets/**/*.woff', 'assets/**/*.woff2', 'assets/**/*.ttf'
+        include 'assets/fonts/*.txt'
         exclude 'assets/screenshots/**', 'assets/preview/**'
         exclude 'src/runtime-*.js', '**/*.test.*', '**/fixtures/**'
     }

@@ -655,5 +655,16 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
   // Test hooks (used by the dev jump flag on localhost and by bot playtests): list rooms and start one directly.
   const zoneDefinitions=()=>definitions.map(d=>({id:d.id,bounds:d.bounds??null,corners:d.corners,boss:!!d.boss}));
   const debugLaunch=(id,player)=>{const z=zones.find(z=>z.id===id);if(!z||z.status!=='dormant')return false;launchWave(z,player);return true;};
-  return {zoneDefinitions,debugLaunch,panelLocation:step=>{const d=devices.find(d=>d.id===step.id||d.task===step.id),point=puzzleAccessPoint(d,devices);return point?{...step,x:point.x,z:point.z}:step;},settingsPanel,adjustSetting,settingsTestTarget,panelAction,getSabotageTarget,sabotage,state,interact,getPrompt,refreshLocks:recomputeLocks,getDoorLead:index=>{recomputeLocks();return doors[index]?.hintTarget?{...doors[index].hintTarget}:null;},update,serializeState,restoreState,startMission,isMissionComplete:()=>state.mission==='siege'?state.evacuation.completed:state.mission==='nest'?nest.status==='cleared':false,canCollectIntel:()=>nest.status==='cleared'};
+  // Action rooms: a puzzle lock can be forced the loud way (hold Interact while an alarm wave attacks).
+  // Forcing marks the puzzle solved, so the operation can still be completed; it skips the puzzle's bonus.
+  const PUZZLE_OVERRIDES=[
+    [/ARCHIVE CIPHER/,()=>{state.archive.solved=true;}],
+    [/POWER OFFLINE/,()=>{state.power.solved=true;}],
+    [/PRESSURE LOCK/,()=>{state.valves.solved=true;}],
+    [/FEEDER LOAD LOCK|BALANCE THE FEEDERS/,()=>{for(const k of ['signalMotorA','signalMotorB','signalMotorC','signalLoad'])state.operationTasks[k]=true;}],
+    [/TRANSMITTER LOCK|CUT THE TRANSMITTER/,()=>{for(const k of ['signalAntennaA','signalAntennaB','signalShutdown'])state.operationTasks[k]=true;}],
+  ];
+  const overridableLock=door=>!!(actionRooms&&!state.daily&&door?.progressLocked&&!zones.some(z=>z.status==='active')&&PUZZLE_OVERRIDES.some(([re])=>re.test(door.lockReason??'')));
+  const overrideLock=door=>{if(!overridableLock(door))return false;for(const [re,apply] of PUZZLE_OVERRIDES)if(re.test(door.lockReason??''))apply();state.milestone++;recomputeLocks();return true;};
+  return {overridableLock,overrideLock,zoneDefinitions,debugLaunch,panelLocation:step=>{const d=devices.find(d=>d.id===step.id||d.task===step.id),point=puzzleAccessPoint(d,devices);return point?{...step,x:point.x,z:point.z}:step;},settingsPanel,adjustSetting,settingsTestTarget,panelAction,getSabotageTarget,sabotage,state,interact,getPrompt,refreshLocks:recomputeLocks,getDoorLead:index=>{recomputeLocks();return doors[index]?.hintTarget?{...doors[index].hintTarget}:null;},update,serializeState,restoreState,startMission,isMissionComplete:()=>state.mission==='siege'?state.evacuation.completed:state.mission==='nest'?nest.status==='cleared':false,canCollectIntel:()=>nest.status==='cleared'};
 }

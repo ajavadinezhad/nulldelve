@@ -2,7 +2,7 @@
  * Boss fights for campaign action rooms.
  *
  * Every boss gets an entrance (it spawns alone after a warning with a sting), a
- * named HP bar, six times the old health, and two phases:
+ * named HP bar, 4.5 times the old health, and two phases:
  *  - phase 1: its signature move (Nest pulse, Isolation shriek, Cold-chain rush)
  *    or, for bosses without one, a five-glob acid fan.
  *  - phase 2 (below half health): it calls in adds, moves faster and adds a
@@ -12,7 +12,7 @@
  * The rules (names, hp scale, phase checks, timers) are plain functions so tests
  * can load them without three.js; the DOM bar is optional.
  */
-export const BOSS_RULES=Object.freeze({hpScale:6,introDelay:2.2,phaseTwoAt:.5,fanEvery:4,fanCount:5,fanSpread:.2,fanRange:10,volleyEvery:4.6,volleyWindup:.9,volleyCount:10,adds:4,enrageSpeed:1.2,weakSpot:.16});
+export const BOSS_RULES=Object.freeze({hpScale:4.5,introDelay:2.2,phaseTwoAt:.5,fanEvery:4,fanCount:5,fanSpread:.2,fanRange:10,volleyEvery:4.6,volleyWindup:.9,volleyCount:10,adds:4,enrageSpeed:1.2,weakSpot:.16});
 const NAMES=Object.freeze({
  breach:'STORAGE MATRIARCH',command:'BROOD WARDEN',research:'SPECIMEN ZERO',containment:'CONTAINMENT QUEEN',nest:'NEST MATRIARCH',
  hospital:'THE SURGEON',freight:'COLD-CHAIN HULK',signal:'ANTENNA MOTHER',canteen:'LARDER QUEEN',dormitory:'NIGHT MOTHER',office:'THE EXECUTIVE'

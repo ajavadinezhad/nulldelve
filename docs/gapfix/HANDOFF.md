@@ -58,3 +58,19 @@ Tests: `node --test tests/*.test.cjs` → 1065 pass, 0 fail, 2 skipped (the Andr
 
 ## Publishing the phone playtest
 `docs/gapfix/stage.py <out-dir>` copies changed `src/` and `styles/` files with the `tools/local-play.py` patches applied, compared against a snapshot of what was last published (edit `BK`). Bump the cache string before each publish (`docs/gapfix/bump.sh gapfix-r78 gapfix-r79`), or phones keep the old modules cached.
+
+## Second audit pass (r80 → r81)
+Work is committed on `claude/project-thread-9z9pu1` (on top of GitHub main 418535f); main is untouched.
+- Buttons: the basic Break away dash is hidden on touch (Dodge replaces it); rank abilities get their own slot. The desktop ability slot is 48 px and no longer covers the medkit.
+- Phone mission deck: in portrait, difficulty and Deploy come before the picture; in landscape, card and controls sit side by side with Deploy first. The title no longer wraps.
+- Phone auto-aim only fires while the move stick is held, and 35% slower.
+- Vent packs start in operation 1 (one per room in ops 1–2), and ambushes between rooms come sooner.
+- The death card says "Retry from checkpoint" / "Restart operation". A colourblind-safe ring palette (Settings → Display). Phone tap targets are at least 44 px, and menu rows stay clear of the footer.
+- Gamepad (`src/gamepad.js`): left stick moves, right stick aims, RT fires, A dodges, X interacts (hold), B reloads, Y swaps, LB grenade, RB ability, D-pad up medkit and down knife, Back map, Start pause. In menus the D-pad moves focus, A presses and B goes back.
+- Field weapons (`src/run-guns.js`): about one cleared room in three drops a weapon case. Walking over it puts that gun in the second slot for the rest of the operation. It can be the new HAMMER launcher, whose shots explode. It is lost on a checkpoint reload and at the next operation.
+- Puzzle locks can be forced in action rooms. Hold Interact at the door for 5 s while an alarm wave attacks. This covers the archive cipher, power routing, pressure valves and the Dead Signal feeder and transmitter locks. Forcing marks the puzzle solved.
+- Boss health is now 4.5× (it was 6×, which took a bot over 2 minutes).
+- `?jump=<room id>` on localhost starts that room's fight, for bot playtests.
+- Fonts: the full OFL texts are in `assets/fonts/` and packaged in the APK. Android is bumped to 0.1.5 (versionCode 6).
+- Leaderboard safety: `supabase/migrations/202612170001_leaderboard_safety.sql` adds a server-side display-name blocklist and real minimum Daily clear times. Written but NOT deployed; it needs `supabase db push` by AJ.
+- Not done: distinct floor plans for operations 9–11. Freight's floor-mask approach is the way, but it needs a design pass.
