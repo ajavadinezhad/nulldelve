@@ -5,11 +5,11 @@
  * This module is pure logic; main.js passes in spawning and the world checks.
  */
 export const HORDE_ARENA=Object.freeze({x:75,z:43,w:22,h:20,name:'EVACUATION'});
-export const HORDE_RULES=Object.freeze({breather:4.5,trickle:1.1,groupMin:3,groupMax:5,minSpawnDistance:6.5,healPerWave:12,perkEvery:3,bossEvery:5});
+export const HORDE_RULES=Object.freeze({breather:3.5,trickle:.75,groupMin:3,groupMax:6,minSpawnDistance:6.5,healPerWave:12,perkEvery:3,bossEvery:5});
 
 // Kinds join the mix as waves go on: [first wave, kind].
 const UNLOCKS=[[2,'runner'],[3,'spitter'],[4,'brute'],[5,'charger'],[6,'screecher'],[7,'leaper'],[8,'mender'],[9,'sentinel']];
-export function waveSize(wave){return Math.min(60,6+Math.round(wave*3.2));}
+export function waveSize(wave){return Math.min(70,8+Math.round(wave*4));}
 export function waveHealthScale(wave){return 1+.09*Math.max(0,wave-1);}
 export function specialShare(wave){return Math.min(.45,.12+.025*wave);}
 export function isBossWave(wave){return wave>0&&wave%HORDE_RULES.bossEvery===0;}
@@ -31,7 +31,7 @@ export function spawnPoints(arena,player,isFree,min=HORDE_RULES.minSpawnDistance
 }
 
 export function createHorde({arena=HORDE_ARENA,player,isFree=()=>true,spawn=()=>null,onWaveStart=()=>{},onWaveCleared=()=>{},rng=Math.random}={}){
- let wave=0,queue=[],timer=2.5,breather=true,spawned=[],clearedWaves=0;
+ let wave=0,queue=[],timer=1.5,breather=true,spawned=[],clearedWaves=0;
  function startWave(){wave++;queue=waveRoster(wave,rng);spawned=[];breather=false;timer=.4;onWaveStart({wave,size:queue.length,boss:isBossWave(wave)});}
  function spawnGroup(){
   const pts=spawnPoints(arena,player,isFree);if(!pts.length)return;

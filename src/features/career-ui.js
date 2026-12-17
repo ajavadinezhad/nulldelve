@@ -3,6 +3,7 @@
  * One full-screen panel with five tabs, opened from the main menu.
  */
 import {SPECIALISTS,OUTFITS} from './loadout.js?v=gapfix-r80';
+import {WEEKLY_MODIFIERS} from './weekly.js?v=gapfix-r80';
 import {VARIANT_LABEL,HORDE_MILESTONES,hordeMilestoneCoins,msUntilNextDay} from './career.js?v=gapfix-r80';
 
 export const BESTIARY=Object.freeze([
@@ -24,7 +25,7 @@ function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className
 function bar(value,goal){const b=el('i','career-bar');const f=el('span');f.style.width=Math.round(100*Math.min(1,value/Math.max(1,goal)))+'%';b.append(f);return b;}
 function hours(ms){const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000);return h?`${h}h ${m}m`:`${m}m`;}
 
-export function createCareerScreen({career,claim=async()=>({ok:false}),onClose=()=>{},onChange=()=>{}}){
+export function createCareerScreen({career,claim=async()=>({ok:false}),onClose=()=>{},onChange=()=>{},getWeekly=()=>null}){
  const root=el('section','career-screen');root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Career');
  document.body.append(root);
  let tab='missions',status='';
@@ -32,7 +33,13 @@ export function createCareerScreen({career,claim=async()=>({ok:false}),onClose=(
  function row({title,text,progress,goal,done,claimed,id,amount,extra}){
   const r=el('div','career-row'+(done?' done':'')+(claimed?' claimed':''));const body=el('div','career-row-body');body.append(el('b','',title));if(text)body.append(el('small','',text));if(goal)body.append(bar(progress,goal),el('span','career-count',`${Math.min(progress,goal).toLocaleString('en-US')} / ${goal.toLocaleString('en-US')}`));if(extra)body.append(el('small','career-unlock',extra));r.append(body);
   if(claimed)r.append(el('span','career-tag','Collected'));else if(done&&id)r.append(claimButton(id,amount));else r.append(el('span','career-tag muted',`+${amount}`));return r;}
+ function drawWeekly(list){const wk=getWeekly();if(!wk)return;
+  list.append(el('h3','career-head','Weekly challenge'));const card=el('div','career-row career-weekly'+(wk.claimed?' claimed':''));const body=el('div','career-row-body');
+  if(!wk.operation){body.append(el('b','','Locked'),el('small','','Finish operation 01 to unlock the weekly challenge.'));card.append(body);list.append(card);return;}
+  body.append(el('b','',`${wk.name} · ${wk.modifiers.map(k=>WEEKLY_MODIFIERS[k].name).join(' + ')}`));for(const k of wk.modifiers)body.append(el('small','',WEEKLY_MODIFIERS[k].text));body.append(el('small','career-unlock',wk.claimed?'Beaten this week. A new challenge comes on Monday.':'Beat it once this week for +200 coins and +150 XP. Your standard operator plays it.'));card.append(body);
+  const play=el('button','career-claim',wk.claimed?'Play again':'Play');play.type='button';play.onclick=()=>wk.play();card.append(play);list.append(card);}
  function drawMissions(list){
+  drawWeekly(list);
   list.append(el('h3','career-head',`Daily · new in ${hours(msUntilNextDay())}`));
   for(const m of career.missionList('daily'))list.append(row({title:m.text,progress:m.progress,goal:m.goal,done:m.done,claimed:m.claimed,id:m.id,amount:m.coins}));
   list.append(el('h3','career-head','Weekly · new every Monday'));

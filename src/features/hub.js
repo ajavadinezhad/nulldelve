@@ -8,10 +8,11 @@ import {specialistById,applyOutfit,combineEffects} from './loadout.js?v=gapfix-r
 import {createHaptics,shareRun} from './feel.js?v=gapfix-r80';
 import {createCareerScreen} from './career-ui.js?v=gapfix-r80';
 import {perkInfo} from '../run-perks.js?v=gapfix-r80';
+import {weeklyPlayerEffects} from './weekly.js?v=gapfix-r80';
 
 const safe=fn=>(...args)=>{try{return fn(...args);}catch(error){try{console.warn('features',error);}catch{}return undefined;}};
 
-export function createFeatureHub({storage,claimCash=async()=>({ok:false}),toast=()=>{},vibrationEnabled=()=>true,onMenuChange=()=>{}}={}){
+export function createFeatureHub({storage,claimCash=async()=>({ok:false}),toast=()=>{},vibrationEnabled=()=>true,onMenuChange=()=>{},getWeekly=()=>null}={}){
  const career=createCareer({storage,onComplete:done=>{toast(done.kind==='mission'?`MISSION COMPLETE · ${done.text.toUpperCase()}`:`ACHIEVEMENT · ${done.text.toUpperCase()}${done.unlock?' · NEW UNLOCK':''}`);haptics.buzz('levelUp');}});
  const haptics=createHaptics({enabled:vibrationEnabled});
  let hurtThisRoom=false,screen=null;
@@ -30,13 +31,13 @@ export function createFeatureHub({storage,claimCash=async()=>({ok:false}),toast=
   runStarted:safe(()=>{hurtThisRoom=false;career.record({type:'run'});}),
   runEnded:safe(({win,config,finale=false})=>{if(win)career.record({type:'win',finale,daily:!!config?.daily,weekly:!!config?.weekly});else career.record({type:'death'});haptics.buzz(win?'win':'heavyHurt');}),
   /** Specialist passive merged into the run-perk effects. */
-  effects:safe((base,config)=>specialistAllowed(config)?combineEffects(base,specialistById(career.specialist()).effects):base),
+  effects:safe((base,config)=>config?.weekly?combineEffects(base,...weeklyPlayerEffects(config.weeklyMods)):specialistAllowed(config)?combineEffects(base,specialistById(career.specialist()).effects):base),
   specialistName:safe(config=>specialistAllowed(config)?specialistById(career.specialist()).name:'Operator'),
   dressPlayer:safe(mesh=>applyOutfit(mesh,career.outfit())),
   /** Adds a Share button to the result card. */
   addShareButton:safe((actions,run)=>{if(!actions||actions.querySelector('.result-share'))return;const b=document.createElement('button');b.type='button';b.className='result-action result-share';b.textContent='Share run';b.onclick=async()=>{const how=await shareRun(run).catch(()=>'none');if(how==='download')toast('RUN CARD SAVED · TEXT COPIED');else if(how==='none')toast('SHARING IS NOT AVAILABLE HERE');};actions.append(b);}),
   claimableCount:safe(()=>career.claimable().length),
-  openCareer:safe(start=>{screen??=createCareerScreen({career,claim:claimCash,onClose:onMenuChange,onChange:onMenuChange});screen.open(start);}),
+  openCareer:safe(start=>{screen??=createCareerScreen({career,claim:claimCash,onClose:onMenuChange,onChange:onMenuChange,getWeekly});screen.open(start);}),
   careerOpen:()=>!!screen?.isOpen(),
   closeCareer:safe(()=>screen?.close())
  };
