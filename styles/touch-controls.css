@@ -460,3 +460,12 @@ body.touch-controls-enabled .hud #horde-status{max-height:48px!important;white-s
 }
 /* Gap fix r76: Help and Pause showed their symbol twice (an old pseudo-element icon plus the SVG). */
 #pause:before,#help-button:before{content:none!important;display:none!important}
+/* r80: on touch the basic "Break away" dash duplicates the Dodge button, so it is hidden. A rank
+   ability (Shield shove, Overdrive) sits in its own slot above the arc, never on top of Dodge. */
+html body.touch-controls-enabled #use-skill#use-skill.basic-ability{display:none!important}
+html body.touch-controls-enabled .hud .player-status #use-skill#use-skill{position:fixed!important;left:auto!important;top:auto!important;right:calc(max(12px,env(safe-area-inset-right)) + 9px)!important;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 150px + 66px + 10px + 56px + 10px + 56px + 12px)!important;width:56px!important;height:56px!important;min-width:56px!important;transform:none!important;margin:0!important}
+@media (orientation:landscape) and (max-height:520px){
+ html body.touch-controls-enabled .hud .player-status #use-skill#use-skill{right:calc(max(12px,env(safe-area-inset-right)) + 66px + 8px + 50px + 8px + 50px + 8px)!important;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 140px)!important;width:50px!important;height:50px!important;min-width:50px!important}
+}
+html body.touch-controls-enabled.touch-left-handed .hud .player-status #use-skill#use-skill{right:auto!important;left:calc(max(12px,env(safe-area-inset-left)) + 9px)!important}
+@media (orientation:landscape) and (max-height:520px){html body.touch-controls-enabled.touch-left-handed .hud .player-status #use-skill#use-skill{left:calc(max(12px,env(safe-area-inset-left)) + 190px)!important}}

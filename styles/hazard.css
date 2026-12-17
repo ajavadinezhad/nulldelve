@@ -515,3 +515,37 @@ body:has(#boss-bar:not([hidden])) .hud #horde-status{opacity:.6}
  .lobby-slabs .slab{min-height:0!important}
  .lobby-slabs .slab small,.lobby-slabs .slab .slab-detail{line-height:1.1}
 }
+/* r80: the desktop field-ability slot is a compact 48px column; it was 92px wide and spilled over the medkit. */
+body:not(.touch-controls-enabled) .player-status .inventory-items #use-skill{width:48px!important;min-width:0!important;max-width:48px!important;padding-left:2px!important;padding-right:2px!important;overflow:hidden}
+body:not(.touch-controls-enabled) .player-status .inventory-items #use-skill svg{width:22px;height:22px}
+/* r80: phone mission deck. Portrait: the title stays on one line, the hero is shorter, and Deploy is
+   no longer a sticky bar over the difficulty buttons. Landscape: card and controls side by side,
+   with Deploy at the top of the controls so it is always on screen. */
+@media (max-width:899px){
+ .game-menu[data-view="campaign-map"] .menu-navigation-title{white-space:nowrap;word-break:keep-all;overflow-wrap:normal;min-width:max-content;font-size:min(40px,9vw)!important}
+ .game-menu .deck-stars{font-size:15px;margin-left:8px}
+ .game-menu .deck-hero{max-height:30vh}
+}
+@media (max-width:899px) and (orientation:portrait){
+ /* Difficulty and Deploy come right after the operation strip; the picture follows. */
+ .game-menu .mission-deck{grid-template-areas:"strip" "side" "hero"!important}
+ .game-menu .mission-deck .deck-actions{position:static!important;box-shadow:none!important;background:none!important;margin-top:4px!important}
+}
+@media (max-width:899px) and (orientation:landscape),(max-height:500px) and (orientation:landscape){
+ .game-menu .mission-deck{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-areas:"strip strip" "hero side"!important;gap:8px 12px!important}
+ .game-menu .campaign-strip{padding-top:6px!important;padding-bottom:6px!important}
+ .game-menu .campaign-tile{height:72px!important;padding-top:16px!important}
+ .game-menu .deck-hero{aspect-ratio:auto!important;max-height:none!important;min-height:180px!important}
+ .game-menu .deck-hero-caption{padding:30px 12px 10px!important}
+ .game-menu .deck-hero .deck-name{font-size:34px!important}
+ .game-menu .deck-side{gap:8px!important}
+ .game-menu .mission-deck .deck-actions{order:-1;margin:0!important;padding:0!important}
+ .game-menu .mission-deck .deck-deploy{min-height:52px!important;font-size:30px!important}
+ .game-menu .mission-deck .deck-armory{min-height:52px!important;font-size:18px!important}
+ .game-menu .mission-deck .deck-difficulty legend{display:none}
+ .game-menu .mission-deck .deck-difficulty .difficulty-option{min-height:52px!important;flex-direction:row!important;gap:6px!important}
+ .game-menu .mission-deck .difficulty-skull{width:15px;height:15px}
+ .game-menu .mission-deck .deck-difficulty .difficulty-name{font-size:16px!important}
+ .game-menu .mission-deck .remix-toggle,.game-menu .mission-deck .threat-ladder{margin-top:4px!important}
+}
+@media (max-width:520px){.game-menu .deck-progress-bar{display:none}.game-menu .deck-progress strong{font-size:20px}.game-menu .deck-stars{font-size:14px;margin-left:6px}.game-menu[data-view="campaign-map"] .menu-navigation-title{font-size:min(34px,8vw)!important}}
