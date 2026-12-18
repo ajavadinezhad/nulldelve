@@ -1,0 +1,93 @@
+/* How to play: picture manual and first-time briefings (src/how-to-play.js). */
+.htp-overlay{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:rgba(5,5,4,.82);backdrop-filter:blur(3px);font-family:var(--hz-body,'Barlow Condensed',sans-serif);color:var(--hz-white,#f6f4ee);touch-action:pan-y}
+.htp-card{display:flex;flex-direction:column;width:min(860px,100%);max-height:100%;background:var(--hz-panel,#1d1c1a);border:2px solid var(--hz-line,#3d3a34);box-shadow:var(--hz-shadow,6px 6px 0 #000);overflow:hidden}
+.htp-card::before{content:'';display:block;height:6px;background:var(--hz-tape,repeating-linear-gradient(-45deg,#ffc400 0 10px,#111 10px 20px));flex:none}
+.htp-head{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:2px solid var(--hz-line,#3d3a34);flex:none}
+.htp-kicker{font-family:var(--hz-display,'Bebas Neue',sans-serif);font-size:20px;letter-spacing:.12em;color:var(--hz-yellow,#ffc400);padding-left:6px}
+.htp-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.htp-tabs::-webkit-scrollbar{display:none}
+.htp-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:64px;min-height:50px;padding:3px 8px;background:var(--hz-raised,#272522);border:2px solid transparent;color:var(--hz-muted,#b5afa2);font-family:var(--hz-display,'Bebas Neue',sans-serif);font-size:15px;letter-spacing:.06em;cursor:pointer}
+.htp-tab.active{border-color:var(--hz-yellow,#ffc400);color:var(--hz-white,#f6f4ee)}
+.htp-tab:focus-visible{outline:2px solid var(--hz-yellow,#ffc400);outline-offset:1px}
+.htp-tab-art{width:26px;height:26px;overflow:visible}
+.htp-close{margin-left:auto;flex:none;width:48px;height:48px;background:var(--hz-raised,#272522);border:2px solid var(--hz-line,#3d3a34);color:var(--hz-white,#f6f4ee);font-size:22px;cursor:pointer}
+.htp-close:hover,.htp-close:focus-visible{border-color:var(--hz-yellow,#ffc400);outline:none}
+.htp-body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:14px;row-gap:6px;padding:10px 14px;overflow-y:auto;min-height:0}
+.htp-title{grid-column:1/-1;margin:0;font-family:var(--hz-display,'Bebas Neue',sans-serif);font-weight:400;font-size:34px;line-height:1;letter-spacing:.06em;color:var(--hz-yellow,#ffc400)}
+.htp-scene{align-self:start}
+.htp-scene .htp-art{display:block;width:100%;height:auto}
+.htp-label{font-family:var(--hz-display,'Bebas Neue','Barlow Condensed',sans-serif);letter-spacing:.06em}
+.htp-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start}
+.htp-tilecell{display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:8px;padding:4px 8px 4px 4px;background:var(--hz-raised,#272522);border:1px solid var(--hz-line,#3d3a34);min-height:54px}
+.htp-tile-pic{grid-row:1/3;width:56px;height:48px}
+.htp-tile-art{width:100%;height:100%;overflow:visible}
+.htp-tilecell strong{font-family:var(--hz-display,'Bebas Neue',sans-serif);font-weight:400;font-size:19px;letter-spacing:.05em;line-height:1;align-self:end}
+.htp-tilecell small{font-size:14px;line-height:1.1;color:var(--hz-muted,#b5afa2);align-self:start}
+.htp-tilecell strong:last-child{grid-row:1/3;align-self:center}
+.htp-foot{display:flex;align-items:center;gap:10px;padding:8px 10px;border-top:2px solid var(--hz-line,#3d3a34);flex:none;flex-wrap:wrap}
+.htp-nav{min-width:56px;height:48px;padding:0 14px;background:var(--hz-raised,#272522);border:2px solid var(--hz-line,#3d3a34);color:var(--hz-white,#f6f4ee);font-family:var(--hz-display,'Bebas Neue',sans-serif);font-size:24px;letter-spacing:.08em;cursor:pointer}
+.htp-nav:disabled{opacity:.3;cursor:default}
+.htp-nav.next{background:var(--hz-yellow,#ffc400);border-color:#000;color:#111;box-shadow:var(--hz-shadow-sm,4px 4px 0 #000)}
+.htp-nav:focus-visible,.htp-replay:focus-visible{outline:2px solid var(--hz-white,#f6f4ee);outline-offset:2px}
+.htp-dots{display:flex;gap:6px;flex:1;justify-content:center}
+.htp-dots i{width:9px;height:9px;border-radius:50%;background:var(--hz-line,#3d3a34)}
+.htp-dots i.on{background:var(--hz-yellow,#ffc400)}
+.htp-replay{order:-1;display:flex;align-items:center;gap:6px;height:48px;padding:0 12px;background:transparent;border:2px dashed var(--hz-line,#3d3a34);color:var(--hz-white,#f6f4ee);font-family:var(--hz-display,'Bebas Neue',sans-serif);font-size:18px;letter-spacing:.06em;cursor:pointer}
+.htp-replay:hover{border-color:var(--hz-yellow,#ffc400)}
+.htp-replay .htp-tab-art{width:20px;height:20px}
+/* Lobby and pause entry points */
+.lobby-stats .lobby-manual,.lobby-manual{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0 10px;background:var(--hz-panel,#1d1c1a);border:2px solid var(--hz-line,#3d3a34);color:var(--hz-white,#f6f4ee);font-family:var(--hz-display,'Bebas Neue',sans-serif);font-size:30px;line-height:1;cursor:pointer;box-shadow:var(--hz-shadow-sm,4px 4px 0 #000)}
+.lobby-manual:hover,.lobby-manual:focus-visible{border-color:var(--hz-yellow,#ffc400);outline:none}
+#controls-help .help-manual{background:var(--hz-yellow,#ffc400);border-color:#000;color:#111;font-family:var(--hz-display,"Bebas Neue",sans-serif);font-size:22px;letter-spacing:.08em}
+
+/* Motion: small loops that show the gesture. */
+.htp-knob-move{animation:htp-move 2.4s ease-in-out infinite}
+.htp-knob-aim{animation:htp-aim 2.4s ease-in-out infinite}
+.htp-shots{animation:htp-shots .5s linear infinite}
+.htp-walk{animation:htp-walk 2.4s ease-in-out infinite}
+.htp-thumb-left{animation:htp-move 2.4s ease-in-out infinite}
+.htp-wiggle{animation:htp-wiggle .6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.htp-flame{animation:htp-flame .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom}
+.htp-beat{animation:htp-beat 1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.htp-marker{animation:htp-marker 2.6s ease-in-out infinite}
+.htp-finger{animation:htp-finger 2.6s ease-in-out infinite}
+.htp-veil{animation:htp-veil 2.6s ease-in-out infinite}
+.htp-pick{animation:htp-pick 1.6s ease-in-out infinite}
+.htp-dashtrail{animation:htp-trail 1.2s ease-out infinite}
+@keyframes htp-move{0%,100%{transform:translate(0,0)}25%{transform:translate(9px,-7px)}50%{transform:translate(10px,3px)}75%{transform:translate(-4px,-9px)}}
+@keyframes htp-aim{0%,100%{transform:translate(-6px,-8px)}50%{transform:translate(-9px,-4px)}}
+@keyframes htp-shots{to{stroke-dashoffset:-14}}
+@keyframes htp-walk{0%,100%{transform:translate(0,0)}25%{transform:translate(9px,-7px)}50%{transform:translate(10px,3px)}75%{transform:translate(-4px,-9px)}}
+@keyframes htp-wiggle{to{transform:rotate(8deg)}}
+@keyframes htp-flame{to{transform:scaleY(1.2)}}
+@keyframes htp-beat{50%{transform:scale(1.08)}}
+@keyframes htp-marker{0%,100%{transform:translate(-20px,10px)}50%{transform:translate(4px,-4px)}}
+@keyframes htp-finger{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-26px)}}
+@keyframes htp-veil{0%,100%{opacity:.04}50%{opacity:.16}}
+@keyframes htp-pick{50%{transform:translateY(-8px)}}
+@keyframes htp-trail{from{stroke-dashoffset:0;opacity:1}to{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.htp-overlay *{animation:none!important}}
+
+/* Phones in landscape: picture on the left, tiles on the right, no title row. */
+@media (max-height:500px){
+ .htp-overlay{padding:4px max(6px,env(safe-area-inset-right)) 4px max(6px,env(safe-area-inset-left))}
+ .htp-card{height:100%}
+ .htp-head{padding:3px 6px}
+ .htp-tab{min-height:40px;min-width:56px;font-size:13px}
+ .htp-tab-art{width:20px;height:20px}
+ .htp-close{width:42px;height:42px}
+ .htp-body{padding:4px 10px;row-gap:2px;flex:1}
+ .htp-title{font-size:24px}
+ .htp-tilecell{min-height:44px;grid-template-columns:44px 1fr}
+ .htp-tile-pic{width:44px;height:38px}
+ .htp-tilecell strong{font-size:16px}
+ .htp-tilecell small{font-size:12px}
+ .htp-foot{padding:3px 8px;gap:6px}
+ .htp-nav,.htp-replay{height:40px}
+}
+/* Narrow portrait: stack picture over tiles. */
+@media (max-width:620px) and (min-height:501px){
+ .htp-body{grid-template-columns:1fr}
+ .htp-tab span{display:none}
+ .htp-tab{min-width:46px}
+}
