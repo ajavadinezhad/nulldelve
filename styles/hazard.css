@@ -559,3 +559,29 @@ body:not(.touch-controls-enabled) .player-status .inventory-items #use-skill svg
  .game-menu input[type=range]::-moz-range-thumb{width:28px;height:28px}
  .game-menu input[type=checkbox]{width:26px;height:26px}
 }
+/* r81: short landscape screens (phones and small tablets up to 600px tall). The lobby column must
+   fit without scrolling: no tag line, a smaller logo, and compact Daily/Horde tiles. */
+@media (orientation:landscape) and (max-height:600px){
+ .lobby-left{gap:6px!important;justify-content:flex-start!important}
+ .lobby-tag{display:none!important}
+ .lobby-logo{font-size:clamp(34px,9vh,52px)!important;margin-bottom:2px!important}
+ .lobby-slabs{gap:6px!important}
+ .lobby-pair{min-height:0!important}
+ .lobby-pair>*{min-height:0!important;padding-top:6px!important;padding-bottom:6px!important}
+ .lobby-pair small,.lobby-pair p,.lobby-pair .daily-twist,.lobby-pair .daily-timer,.lobby-pair [class*="detail"]{display:none!important}
+}
+@media (orientation:landscape) and (max-height:600px){
+ .lobby-left{overflow-y:auto!important;scrollbar-width:none}
+ .lobby-slabs .slab,.lobby-slabs .lobby-rail-button{min-height:36px!important;padding-top:4px!important;padding-bottom:4px!important}
+ .lobby-pair>*{padding-top:2px!important;padding-bottom:2px!important}
+}
+@media (orientation:landscape) and (max-height:430px){
+ .lobby-logo{display:none!important}
+ .lobby-play{min-height:52px!important}
+}
+@media (orientation:landscape) and (max-height:600px){
+ .game-menu .lobby-slabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px 8px!important;align-content:start}
+ .game-menu .lobby-slabs>.lobby-play,.game-menu .lobby-slabs>.lobby-pair{grid-column:1/-1}
+ .game-menu .lobby-slabs>:last-child:nth-child(even){grid-column:1/-1}
+}
+@media (orientation:landscape) and (max-height:600px){.game-menu .lobby-left{max-width:min(44vw,560px)!important}}
