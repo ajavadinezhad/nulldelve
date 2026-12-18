@@ -213,7 +213,7 @@ test('Deploy and Horde are the two big tiles side by side at the top of the lobb
  const slabs=find(h.overlay,/lobby-slabs/);assert.equal(slabs.children[0],modes,'the two modes come first');
  assert.match(modes.children[1].attrs['aria-label'],/best wave 12/);
  await Promise.all(modes.children[1].listeners.click.map(f=>f()));assert.equal(started,1);
- h.state.daily={unlocked:false};h.menu.show('main');const locked=find(h.overlay,/lobby-mode-horde/);assert.match(locked.className,/locked/);assert.equal(locked.attrs['aria-disabled'],'true');
+ h.state.daily={unlocked:false};h.menu.show('main');const fresh=find(h.overlay,/lobby-mode-horde/);assert.doesNotMatch(fresh.className,/locked/,'Horde is open before operation 01');
 });
 test('reaching a rank with no pick opens the full-screen rank-up with two cards; picking saves through onRankPick',async()=>{
  const picks=[];const h=harness(false,()=>{},false,null,()=>({ok:true}),null,{onRankPick:async(rank,id)=>{picks.push([rank,id]);h.state.rankPicks={...h.state.rankPicks,[rank]:id};return {ok:true};}});
