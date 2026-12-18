@@ -4,7 +4,7 @@
  * Pure rules only (no DOM, no three.js), so tests can load them directly.
  * Daily Breach never uses any of this: its board stays identical for everyone.
  */
-import {OPERATION_SIGNATURES} from './enemy-squads.js?v=gapfix-r81';
+import {OPERATION_SIGNATURES} from './enemy-squads.js?v=gapfix-r82';
 
 /** Operations whose puzzle locks are optional side content (bonus chests) instead of the main path. */
 export const ACTION_OPTIONAL_PUZZLE_OPS=Object.freeze(['bootcamp','breach']);

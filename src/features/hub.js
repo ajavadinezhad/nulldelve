@@ -3,12 +3,12 @@
  * vibration, specialists, outfits, share card). main.js calls these hooks;
  * each one is safe to call at any time and never throws into the game loop.
  */
-import {createCareer} from './career.js?v=gapfix-r81';
-import {specialistById,applyOutfit,combineEffects} from './loadout.js?v=gapfix-r81';
-import {createHaptics,shareRun} from './feel.js?v=gapfix-r81';
-import {createCareerScreen} from './career-ui.js?v=gapfix-r81';
-import {perkInfo} from '../run-perks.js?v=gapfix-r81';
-import {weeklyPlayerEffects} from './weekly.js?v=gapfix-r81';
+import {createCareer} from './career.js?v=gapfix-r82';
+import {specialistById,applyOutfit,combineEffects} from './loadout.js?v=gapfix-r82';
+import {createHaptics,shareRun} from './feel.js?v=gapfix-r82';
+import {createCareerScreen} from './career-ui.js?v=gapfix-r82';
+import {perkInfo} from '../run-perks.js?v=gapfix-r82';
+import {weeklyPlayerEffects} from './weekly.js?v=gapfix-r82';
 
 const safe=fn=>(...args)=>{try{return fn(...args);}catch(error){try{console.warn('features',error);}catch{}return undefined;}};
 

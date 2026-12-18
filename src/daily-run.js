@@ -1,6 +1,6 @@
-import {dailyChallenge,dailyUnlocked,dayKey,dayNumber,msUntilReset,createDailyAttempts} from './daily-breach.js?v=gapfix-r81';
-import {dailyRules,FOG_SCALE} from './daily-rules.js?v=gapfix-r81';
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r81';
+import {dailyChallenge,dailyUnlocked,dayKey,dayNumber,msUntilReset,createDailyAttempts} from './daily-breach.js?v=gapfix-r82';
+import {dailyRules,FOG_SCALE} from './daily-rules.js?v=gapfix-r82';
+import {compatibleStorage} from './storage-compat.js?v=gapfix-r82';
 /** Glue between the Daily Breach modules and the running game in main.js. */
 export const DAILY_CHECKPOINT_KEY='nulldelve.autosave.daily.v1';
 export const DAILY_PENDING_KEY='nulldelve.daily.pending.v1';

@@ -357,7 +357,7 @@ body:not(.touch-controls-enabled) #horde-status{top:16px!important}
 .touch-controls-enabled #use-skill,.touch-controls-enabled .field-ability{border-radius:0!important}
 
 /* ==========================================================================
-   LEVEL SELECT: "Mission deck" (gapfix-r81)
+   LEVEL SELECT: "Mission deck" (gapfix-r82)
    Big hero picture of the selected operation, a deploy column (difficulty,
    loadout, Deploy, Armory) and a strip of numbered operation tiles.
    Desktop ≥900px: hero | side, strip below. Phone: strip, hero, side, Deploy pinned.

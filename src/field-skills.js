@@ -1,6 +1,6 @@
 import {playerLevel} from './player-level.js';
-import {fieldAbilitySummary} from './field-ability.js?v=gapfix-r81';
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r81';
+import {fieldAbilitySummary} from './field-ability.js?v=gapfix-r82';
+import {compatibleStorage} from './storage-compat.js?v=gapfix-r82';
 
 const withAbility=node=>Object.freeze({...node,description:node.description+' '+fieldAbilitySummary(node.id)});
 

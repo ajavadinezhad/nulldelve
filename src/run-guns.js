@@ -6,7 +6,7 @@
  * operation. Field weapons are a loan: they never replace your Armory gun.
  * Includes the HAMMER launcher, whose shots explode where they land.
  */
-import {primaryWeapon} from './arsenal.js?v=gapfix-r81';
+import {primaryWeapon} from './arsenal.js?v=gapfix-r82';
 export const HAMMER=Object.freeze({id:'hammer',name:'HAMMER Launcher',capacity:4,reload:2.4,interval:.75,baseDamage:2,range:16,stagger:.35,pellets:1,spread:0,model:'marksman',explosive:Object.freeze({radius:2.2,damage:3}),reserve:16});
 export const FIELD_GUN_IDS=Object.freeze(['hammer','shotgun','lmg','marksman','lancet','smg','orison','mantis']);
 /** Stats for a field gun id (armory guns at no upgrades, or the HAMMER). */

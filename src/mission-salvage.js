@@ -1,7 +1,7 @@
-import {EXPLORATION_CACHES} from './exploration.js?v=gapfix-r81';
-import {chestReward} from './action-rooms.js?v=gapfix-r81';
-import {dailyRewardId} from './daily-streak.js?v=gapfix-r81';
-import {featureReward} from './features/career.js?v=gapfix-r81';
+import {EXPLORATION_CACHES} from './exploration.js?v=gapfix-r82';
+import {chestReward} from './action-rooms.js?v=gapfix-r82';
+import {dailyRewardId} from './daily-streak.js?v=gapfix-r82';
+import {featureReward} from './features/career.js?v=gapfix-r82';
 /** Finite authored exploration coins and first-clear contracts; never random loot. */
 export const SALVAGE_CACHES=Object.freeze([
  ['breach','archive',8,14,20],['breach','storage',25,25,25],

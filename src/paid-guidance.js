@@ -1,12 +1,12 @@
-import {PACK_ZONES,packLevel,packGuidanceSteps} from './level-pack.js?v=gapfix-r81';
-import {nextAnnexMechanismAction} from './annex-mechanisms.js?v=gapfix-r81';
-import {freightEscortPoint} from './freight-escort.js?v=gapfix-r81';
-import {initialMechanism,nextMechanismAction} from './physical-puzzles.js?v=gapfix-r81';
-import {campaignOperationGuidance,campaignOperationExit} from './campaign-operations.js?v=gapfix-r81';
-import {missionGuidance} from './session-rules.js?v=gapfix-r81';
-import {ARTIFACTS,hospitalAirlockTarget,freightTrackTarget} from './progression.js?v=gapfix-r81';
-import {WIRE_LAYOUT,WIRE_SOLUTION} from './wire-circuit.js?v=gapfix-r81';
-export {GUIDANCE_COST} from './economy.js?v=gapfix-r81';
+import {PACK_ZONES,packLevel,packGuidanceSteps} from './level-pack.js?v=gapfix-r82';
+import {nextAnnexMechanismAction} from './annex-mechanisms.js?v=gapfix-r82';
+import {freightEscortPoint} from './freight-escort.js?v=gapfix-r82';
+import {initialMechanism,nextMechanismAction} from './physical-puzzles.js?v=gapfix-r82';
+import {campaignOperationGuidance,campaignOperationExit} from './campaign-operations.js?v=gapfix-r82';
+import {missionGuidance} from './session-rules.js?v=gapfix-r82';
+import {ARTIFACTS,hospitalAirlockTarget,freightTrackTarget} from './progression.js?v=gapfix-r82';
+import {WIRE_LAYOUT,WIRE_SOLUTION} from './wire-circuit.js?v=gapfix-r82';
+export {GUIDANCE_COST} from './economy.js?v=gapfix-r82';
 const ZONES={security:[23,10],storage:[23,26],command:[38,10],generator:[35,53],lab:[59,10],reactor:[59,30],transit:[59,55],containment:[86,30],evacuation:[86,53],nest:[86,10],'hospital-triage':[112,10],'hospital-ward':[136,10],'hospital-isolation':[136,52],'freight-pumps':[162,30],'freight-yard':[186,30],'freight-cold':[186,10],'signal-yard':[212,30],'signal-relay':[236,30],'signal-uplink':[236,10],...Object.fromEntries(PACK_ZONES.map(z=>[z.id,[(z.bounds[0]+z.bounds[1])/2,(z.bounds[2]+z.bounds[3])/2]]))};
 /** Resolve one live action, without changing a puzzle or relying on proximity to a door. */
 export function nextGuidanceStep({operation,mission='campaign',player,puzzle,progression}){

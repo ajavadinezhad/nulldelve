@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import {HOSPITAL_ROOMS} from './hospital-layout.js?v=gapfix-r81';
+import {HOSPITAL_ROOMS} from './hospital-layout.js?v=gapfix-r82';
 /** Hazard tape: one tiny shared yellow/black diagonal-stripe texture for the wall tops (null outside a browser). */
 function hazardTape(){
  if(typeof document==='undefined')return null;

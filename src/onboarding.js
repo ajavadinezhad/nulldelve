@@ -1,5 +1,5 @@
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r81';
-import {formatKey} from './controls.js?v=gapfix-r81';
+import {compatibleStorage} from './storage-compat.js?v=gapfix-r82';
+import {formatKey} from './controls.js?v=gapfix-r82';
 const LESSONS=['move','aim','push','pull','puzzle','door','fire','reload','ability','loot','checkpoint','armory','medkit','grenade'];
 const BASICS=['move','aim','puzzle','door','fire','reload','ability'];
 // Line icons for training cards (24x24, stroked). Pictures first; words only as one-word captions.
