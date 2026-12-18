@@ -4,7 +4,7 @@
  * coins go through the same one-time cash ledger as every other reward, so a
  * mission or achievement can never pay twice.
  */
-import {createRng,hashSeed} from '../enemy-squads.js?v=gapfix-r82';
+import {createRng,hashSeed} from '../enemy-squads.js?v=hordetop-r83';
 
 export const CAREER_KEY='nulldelve.career.v1';
 const DAY=/^\d{4}-\d{2}-\d{2}$/;

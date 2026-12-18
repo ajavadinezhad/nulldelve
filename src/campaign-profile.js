@@ -1,11 +1,11 @@
 import {earnedKillXP} from './player-level.js';
-import {effectiveFieldStats} from './field-skills.js?v=gapfix-r82';
-import {cashReward} from './mission-salvage.js?v=gapfix-r82';
-import {attachmentOptions,applyWeaponAttachment} from './weapon-attachments.js?v=gapfix-r82';
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r82';
-import {PRIMARY_WEAPONS,RETIRED_WEAPONS} from './arsenal.js?v=gapfix-r82';
-import {createEconomy,isEnemyRewardVariant,upgradeSpend} from './economy.js?v=gapfix-r82';
-import {normalizeRankPicks,chooseRankPick,rankFromXP} from './rank.js?v=gapfix-r82';
+import {effectiveFieldStats} from './field-skills.js?v=hordetop-r83';
+import {cashReward} from './mission-salvage.js?v=hordetop-r83';
+import {attachmentOptions,applyWeaponAttachment} from './weapon-attachments.js?v=hordetop-r83';
+import {compatibleStorage} from './storage-compat.js?v=hordetop-r83';
+import {PRIMARY_WEAPONS,RETIRED_WEAPONS} from './arsenal.js?v=hordetop-r83';
+import {createEconomy,isEnemyRewardVariant,upgradeSpend} from './economy.js?v=hordetop-r83';
+import {normalizeRankPicks,chooseRankPick,rankFromXP} from './rank.js?v=hordetop-r83';
 export const CAMPAIGN_PROFILE_KEY='nulldelve.profile.v1';
 const PENDING_PREFIX='nulldelve.enemy-reward.pending.';
 const CASH_PENDING_PREFIX='nulldelve.cash-reward.pending.';

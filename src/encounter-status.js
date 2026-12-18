@@ -1,5 +1,5 @@
-import {freightEscortPhaseReady} from './freight-escort.js?v=gapfix-r82';
-import {objectiveStatus} from './room-objectives.js?v=gapfix-r82';
+import {freightEscortPhaseReady} from './freight-escort.js?v=hordetop-r83';
+import {objectiveStatus} from './room-objectives.js?v=hordetop-r83';
 /** Display existing encounter timing without changing spawning, rewards or difficulty. */
 export function encounterStatus(zone,{tasks,compact=false}={}){
  if(!zone||zone.status!=='active')return null;

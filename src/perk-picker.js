@@ -1,4 +1,4 @@
-import {perkInfo,perkPartner} from './run-perks.js?v=gapfix-r82';
+import {perkInfo,perkPartner} from './run-perks.js?v=hordetop-r83';
 /** "Pick 1 of 3" overlay. Big icons, one short line each; keys 1-3 or a tap choose. */
 export function createPerkPicker({parent=document.body,onChoose=()=>{}}={}){
  const root=document.createElement('div');root.id='perk-pick';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','perk-pick-title');

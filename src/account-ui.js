@@ -1,4 +1,4 @@
-import {PLAYER_AVATARS,avatarPath} from './player-identity.js?v=gapfix-r82';
+import {PLAYER_AVATARS,avatarPath} from './player-identity.js?v=hordetop-r83';
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 /** Account actions live inside the existing scrollable, focus-trapped menu. */
 const when=value=>{if(!value)return 'Never';const date=new Date(value);return Number.isNaN(date.getTime())?'Unknown':date.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});};

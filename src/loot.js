@@ -1,6 +1,6 @@
-import {ROACH_VARIANTS} from './roach.js?v=gapfix-r82';
-import {projectileDamage} from './weapon-tuning.js?v=gapfix-r82';
-import {DIFFICULTY_RULES} from './difficulty.js?v=gapfix-r82';
+import {ROACH_VARIANTS} from './roach.js?v=hordetop-r83';
+import {projectileDamage} from './weapon-tuning.js?v=hordetop-r83';
+import {DIFFICULTY_RULES} from './difficulty.js?v=hordetop-r83';
 /** Persistent drops and finite ammunition, independent of rendering. */
 export const RESERVE_LIMITS={rifle:300,pistol:150};
 const MAX_PICKUP_ID=Number.MAX_SAFE_INTEGER-1;

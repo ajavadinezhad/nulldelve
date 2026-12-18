@@ -1,4 +1,4 @@
-import {guestIdentity} from './player-identity.js?v=gapfix-r82';
+import {guestIdentity} from './player-identity.js?v=hordetop-r83';
 /** Set while a guest plays without a cloud account; the next launch retries quietly. */
 export const GUEST_OFFLINE_KEY='nulldelve.guest.offline.v1';
 const USERNAME_RETRIES=3;

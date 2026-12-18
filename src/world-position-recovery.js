@@ -1,5 +1,5 @@
-import {FREIGHT_ROOMS} from './freight-layout.js?v=gapfix-r82';
-import {SIGNAL_ROOMS} from './signal-layout.js?v=gapfix-r82';
+import {FREIGHT_ROOMS} from './freight-layout.js?v=hordetop-r83';
+import {SIGNAL_ROOMS} from './signal-layout.js?v=hordetop-r83';
 /** Recover legacy checkpoints inside reshaped rooms without crossing a sector gate. */
 export function recoverWorldPosition(player,{operation,blocked=()=>false,radius=.32,rooms:furnished=[]}={}){
  if(!player||!Number.isFinite(player.x)||!Number.isFinite(player.z)||!blocked(player.x,player.z,radius))return false;

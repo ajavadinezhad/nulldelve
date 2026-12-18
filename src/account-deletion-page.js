@@ -1,5 +1,5 @@
-import {createCloudAccount} from './cloud-account.js?v=gapfix-r82';
-import {renderAccount} from './account-ui.js?v=gapfix-r82';
+import {createCloudAccount} from './cloud-account.js?v=hordetop-r83';
+import {renderAccount} from './account-ui.js?v=hordetop-r83';
 const host=document.querySelector('#account'),status=document.querySelector('#status'),draft={};
 let busy=false;let storage;try{storage=localStorage;}catch{}
 const account=createCloudAccount({storage});

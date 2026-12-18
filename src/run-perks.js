@@ -3,7 +3,7 @@
  * the current deployment only and are saved with checkpoints. Daily Breach
  * never offers perks, so its leaderboard stays identical for every player.
  */
-import {createRng,hashSeed} from './enemy-squads.js?v=gapfix-r82';
+import {createRng,hashSeed} from './enemy-squads.js?v=hordetop-r83';
 
 export const RUN_PERKS=Object.freeze([
  {id:'rapid',name:'Hair trigger',icon:'⚡',text:'Fire 20% faster.'},

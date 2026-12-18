@@ -1,21 +1,21 @@
 import {playerLevel} from './player-level.js';
-import {avatarPath,operatorAccessReady} from './player-identity.js?v=gapfix-r82';
-import {renderAccount} from './account-ui.js?v=gapfix-r82';
-import {FIELD_SKILLS,SKILL_BRANCHES,SKILL_NODES,trainingPoints,skillLearnable,fieldSkillUnlocked,fieldSkillEffects} from './field-skills.js?v=gapfix-r82';
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r82';
-import {formatDuration,operationRecordKey} from './operation-records.js?v=gapfix-r82';
-import {createCampaignMap} from './campaign-map.js?v=gapfix-r82';
-import {CAMPAIGN_OPERATIONS,isCampaignOperationUnlocked} from './campaign-operations.js?v=gapfix-r82';
-import {createItemIcon} from './item-icons.js?v=gapfix-r82';
-import {buildMissionPreview} from './mission-previews.js?v=gapfix-r82';
-import {renderShop} from './shop-ui.js?v=gapfix-r82';
-import {renderDailyCard,renderDailyTile,renderDailyBoard} from './daily-board-ui.js?v=gapfix-r82';
-import {operatorPortrait} from './lobby-art.js?v=gapfix-r82';
-import {operatorPower,REQUIRED_POWER,powerStatus} from './power.js?v=gapfix-r82';
-import {rankFromXP,RANK_PATH,RANK_GLYPHS,MAX_RANK,pendingRankPicks,rankOption} from './rank.js?v=gapfix-r82';
-import {normalizeSettings,DEFAULT_BINDINGS,ACTION_LABELS,BINDING_ACTIONS,validateBinding,formatKey} from './controls.js?v=gapfix-r82';
+import {avatarPath,operatorAccessReady} from './player-identity.js?v=hordetop-r83';
+import {renderAccount} from './account-ui.js?v=hordetop-r83';
+import {FIELD_SKILLS,SKILL_BRANCHES,SKILL_NODES,trainingPoints,skillLearnable,fieldSkillUnlocked,fieldSkillEffects} from './field-skills.js?v=hordetop-r83';
+import {compatibleStorage} from './storage-compat.js?v=hordetop-r83';
+import {formatDuration,operationRecordKey} from './operation-records.js?v=hordetop-r83';
+import {createCampaignMap} from './campaign-map.js?v=hordetop-r83';
+import {CAMPAIGN_OPERATIONS,isCampaignOperationUnlocked} from './campaign-operations.js?v=hordetop-r83';
+import {createItemIcon} from './item-icons.js?v=hordetop-r83';
+import {buildMissionPreview} from './mission-previews.js?v=hordetop-r83';
+import {renderShop} from './shop-ui.js?v=hordetop-r83';
+import {renderDailyCard,renderDailyTile,renderDailyBoard} from './daily-board-ui.js?v=hordetop-r83';
+import {operatorPortrait} from './lobby-art.js?v=hordetop-r83';
+import {operatorPower,REQUIRED_POWER,powerStatus} from './power.js?v=hordetop-r83';
+import {rankFromXP,RANK_PATH,RANK_GLYPHS,MAX_RANK,pendingRankPicks,rankOption} from './rank.js?v=hordetop-r83';
+import {normalizeSettings,DEFAULT_BINDINGS,ACTION_LABELS,BINDING_ACTIONS,validateBinding,formatKey} from './controls.js?v=hordetop-r83';
 /** Kept in step with the ?v= cache string, so the footer always names the running build. */
-const BUILD_TAG='gapfix-r82';
+const BUILD_TAG='hordetop-r83';
 const SETTINGS_KEY='nulldelve.settings.v1';
 const DEFAULT_SETTINGS=normalizeSettings();
 const MISSIONS=[
@@ -56,7 +56,7 @@ function skillIcon(node){const paths={armory:'menu-armory',move:'skill-mobility'
 function formatTime(value){if(!value)return 'Time unavailable';try{const date=new Date(value);return Number.isNaN(date.getTime())?'Time unavailable':date.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}catch{return 'Time unavailable';}}
 
 /** DOM-only game menu. The owning game controls gameplay, save storage and settings effects. */
-export function createGameMenu({overlay,onNewGame=()=>{},onPrepareOperation=()=>{},onAccountAction=async()=>{},onExportBackup=null,onPreviewBackup=null,onImportBackup=null,onContinue=()=>{},onLoad=()=>{},onLoadCheckpoint=()=>{},onSave=()=>{},onPurchase=()=>{},onFieldSkill=()=>{},onRespecFieldSkills=null,onRankPick=async()=>({ok:false}),onResume=()=>{},onClose=()=>{},onSettings=()=>{},onDailyPlay=()=>false,onDailyBoard=async()=>({offline:true,board:null}),onMainOpen=()=>{},onCareer=null,onHorde=null,careerBadge=()=>0,getStatus=()=>({active:false,slots:[],canContinue:false})}){
+export function createGameMenu({overlay,onNewGame=()=>{},onPrepareOperation=()=>{},onAccountAction=async()=>{},onExportBackup=null,onPreviewBackup=null,onImportBackup=null,onContinue=()=>{},onLoad=()=>{},onLoadCheckpoint=()=>{},onSave=()=>{},onPurchase=()=>{},onFieldSkill=()=>{},onRespecFieldSkills=null,onRankPick=async()=>({ok:false}),onResume=()=>{},onClose=()=>{},onSettings=()=>{},onDailyPlay=()=>false,onDailyBoard=async()=>({offline:true,board:null}),onMainOpen=()=>{},onCareer=null,onHorde=null,hordeBest=()=>0,careerBadge=()=>0,getStatus=()=>({active:false,slots:[],canContinue:false})}){
  const settings=readSettings();
  const previousDifficulty=status().config?.difficulty;
  let open=false,view='main',mission='campaign',operation=CAMPAIGN_OPERATIONS[0].id,difficulty=['easy','normal','hard'].includes(previousDifficulty)?previousDifficulty:'normal',statusText='',busy=false,returnView='main',previousFocus=null,settingsTab='controls',shopTab='weapons',shopSelectedWeapon=null,shopDetailTab='upgrades',selectedSkill=null,selectedSkillBranch=null,backupPreview=null,backupFilename='',keyboardOpen=null;
@@ -106,7 +106,6 @@ export function createGameMenu({overlay,onNewGame=()=>{},onPrepareOperation=()=>
   const resume=!!current.active,resumeSave=!resume&&!!current.canContinue,next=nextOperation(current);
   const shownId=(resume||resumeSave)&&CAMPAIGN_OPERATIONS.some(item=>item.id===(current.checkpoint?.operation??current.config?.operation))?(current.checkpoint?.operation??current.config?.operation):next.id;
   const shown=CAMPAIGN_OPERATIONS.find(item=>item.id===shownId)??next,number=String(CAMPAIGN_OPERATIONS.indexOf(shown)+1).padStart(2,'0');
-  left.append(element('p','lobby-tag',`OPERATION ${number} · ${String(shown.name??'').toUpperCase()}`));
   const logo=element('h1','lobby-logo');logo.append(element('span','logo-null','NULL'),element('span','logo-delve','DELVE'));left.append(logo);
   const slabs=element('nav','lobby-slabs');slabs.setAttribute('aria-label','Menu');left.append(slabs);
   const label=resume?'Resume':resumeSave?'Continue':'Deploy';
@@ -114,15 +113,20 @@ export function createGameMenu({overlay,onNewGame=()=>{},onPrepareOperation=()=>
   play.dataset.focusKey='lobby-play';
   const need=neededPower(shown.id,difficulty),powerState=powerStatus(powerValue,need);play.className+=' power-'+powerState;play.setAttribute('aria-label',`${label}: operation ${number}, ${shown.name}, power ${powerValue} of ${need}`);
   const bar=element('span','lobby-play-bar slab-label');const triangle=element('i','lobby-play-icon');triangle.setAttribute('aria-hidden','true');bar.append(triangle,element('strong','',label));
-  play.append(bar,powerBadge(powerValue,need,'lobby-power-need'));slabs.append(play);
+  // The two ways to play sit side by side at the top: the campaign operation and endless Horde waves.
+  const kickerText=(long,short)=>{const k=element('span','kicker-text');k.append(element('span','k-long',long),element('span','k-short',short));return k;};
+  const modes=element('div','lobby-modes'+(onHorde?'':' single'));slabs.append(modes);
+  const playKicker=element('span','lobby-mode-kicker');playKicker.setAttribute('aria-hidden','true');playKicker.append(kickerText(`OPERATION ${number}`,`OP ${number}`),powerBadge(powerValue,need,'lobby-power-need'));
+  play.append(playKicker,bar);modes.append(play);
+  const daily=current.daily;
+  if(onHorde){const open=!!daily?.unlocked,best=Math.max(0,Math.floor(Number(hordeBest())||0)),horde=button('',()=>{if(open)return action(onHorde);},'lobby-horde slab slab-primary lobby-mode-horde'+(open?'':' locked'));horde.dataset.focusKey='lobby-horde';horde.title=open?'Horde: endless waves':'Horde unlocks after operation 01';horde.setAttribute('aria-label',open?`Horde: endless waves${best?`, best wave ${best}`:''}`:horde.title);if(!open)horde.setAttribute('aria-disabled','true');
+   const kicker=element('span','lobby-mode-kicker');kicker.setAttribute('aria-hidden','true');kicker.append(open?kickerText('ENDLESS WAVES','WAVES'):kickerText('CLEAR OP 01','OP 01 FIRST'));if(open)kicker.append(element('b','lobby-horde-best',best?`BEST ${best}`:'NEW'));
+   const hbar=element('span','lobby-play-bar slab-label');const glyph=element('i',open?'lobby-horde-icon':'lobby-horde-lock',open?'∞':'');glyph.setAttribute('aria-hidden','true');hbar.append(glyph,element('strong','','HORDE'));horde.append(kicker,hbar);modes.append(horde);}
   for(const [text,hidden,key,callback] of [['OPERATIONS','New operation','operation',()=>prepareView('campaign-map')],['ARMORY','Armory','armory',()=>{shopTab=shopTab==='rank'?'weapons':shopTab;return prepareView('armory');}]]){const control=button('',callback,'lobby-rail-button slab');control.title=hidden==='New operation'?'Operations':hidden;control.setAttribute('aria-label',control.title);control.dataset.focusKey='lobby-'+key;control.append(element('span','slab-label',text),hiddenLabel(hidden));slabs.append(control);}
   // Daily Breach appears only once Operation 1 has been cleared; before that a locked slab shows it is coming.
-  const daily=current.daily;
-  // Daily Breach and Horde share one row; both open after operation 01.
-  const pair=onHorde?element('div','lobby-pair'):null;if(pair)slabs.append(pair);const dailyHost=pair??slabs;
+  const dailyHost=slabs;
   if(daily?.unlocked&&typeof renderDailyTile!=='undefined')renderDailyTile(dailyHost,{challenge:daily.challenge,msLeft:daily.msLeft,status:daily.status,onPlay:()=>action(onDailyPlay),onBoard:()=>openDailyBoard()});
   else{const locked=element('div','daily-tile locked');locked.setAttribute('aria-label','Daily Breach unlocks after operation 01');const lock=element('span','daily-tile-lock');lock.setAttribute('aria-hidden','true');locked.append(lock,element('span','daily-tile-name','Daily Breach'));dailyHost.append(locked);}
-  if(onHorde){const open=daily?.unlocked,horde=button('',()=>{if(open)return action(onHorde);},'lobby-rail-button slab lobby-horde'+(open?'':' locked'));horde.dataset.focusKey='lobby-horde';horde.title=open?'Horde: endless waves':'Horde unlocks after operation 01';horde.setAttribute('aria-label',horde.title);if(!open)horde.setAttribute('aria-disabled','true');horde.append(element('span','slab-label','HORDE'),hiddenLabel('Horde'));pair.append(horde);}
   const settingsSlab=button('',()=>openPanel('settings','main'),'lobby-rail-button slab');settingsSlab.title='Settings';settingsSlab.setAttribute('aria-label','Settings');settingsSlab.dataset.focusKey='lobby-settings';settingsSlab.append(element('span','slab-label','SETTINGS'),hiddenLabel('Settings'));slabs.append(settingsSlab);
   const stage=element('div','lobby-stage');stage.setAttribute('aria-hidden','true');const roach=element('img','lobby-roach');roach.src='./assets/hazard-roach.svg';roach.alt='';roach.draggable=false;stage.append(roach);lobby.append(stage);
  }

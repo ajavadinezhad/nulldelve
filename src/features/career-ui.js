@@ -2,9 +2,9 @@
  * Career screen: missions, achievements, specialists, outfits and the bestiary.
  * One full-screen panel with five tabs, opened from the main menu.
  */
-import {SPECIALISTS,OUTFITS} from './loadout.js?v=gapfix-r82';
-import {WEEKLY_MODIFIERS} from './weekly.js?v=gapfix-r82';
-import {VARIANT_LABEL,HORDE_MILESTONES,hordeMilestoneCoins,msUntilNextDay} from './career.js?v=gapfix-r82';
+import {SPECIALISTS,OUTFITS} from './loadout.js?v=hordetop-r83';
+import {WEEKLY_MODIFIERS} from './weekly.js?v=hordetop-r83';
+import {VARIANT_LABEL,HORDE_MILESTONES,hordeMilestoneCoins,msUntilNextDay} from './career.js?v=hordetop-r83';
 
 export const BESTIARY=Object.freeze([
  {id:'normal',tip:'Fast in a crowd, weak alone. Back up and keep firing.'},

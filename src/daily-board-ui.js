@@ -1,6 +1,6 @@
-import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=gapfix-r82';
-import {DAILY_TWISTS} from './daily-breach.js?v=gapfix-r82';
-import {avatarPath} from './player-identity.js?v=gapfix-r82';
+import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=hordetop-r83';
+import {DAILY_TWISTS} from './daily-breach.js?v=hordetop-r83';
+import {avatarPath} from './player-identity.js?v=hordetop-r83';
 const OFFLINE_COPY="Connect to see today's board.";
 const LINK_COPY='Link Google so your progress survives a lost phone.';
 function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}

@@ -1,4 +1,4 @@
-import {propCover,buildProps} from './prop-kit.js?v=gapfix-r82';
+import {propCover,buildProps} from './prop-kit.js?v=hordetop-r83';
 /**
  * r72 furnishing pass for the original sectors. Rooms keep their outer walls,
  * doors, devices, puzzle pieces, spawn corners and objective centres; these props

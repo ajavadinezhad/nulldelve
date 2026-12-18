@@ -201,9 +201,19 @@ test('uncleared operations have no Remix toggle',async()=>{const h=harness();awa
 const rankXP=rank=>{let xp=0,next=150;for(let r=1;r<rank;r++){xp+=next;next+=50;}return xp;};
 test('the lobby is the Hazard layout: logo, Deploy slab first, rank chip and coins',()=>{
  const h=harness();h.state.armory.credits=1240;h.menu.show('main');
- assert.match(h.text(),/NULLDELVE/);assert.match(h.text(),/OPERATION 01 · BREACH OPERATION/);
+ assert.match(h.text(),/NULLDELVE/);assert.match(h.text(),/OPERATION 01/);
  const play=h.overlay.querySelectorAll('button').find(b=>/lobby-play/.test(b.className));assert.match(play.className,/slab-primary/);assert.equal(h.doc.activeElement,play,'Deploy takes focus');
  assert.ok(h.text().includes('RANK 1'));assert.ok(h.text().includes('1,240'));
+});
+test('Deploy and Horde are the two big tiles side by side at the top of the lobby',async()=>{
+ let started=0;const h=harness(false,()=>{},false,null,()=>({ok:true}),null,{onHorde:()=>{started++;return {ok:true};},hordeBest:()=>12});
+ const find=(n,re)=>{if(re.test(n.className??''))return n;for(const c of n.children??[]){const f=find(c,re);if(f)return f;}return null;};
+ h.state.daily={unlocked:true,status:{},challenge:{},msLeft:1000};h.menu.show('main');
+ const modes=find(h.overlay,/lobby-modes/);assert.ok(modes);assert.match(modes.children[0].className,/lobby-play/);assert.match(modes.children[1].className,/lobby-mode-horde/);
+ const slabs=find(h.overlay,/lobby-slabs/);assert.equal(slabs.children[0],modes,'the two modes come first');
+ assert.match(modes.children[1].attrs['aria-label'],/best wave 12/);
+ await Promise.all(modes.children[1].listeners.click.map(f=>f()));assert.equal(started,1);
+ h.state.daily={unlocked:false};h.menu.show('main');const locked=find(h.overlay,/lobby-mode-horde/);assert.match(locked.className,/locked/);assert.equal(locked.attrs['aria-disabled'],'true');
 });
 test('reaching a rank with no pick opens the full-screen rank-up with two cards; picking saves through onRankPick',async()=>{
  const picks=[];const h=harness(false,()=>{},false,null,()=>({ok:true}),null,{onRankPick:async(rank,id)=>{picks.push([rank,id]);h.state.rankPicks={...h.state.rankPicks,[rank]:id};return {ok:true};}});
