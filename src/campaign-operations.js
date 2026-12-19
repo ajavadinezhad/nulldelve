@@ -1,8 +1,9 @@
-import {PACK_LEVELS,PACK_PRIOR,packLevel,packOperationComplete,packGuidanceSteps} from './level-pack.js?v=gapfix-r82';
-import {OPERATION_ROUTES,operationRouteComplete} from './operation-routes.js?v=gapfix-r82';
-import {puzzlesOptional} from './action-rooms.js?v=gapfix-r82';
-import {WIRE_SOLUTION,createWireCircuit} from './wire-circuit.js?v=gapfix-r82';
-import {progressionSequences,createOperationTasks,ARTIFACTS,SIGNAL_TASKS,FREIGHT_TASKS,HOSPITAL_TASKS} from './progression.js?v=gapfix-r82';
+import {PACK_LEVELS,PACK_PRIOR,packLevel,packOperationComplete,packGuidanceSteps} from './level-pack.js?v=gunswap-r95';
+import {OPERATION_ROUTES,operationRouteComplete} from './operation-routes.js?v=gunswap-r95';
+import {puzzlesOptional} from './action-rooms.js?v=gunswap-r95';
+import {nestsLeft as hiveNestsLeft} from './hive-spread.js?v=gunswap-r95';
+import {WIRE_SOLUTION,createWireCircuit} from './wire-circuit.js?v=gunswap-r95';
+import {progressionSequences,createOperationTasks,ARTIFACTS,SIGNAL_TASKS,FREIGHT_TASKS,HOSPITAL_TASKS} from './progression.js?v=gunswap-r95';
 /** Facility operation map. x/y are percentages on the ruined-site map, not world coordinates. */
 export const CAMPAIGN_OPERATIONS=Object.freeze([
  {id:'breach',name:'Breach',description:'Restore access through Archive and Security, then survive Storage to reach the command wing.',x:18,y:73},
@@ -65,6 +66,8 @@ export function campaignOperationObjectivesComplete(value,{player,progression}){
  const id=normalizeCampaignOperation(value);if(!id)return false;
  const state=progression.state??progression,cleared=name=>state.zones.find(z=>z.id===name)?.status==='cleared';
  const tasks=state.operationTasks??createOperationTasks();
+ // Hive Spread: burning every nest and then the Heart is the whole route.
+ if(state.hive&&state.hive.operation===id)return !!state.hive.heartDown;
  // Action rooms: in operations with optional puzzles, clearing the rooms is the whole route.
  if(state.actionRooms&&!state.daily&&puzzlesOptional(id)){if(id==='breach')return cleared('security')&&cleared('storage');}
  if(!operationRouteComplete(id,tasks))return false;
@@ -88,6 +91,7 @@ export function campaignOperationGuidance(value,{player,puzzle,progression}){
  const state=progression.state??progression,cleared=name=>state.zones.find(z=>z.id===name)?.status==='cleared';
  const tasks=state.operationTasks??createOperationTasks();
  const step=(label,done,hint)=>({label,done:!!done,hint});let steps;
+ if(state.hive&&state.hive.operation===id){const left=hiveNestsLeft(state.hive),hiveSteps=[step('Burn the nests',left===0,'Shoot the purple nests, or burn one with a fire grenade. Any order.'),step('Destroy the Heart',state.hive.heartDown,'The membrane is down. Shoot the red Heart.')];return {title:state.hive.heartDown?'Operation complete':left?`Burn the nests · ${left} left`:'Destroy the Heart',hint:left?'Shoot the purple nests. Any order.':'Shoot the red Heart.',steps:hiveSteps};}
  if(id==='signal')steps=[step('Secure the Breaker Gallery',cleared('signal-yard'),'Go north from Arrival into the Breaker Gallery.'),step('Distribute the three motor loads',tasks.signalLoad,'Inspect the Gallery equipment and test a load distribution.'),step('Isolate both antenna feeds',tasks.signalAntennaA&&tasks.signalAntennaB,'Enter Antenna Hall to the east. Isolate its west and east antenna feeds; both can be cut during the defense.'),step('Secure Antenna Hall',cleared('signal-relay'),'Defeat all antenna defense reinforcements.'),step('Cut the colony transmitter',tasks.signalShutdown,'Use the Antenna Hall transmitter console after both feeds are isolated and the defense is cleared.'),step('Secure Transmission Core',cleared('signal-uplink'),'Head north into Transmission Core and secure the uplink.'),step('Transmit the experiment evidence',tasks.signalSent,'Use the northern uplink console to send the patient ledger and shipping records outside the facility.')];
  if(id==='breach')steps=[step('Power the insertion door',puzzle.solved,''),step('Decode the Archive',state.archive.solved,''),step('Link the Security relays',state.relay.completed,''),step('Clear the Security purge',cleared('security'),'Defeat every Security reinforcement.'),step('Survive the Storage ambush',cleared('storage'),'Head south from Security through its corridor into Storage and clear the ambush.')];
  if(id==='command')steps=[step('Defeat the Command mutation',cleared('command'),'Clear Command before entering its southern maintenance route.'),step('Recover the Maintenance fuse',tasks.commandFuse,'Go south through Extraction and Generator, then west to Maintenance. Find its service fuse.'),step('Insert the Generator fuse',tasks.genInserted,'Return east to Generator and fit the service fuse at its central repair console.'),step('Defend the Power House restart',cleared('generator')&&tasks.generatorDefense?.completed,'Keep the supply running inside Generator. Stop amber-marked saboteurs and repair any jam at the console.'),step('Connect the cross-room yellow cable',tasks.commandRepair,'')];

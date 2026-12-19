@@ -23,7 +23,7 @@ test('desktop controls follow the player\'s key bindings',async()=>{
 test('the manual teaches the newer features',async()=>{
  const {manualPage}=await load();
  const all=['controls','goal','grenade','fight','perks','base'].flatMap(id=>[true,false].map(touch=>manualPage(id,{touch}))).map(p=>p.tiles.map(t=>t.caption+' '+t.sub).join(' ')).join(' ').toLowerCase();
- for(const word of ['nest','goo','fix machines','heart','slow','pick 1 of 3','career','horde','right thumb','left thumb'])assert.ok(all.includes(word),word);
+ for(const word of ['nest','goo','grenades','heart','slow','pick 1 of 3','career','horde','right thumb','left thumb'])assert.ok(all.includes(word),word);
 });
 test('briefings show once per device',async()=>{
  const {briefingDue,markBriefing,BRIEFINGS}=await load();const s=memoryStorage();

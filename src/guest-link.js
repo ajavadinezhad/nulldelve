@@ -1,4 +1,4 @@
-import {saveSummary} from './guest-start.js?v=gapfix-r82';
+import {saveSummary} from './guest-start.js?v=gunswap-r95';
 /** The keep-which-save choice after a guest's Google link hit an account that already exists.
  * It remembers the revision of the Google save the player was shown, so a choice never
  * overwrites a save the player did not see. Progress is never merged. */

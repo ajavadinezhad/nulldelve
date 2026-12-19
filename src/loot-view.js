@@ -1,37 +1,64 @@
 import * as THREE from '../vendor/three.module.js';
-/** Grounded field equipment, with shared meshes and no floating markers. */
+/**
+ * Grounded field equipment in the yellow-and-black hazard style, with shared meshes and no
+ * floating markers. Each pickup sits on a flat hazard-stripe ring so it reads as "grab me"
+ * from the top-down camera: a yellow ammo can, a white med case with a red cross, and
+ * black (frag) or red (fire) grenades banded in yellow.
+ */
+function stripeTexture(){
+ if(typeof document==='undefined')return null;
+ const c=document.createElement('canvas');c.width=128;c.height=16;const g=c.getContext('2d');
+ g.fillStyle='#ffc400';g.fillRect(0,0,128,16);g.fillStyle='#0d0d0c';
+ for(let x=-16;x<144;x+=16){g.beginPath();g.moveTo(x,16);g.lineTo(x+8,16);g.lineTo(x+16,0);g.lineTo(x+8,0);g.closePath();g.fill();}
+ const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;
+}
 export function createLootView(scene){
- const views=new Map(),box=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(1,1,1,8),sphere=new THREE.SphereGeometry(1,10,7);
- const materials={case:new THREE.MeshStandardMaterial({color:0x2c2a26,roughness:.76,metalness:.35}),edge:new THREE.MeshStandardMaterial({color:0xffc400,roughness:.45,metalness:.35}),black:new THREE.MeshStandardMaterial({color:0x171e1c,roughness:.9}),brass:new THREE.MeshStandardMaterial({color:0xc0a36a,roughness:.48,metalness:.7}),cloth:new THREE.MeshStandardMaterial({color:0xb7ad8e,roughness:1}),strap:new THREE.MeshStandardMaterial({color:0x555e42,roughness:1}),patch:new THREE.MeshStandardMaterial({color:0xe7dfbe,roughness:.95,emissive:0x201c10}),red:new THREE.MeshStandardMaterial({color:0xaa4939,roughness:.9}),shadow:new THREE.MeshBasicMaterial({color:0x020605,transparent:true,opacity:.32,depthWrite:false})};
- function part(g,kind,mat,x,y,z,w,h,d,rotation=0){const mesh=new THREE.Mesh(kind,materials[mat]);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.rotation.y=rotation;mesh.castShadow=mat!=='shadow';mesh.receiveShadow=true;g.add(mesh);return mesh;}
- function base(){const group=new THREE.Group();part(group,sphere,'shadow',0,.008,0,.43,.007,.34);return group;}
+ const views=new Map(),box=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(1,1,1,10),sphere=new THREE.SphereGeometry(1,12,8),ringGeo=new THREE.RingGeometry(.38,.5,36,1),disc=new THREE.CircleGeometry(1,24);
+ const stripes=stripeTexture(),ringStripes=stripes?.clone();if(stripes){stripes.repeat.set(1.2,1);ringStripes.repeat.set(5,1);ringStripes.needsUpdate=true;}
+ const materials={
+  yellow:new THREE.MeshStandardMaterial({color:0xffc400,roughness:.5,metalness:.25,emissive:0x2a1f00}),
+  black:new THREE.MeshStandardMaterial({color:0x121211,roughness:.7,metalness:.3}),
+  stripe:new THREE.MeshStandardMaterial({color:stripes?0xffffff:0xffc400,map:stripes,roughness:.55,emissive:stripes?0xffffff:0,emissiveMap:stripes,emissiveIntensity:.15}),
+  brass:new THREE.MeshStandardMaterial({color:0xd0ad62,roughness:.4,metalness:.75}),
+  white:new THREE.MeshStandardMaterial({color:0xefece2,roughness:.65,metalness:.05}),
+  red:new THREE.MeshStandardMaterial({color:0xd8392b,roughness:.6,emissive:0x2a0602}),
+  ember:new THREE.MeshStandardMaterial({color:0xff5a1f,roughness:.5,emissive:0x4a1100}),
+  ring:new THREE.MeshBasicMaterial({color:ringStripes?0xffffff:0xffc400,map:ringStripes,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}),
+  shadow:new THREE.MeshBasicMaterial({color:0x020605,transparent:true,opacity:.35,depthWrite:false})
+ };
+ const flat=new Set(['ring','shadow']);
+ function part(g,kind,mat,x,y,z,w,h,d,rotation=0){const mesh=new THREE.Mesh(kind,materials[mat]);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.rotation.y=rotation;mesh.castShadow=!flat.has(mat);mesh.receiveShadow=true;g.add(mesh);return mesh;}
+ function base(){const group=new THREE.Group();
+  const shadow=part(group,disc,'shadow',0,.008,0,.4,.4,1);shadow.rotation.x=-Math.PI/2;
+  const ring=part(group,ringGeo,'ring',0,.02,0,1,1,1);ring.rotation.x=-Math.PI/2;ring.name='loot-ring';return group;}
  function ammo(){const g=base();g.name='loot-ammo';
-  part(g,box,'case',0,.105,0,.62,.19,.43);part(g,box,'black',0,.205,-.005,.53,.035,.35);
-  // Hinged lid rests open; latches and a carry handle distinguish the silhouette.
-  const lid=new THREE.Group();lid.position.set(0,.205,-.215);lid.rotation.x=.98;g.add(lid);part(lid,box,'case',0,0,-.215,.63,.045,.43);part(lid,box,'edge',0,.027,-.415,.43,.018,.025);part(lid,box,'black',0,.03,-.27,.18,.045,.035);
-  for(const x of [-.23,.23]){part(g,box,'edge',x,.14,.225,.055,.08,.025);part(g,box,'edge',x,.19,-.215,.055,.045,.035);}
-  for(const x of [-.15,.02]){part(g,box,'black',x,.245,.015,.105,.07,.26,-.14);for(const dx of [-.024,.024])part(g,box,'edge',x+dx,.285,.015,.012,.007,.20,-.14);}
-  for(let i=0;i<4;i++){const cartridge=part(g,cylinder,'brass',.15+i*.028,.235,.07,.017,.14,.017);cartridge.rotation.x=Math.PI/2;}
-  part(g,box,'brass',.05,.207,.17,.23,.009,.025);return g;
+  // Yellow ammo can: black lid and handle, hazard band on the sides, brass rounds poking out.
+  part(g,box,'black',0,.13,0,.56,.24,.36);part(g,box,'yellow',0,.265,0,.58,.04,.38);part(g,box,'stripe',0,.288,.12,.5,.006,.07);
+  part(g,box,'black',0,.305,0,.26,.035,.05);for(const x of [-.11,.11])part(g,box,'black',x,.29,0,.035,.04,.05);
+  for(const side of [-1,1]){const band=part(g,box,'stripe',0,.12,side*.182,.54,.07,.006);if(side<0)band.rotation.y=Math.PI;}
+  for(const x of [-.29,.29])part(g,box,'black',x,.15,0,.02,.18,.2);
+  for(let i=0;i<3;i++){const r=part(g,cylinder,'brass',-.17+i*.055,.31,.12,.02,.09,.02);r.rotation.z=.35;}
+  return g;
  }
  function medical(){const g=base();g.name='loot-health';
-  // Soft canvas body with seams, webbing, a zipper and a stitched medical patch.
-  part(g,sphere,'cloth',0,.16,0,.34,.16,.245);part(g,box,'cloth',0,.17,0,.51,.17,.34);
-  for(const x of [-.22,.22]){part(g,box,'strap',x,.335,0,.045,.025,.35);part(g,box,'strap',x,.16,.18,.055,.15,.035);part(g,box,'edge',x,.18,.205,.06,.045,.018);}
-  part(g,box,'strap',0,.34,-.12,.22,.035,.04);part(g,box,'black',0,.334,0,.38,.012,.018);part(g,box,'edge',.17,.345,.012,.055,.012,.025);
-  part(g,box,'patch',0,.34,.055,.28,.018,.22);part(g,box,'red',0,.356,.055,.17,.012,.055);part(g,box,'red',0,.357,.055,.055,.012,.17);
-  for(const z of [-.14,.15])part(g,box,'strap',0,.254,z,.35,.01,.012);return g;
+  // White hard med case, black corners and handle, red cross on the lid, hazard band on the front.
+  part(g,box,'white',0,.14,0,.52,.24,.36);
+  for(const x of [-.25,.25])for(const z of [-.17,.17])part(g,box,'black',x,.14,z,.05,.26,.05);
+  part(g,box,'red',0,.265,0,.2,.012,.06);part(g,box,'red',0,.266,0,.06,.012,.2);
+  part(g,box,'black',0,.3,-.13,.2,.03,.04);
+  const band=part(g,box,'stripe',0,.07,.182,.46,.05,.006);band.name='loot-health-band';
+  return g;
  }
  function ordnance(fire=false){const g=base();g.name=fire?'loot-fire-grenade':'loot-grenade';
-  // A ribbed shell, metal lever and pull ring read as ordnance from above.
-  part(g,sphere,fire?'red':'case',0,.16,0,.16,.20,.16);
-  for(const y of [.08,.16,.24])part(g,cylinder,'black',0,y,0,.165,.018,.165);
-  part(g,box,'edge',.025,.35,0,.12,.045,.08);part(g,box,'edge',.12,.24,0,.035,.23,.06);
-  part(g,cylinder,'brass',-.065,.33,.045,.055,.018,.055);
-  if(fire)part(g,box,'brass',0,.30,0,.16,.025,.07);return g;
+  // Black frag (or red-orange incendiary) shell with yellow bands, spoon and pull ring.
+  part(g,sphere,fire?'ember':'black',0,.19,0,.19,.21,.19);
+  for(const y of [.11,.27])part(g,cylinder,'yellow',0,y,0,.195,.03,.195);
+  part(g,cylinder,'yellow',0,.4,0,.08,.07,.08);part(g,box,'yellow',.09,.33,0,.05,.18,.08);
+  const pin=part(g,cylinder,'brass',-.09,.41,0,.06,.014,.06);pin.rotation.z=Math.PI/2;
+  return g;
  }
  const prototypes={ammo:ammo(),health:medical(),grenade:ordnance(),fireGrenade:ordnance(true)};
- function build(drop){const view=prototypes[drop.kind].clone(true);let hash=0;for(const char of drop.id)hash=(hash*31+char.charCodeAt(0))|0;view.rotation.y=(hash%11)*.12-.6;scene.add(view);return view;}
+ function build(drop){const view=(prototypes[drop.kind]??prototypes.ammo).clone(true);let hash=0;for(const char of drop.id)hash=(hash*31+char.charCodeAt(0))|0;view.rotation.y=(hash%11)*.12-.6;scene.add(view);return view;}
  function clear(){for(const view of views.values())scene.remove(view);views.clear();}
- return {update(state,visible){const live=new Set();for(const drop of state.drops){live.add(drop.id);let view=views.get(drop.id);if(!view){view=build(drop);views.set(drop.id,view);}view.visible=visible(drop.x,drop.z);view.position.set(drop.x,0,drop.z);view.scale.setScalar(drop.compact?.6:1);}for(const [id,view] of views)if(!live.has(id)){scene.remove(view);views.delete(id);}},clear,dispose(){clear();box.dispose();cylinder.dispose();sphere.dispose();for(const mat of Object.values(materials))mat.dispose();}};
+ return {update(state,visible,time=0){const live=new Set();materials.ring.opacity=.8+.2*Math.sin(time*4);for(const drop of state.drops){live.add(drop.id);let view=views.get(drop.id);if(!view){view=build(drop);views.set(drop.id,view);}view.visible=visible(drop.x,drop.z);view.position.set(drop.x,0,drop.z);view.scale.setScalar(drop.compact?.6:1);}for(const [id,view] of views)if(!live.has(id)){scene.remove(view);views.delete(id);}},clear,dispose(){clear();for(const g of [box,cylinder,sphere,ringGeo,disc])g.dispose();stripes?.dispose();ringStripes?.dispose();for(const mat of Object.values(materials))mat.dispose();}};
 }

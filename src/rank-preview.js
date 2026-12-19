@@ -1,0 +1,52 @@
+/**
+ * Rank unlock cartoons: one tiny looping scene per Rank option (Armory -> Rank
+ * and the rank-up picker), drawn with the same kit as the perk card cartoons.
+ */
+import {PREVIEW_KIT} from './perk-preview.js?v=gunswap-r95';
+const {W,H,TAU,YEL,WHITE,GREY,RED,GREEN,CYAN,ORANGE,floor,text,pop,operator,roach,bullet,bar,ring,spark,zap,boom,shield,chip,headline,phase}=PREVIEW_KIT;
+const BLUE='#7fc3ff',GOLD='#ffd45a';
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,k)=>a+(b-a)*clamp(k);
+function goldOp(g,x,y,o={}){g.save();g.fillStyle=GOLD;g.globalAlpha*=.35;g.beginPath();g.arc(x,y,13,0,TAU);g.fill();g.restore();operator(g,x,y,o);g.save();g.strokeStyle=GOLD;g.lineWidth=2;g.beginPath();g.arc(x,y,9,0,TAU);g.stroke();g.restore();}
+function turretBot(g,x,y,angle=0){g.save();g.translate(x,y);g.rotate(angle);g.fillStyle='#000';g.fillRect(2,-1.6,9,3.2);g.beginPath();g.arc(0,0,5,0,TAU);g.fillStyle=CYAN;g.fill();g.lineWidth=1.6;g.strokeStyle='#000';g.stroke();g.restore();}
+function grenadeIcon(g,x,y,s=1){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle='#4a5a3a';g.beginPath();g.arc(0,2,5,0,TAU);g.fill();g.strokeStyle='#000';g.lineWidth=1.4;g.stroke();g.fillStyle='#222';g.fillRect(-2,-5,4,3);g.restore();}
+function flame(g,x,y,t,s=1){g.save();g.translate(x,y);for(let i=0;i<3;i++){const f=Math.sin(t*18+i*2)*1.5;g.fillStyle=i===1?YEL:ORANGE;g.beginPath();g.moveTo(-4+i*4,2);g.quadraticCurveTo(-5+i*4+f,-6*s,-2+i*4,-10*s-f);g.quadraticCurveTo(1+i*4,-5*s,2+i*4,2);g.fill();}g.restore();}
+function mine(g,x,y,blink){g.save();g.fillStyle='#2b2924';g.beginPath();g.arc(x,y,4.5,0,TAU);g.fill();g.strokeStyle='#000';g.lineWidth=1.4;g.stroke();g.fillStyle=blink?RED:'#5c160b';g.beginPath();g.arc(x,y,1.6,0,TAU);g.fill();g.restore();}
+function lanes2(g,label){g.save();g.strokeStyle='rgba(255,255,255,.12)';g.setLineDash([4,4]);g.beginPath();g.moveTo(0,60.5);g.lineTo(W,60.5);g.stroke();g.restore();chip(g,'NORMAL',4,6,GREY);chip(g,label,4,62,YEL);}
+
+const SCENES={
+ turret(g,t){headline(g,'TURRET SHOOTS FOR YOU');const P=2,ph=phase(t,P),y=66;operator(g,36,y);const a=t*2.2;const tx=36+Math.cos(a)*18,ty=y+Math.sin(a)*14;const rx=lerp(196,120,ph/P);const fly=clamp((ph-.6)/.35);const dead=clamp((ph-.95)/.3);roach(g,rx,y,{t,hit:fly>=1&&dead<.2?1:0,dead});turretBot(g,tx,ty,Math.atan2(y-ty,rx-tx));if(fly>0&&fly<1)bullet(g,lerp(tx,rx,fly),lerp(ty,y,fly),{col:CYAN,angle:Math.atan2(y-ty,rx-tx)});},
+ grenades(g,t){headline(g,'+2 GRENADES · BIGGER BLAST');const P=2.6,ph=phase(t,P);grenadeIcon(g,170,30);grenadeIcon(g,184,30);pop(g,'+2',178,22,ph,{col:YEL,life:.8});operator(g,30,74);const k=clamp((ph-.6)/.7),x=lerp(30,132,k),y=74-Math.sin(k*Math.PI)*42;if(k>0&&k<1)grenadeIcon(g,x,y,.9);const age=ph-1.3;ring(g,132,74,22,GREY,age>0?.8:0,1.5);if(age>0){boom(g,132,74,age,{r:31,life:.6});}for(const [dx,dy]of[[-14,-8],[16,6],[2,14]])roach(g,132+dx,74+dy,{t,dead:clamp(age/.4)});if(age>0&&age<.6)text(g,'+35%',170,94,{size:12,col:YEL});},
+ shove(g,t){headline(g,'SHOVE + HALF DAMAGE');const P=2.4,ph=phase(t,P),c=[100,66];operator(g,c[0],c[1]);const push=clamp((ph-1)/.35);ring(g,c[0],c[1],10+push*40,CYAN,push>0&&push<1?1-push:0,3);for(let i=0;i<4;i++){const a=i*TAU/4+.6,d=lerp(30,16,ph/1)+(push>0?push*26:0);roach(g,c[0]+Math.cos(a)*d,c[1]+Math.sin(a)*d*.8,{t});}shield(g,c[0]+14,c[1]-14,ph>1.1?1:0);if(ph>1.3)text(g,'½ DMG',c[0]+40,c[1]-24,{size:12,col:BLUE});},
+ dash(g,t){headline(g,'V = LONG DASH');const P=2.2,ph=phase(t,P),y=68;const k=clamp((ph-.5)/.35);const x=lerp(26,176,k);if(k>0&&k<1){g.save();g.strokeStyle=CYAN;g.globalAlpha=.6;g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(26,y);g.lineTo(x,y);g.stroke();g.restore();}for(const [rx,ry]of[[86,56],[104,80],[124,62]])roach(g,rx,ry,{t});operator(g,x,y);},
+ drone(g,t){headline(g,'DRONE HEALS YOU');const P=3,ph=phase(t,P),y=70;operator(g,90,y);const dx=90+Math.cos(t*2)*20,dy=y-26+Math.sin(t*3)*4;g.save();g.strokeStyle=GREEN;g.globalAlpha=.5+Math.sin(t*10)*.3;g.lineWidth=2;g.setLineDash([3,3]);g.beginPath();g.moveTo(dx,dy);g.lineTo(90,y);g.stroke();g.restore();turretBot(g,dx,dy,Math.PI/2);g.save();g.fillStyle=GREEN;g.font='bold 9px sans-serif';g.fillText('+',dx-3,dy-6);g.restore();bar(g,130,40,58,lerp(.3,1,ph/P),{col:GREEN});text(g,'HP',120,43,{size:11});},
+ secondwind(g,t){headline(g,'ONCE: GET BACK UP');const P=3.2,ph=phase(t,P),y=68;const hp=ph<1.2?lerp(.6,0,ph/1.2):ph<1.9?0:lerp(0,.5,(ph-1.9)/.4);const down=ph>1.2&&ph<1.9;const glow=ph>1.8&&ph<2.5?1-(ph-1.8)/.7:0;operator(g,100,y,{angle:down?1.4:0,glow});if(ph<1.2)roach(g,124,y,{t});if(ph>1.8)text(g,'BACK UP!',100,y-24,{size:13,col:GREEN,alpha:clamp((ph-1.8)/.2)});bar(g,60,96,80,hp,{col:hp>0?GREEN:RED});},
+ fire(g,t){headline(g,'EVERY HIT = FIRE');const P=2.4,ph=phase(t,P),y=66;operator(g,28,y);const k=clamp(ph/.3);if(k<1)bullet(g,lerp(40,150,k),y);const burn=ph>.3;const dead=clamp((ph-1.8)/.4);roach(g,152,y,{t,dead});if(burn&&dead<1)flame(g,152,y-2,t,1);if(burn&&dead<1)pop(g,'-1',152,y-18,(ph-.3)%.6,{col:ORANGE,size:12,life:.5});},
+ shock(g,t){headline(g,'EVERY HIT ZAPS 2 MORE');const P=2,ph=phase(t,P),M=[120,66],O=[[170,34],[172,96]];operator(g,24,66);const k=clamp(ph/.3);if(k<1)bullet(g,lerp(36,M[0],k),66);roach(g,M[0],M[1],{t,hit:ph>.3&&ph<.45?1:0});const z=ph>.3&&ph<.8?1-(ph-.3)/.5:0;for(const o of O){roach(g,o[0],o[1],{t,hit:z>.5?1:0});zap(g,M[0],M[1],o[0],o[1],t,z);}},
+ drum(g,t){lanes2(g,'+50% MAG');const P=2.4,ph=phase(t,P);const shots=Math.floor(ph/.07);for(let i=0;i<20;i++){g.fillStyle=i<20-Math.min(20,shots)?YEL:'#2b2924';g.fillRect(60+i*6,30,4,12);}for(let i=0;i<30;i++){g.fillStyle=i<30-Math.min(30,shots)?YEL:'#2b2924';g.fillRect(60+i*4.4,84,3,12);}if(shots>=20&&ph<2.2)text(g,'RELOAD',120,22,{size:11,col:RED});},
+ fasthands(g,t){headline(g,'COMBO 3+ = INSTANT RELOAD');const P=2.6,ph=phase(t,P),y=66;operator(g,26,y);const kills=Math.min(4,Math.floor(ph/.45));for(let i=0;i<4;i++){const kt=(i+1)*.45;roach(g,150+(i%2)*16,36+i*18,{t,dead:clamp((ph-kt)/.2)});}const ammo=kills>=3?1:lerp(1,.15,ph/1.3);bar(g,60,98,90,ammo,{col:YEL});if(kills>=1)text(g,'x'+kills,110,24,{size:16,col:kills>=3?YEL:WHITE});if(kills>=3)pop(g,'FULL!',158,92,ph-1.35,{col:YEL,size:13});},
+ mines(g,t){headline(g,'MINES DROP AT YOUR FEET');const P=3,ph=phase(t,P),y=70;const x=lerp(24,150,ph/1.4);for(const mx of [50,90,130])if(x>mx)mine(g,mx,y+10,Math.sin(t*10)>0);operator(g,Math.min(x,150),y);const rx=lerp(196,92,(ph-1)/1.1);const age=ph-2.1;roach(g,rx,y+10,{t,dead:clamp(age/.3)});if(age>0)boom(g,90,y+10,age,{r:22,life:.5});},
+ decoy(g,t){headline(g,'HURT? A DECOY PULLS THEM');const P=3,ph=phase(t,P),y=66,B=[150,40];operator(g,40,y,{glow:ph>.5&&ph<.8?1:0});if(ph>.5&&ph<.8)text(g,'OUCH',40,y-20,{size:11,col:RED});const on=ph>.8;if(on){ring(g,B[0],B[1],6+((t*30)%16),YEL,.8,2);g.fillStyle=YEL;g.fillRect(B[0]-3,B[1]-3,6,6);}for(let i=0;i<3;i++){const sx=80+i*10,sy=60+i*12;const k=on?clamp((ph-.8)/1.6):0;roach(g,lerp(sx,B[0]-14+i*10,k),lerp(sy,B[1]+8+i*4,k),{t});}},
+ overdrive(g,t){headline(g,'V: FAST + PIERCING 5S');const P=2,ph=phase(t,P),y=66;operator(g,22,y,{glow:.6+Math.sin(t*12)*.3});for(let i=0;i<6;i++){const k=phase(t*1.6+i*.17,1);bullet(g,lerp(34,200,k),y,{col:CYAN});}for(const x of [100,130,160])roach(g,x,y,{t,hit:Math.sin(t*20+x)>.6?1:0});text(g,'5s',180,24,{size:14,col:CYAN});},
+ crits(g,t){headline(g,'CRITS DEAL ×3');const P=2,ph=phase(t,P),y=66;operator(g,26,y);const k=clamp(ph/.3);if(k<1)bullet(g,lerp(38,150,k),y,{col:YEL,len:12});const age=ph-.3;roach(g,150,y,{t,hit:age>0&&age<.15?1:0,dead:clamp((age-.15)/.4)});spark(g,150,y,age);if(age>0)pop(g,'×3',150,y-14,age,{col:YEL,size:22,life:.9});},
+ secondgun(g,t){lanes2(g,'SIDEARM = SMG');const P=1.6;operator(g,22,34,{dim:true});operator(g,22,88);for(let i=0;i<2;i++){const k=phase(t+i*.8,P)/P;bullet(g,lerp(34,200,k),34,{col:GREY});}for(let i=0;i<7;i++){const k=phase(t+i*.23,P)/P;bullet(g,lerp(34,200,k),88,{col:YEL});}},
+ plate(g,t){headline(g,'START WITH 50 ARMOR');const P=2.6,ph=phase(t,P),y=60;operator(g,90,y);const bites=Math.floor(ph/.6);roach(g,114,y,{t});const armor=Math.max(0,.84-bites*.2);shield(g,74,y-14,1);bar(g,50,86,100,armor,{col:BLUE});bar(g,50,98,100,armor>0?1:.7,{col:GREEN});text(g,'ARMOR',30,89,{size:10,col:BLUE});text(g,'HP',36,101,{size:10,col:GREEN});if(ph%.6<.15)spark(g,100,y,ph%.6,BLUE);},
+ nuke(g,t){headline(g,'GOLD SKIN · FRAG = NUKE');const P=3,ph=phase(t,P),y=70;goldOp(g,26,y);const k=clamp((ph-.3)/.6);if(k>0&&k<1)grenadeIcon(g,lerp(26,120,k),y-Math.sin(k*Math.PI)*36);const age=ph-.9;if(age>0&&age<1.2){g.save();g.globalAlpha=clamp(1-age/1.2);g.fillStyle=WHITE;g.fillRect(0,0,W,H);g.restore();boom(g,120,y,age,{r:90,life:1.1});}for(const [rx,ry]of[[104,48],[140,60],[120,90],[160,84],[96,80]])roach(g,rx,ry,{t,dead:age>0?clamp(age/.3):0});},
+ swarm(g,t){headline(g,'GOLD SKIN · 2 MORE TURRETS');const P=2,y=66;goldOp(g,70,y);for(let i=0;i<3;i++){const a=t*2+i*TAU/3;const tx=70+Math.cos(a)*24,ty=y+Math.sin(a)*20;turretBot(g,tx,ty,0);const k=phase(t*1.5+i*.33,1);bullet(g,lerp(tx,190,k),lerp(ty,y,k),{col:CYAN});}for(const [rx,ry]of[[160,46],[176,70],[158,92]])roach(g,rx,ry,{t,hit:Math.sin(t*14+rx)>.7?1:0});}
+};
+/** Rank option id -> scene. Every option in rank.js has one. */
+export const RANK_PREVIEW_IDS=Object.freeze(Object.keys(SCENES));
+export function drawRankPreview(g,id,t=0){const scene=SCENES[id];if(!scene||!g)return false;g.save();floor(g);scene(g,Math.max(0,t));g.restore();return true;}
+const STILL_T=1.25;
+/** Owns the rank cartoons on screen and one shared animation loop; stops itself when they leave the page. */
+export function createRankPreviewPlayer({still=()=>false,now=()=>performance.now(),raf=cb=>requestAnimationFrame(cb),cancel=id=>cancelAnimationFrame(id)}={}){
+ let items=[],frame=0,start=0;
+ function paint(t){for(const item of items){const g=item.canvas.getContext('2d');if(!g)continue;g.setTransform(2,0,0,2,0,0);drawRankPreview(g,item.id,t);}}
+ function tick(){frame=0;items=items.filter(item=>item.canvas.isConnected!==false);if(!items.length)return;paint((now()-start)/1000);frame=raf(tick);}
+ return {
+  create(id){if(!SCENES[id])return null;const canvas=document.createElement('canvas');canvas.className='rank-preview';canvas.width=W*2;canvas.height=H*2;canvas.setAttribute('aria-hidden','true');canvas.dataset.rank=id;items.push({id,canvas});return canvas;},
+  play(){if(frame)cancel(frame);frame=0;start=now();if(!items.length)return;if(still()){paint(STILL_T);return;}paint(0);frame=raf(tick);},
+  stop(){if(frame)cancel(frame);frame=0;items=[];},
+  get size(){return items.length;}
+ };
+}

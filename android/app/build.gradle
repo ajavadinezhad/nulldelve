@@ -42,7 +42,7 @@ android {
 // Package only runtime files. Never copy the repository, attachments or credentials.
 tasks.register('syncGameAssets', Sync) {
     from('../..') {
-        include 'index.html', 'puzzle-lab.html', 'privacy.html', 'account-deletion.html', 'backend-config.json'
+        include 'index.html', 'puzzle-lab.html', 'privacy.html', 'account-deletion.html', 'backend-config.json', 'manifest.webmanifest'
         include 'src/**/*.js', 'styles/**/*.css', 'vendor/**/*.js', 'vendor/LICENSE'
         include 'assets/**/*.svg', 'assets/**/*.png', 'assets/**/*.jpg', 'assets/**/*.jpeg', 'assets/**/*.webp'
         include 'assets/**/*.gif', 'assets/**/*.mp3', 'assets/**/*.wav', 'assets/**/*.ogg', 'assets/**/*.woff', 'assets/**/*.woff2', 'assets/**/*.ttf'

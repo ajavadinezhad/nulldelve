@@ -357,7 +357,7 @@ body:not(.touch-controls-enabled) #horde-status{top:16px!important}
 .touch-controls-enabled #use-skill,.touch-controls-enabled .field-ability{border-radius:0!important}
 
 /* ==========================================================================
-   LEVEL SELECT: "Mission deck" (gapfix-r82)
+   LEVEL SELECT: "Mission deck" (gunswap-r95)
    Big hero picture of the selected operation, a deploy column (difficulty,
    loadout, Deploy, Armory) and a strip of numbered operation tiles.
    Desktop ≥900px: hero | side, strip below. Phone: strip, hero, side, Deploy pinned.
@@ -585,3 +585,24 @@ body:not(.touch-controls-enabled) .player-status .inventory-items #use-skill svg
  .game-menu .lobby-slabs>:last-child:nth-child(even){grid-column:1/-1}
 }
 @media (orientation:landscape) and (max-height:600px){.game-menu .lobby-left{max-width:min(44vw,560px)!important}}
+
+/* r96: in-run Controls help panel (H) re-skinned: charcoal slab, tape top, Bebas title, yellow key chips, hazard buttons. */
+.hud footer#controls-help{background:var(--hz-panel);border:2px solid #000;border-radius:0;box-shadow:var(--hz-shadow);color:var(--hz-white);font:600 14px/1.45 var(--hz-body);padding:24px 18px 18px;gap:10px 14px}
+.hud footer#controls-help::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:var(--hz-tape)}
+.hud footer#controls-help>strong{font-family:var(--hz-display);font-weight:400;font-size:28px;letter-spacing:.05em;line-height:1;color:var(--hz-white);padding-bottom:8px;border-bottom:4px solid var(--hz-yellow)}
+.hud footer#controls-help>span{display:flex;align-items:center;gap:8px;color:var(--hz-white)}
+.hud footer#controls-help kbd{flex:none;min-width:26px;text-align:center;font:800 12px/1 var(--hz-body);letter-spacing:.04em;color:var(--hz-black);background:var(--hz-yellow);border:2px solid #000;border-radius:0;box-shadow:2px 2px 0 #000;padding:4px 6px;margin:0}
+.hud footer#controls-help>p,.hud footer#controls-help .field-ability-help{color:var(--hz-muted)}
+.hud footer#controls-help>button{font-family:var(--hz-display);font-weight:400;font-size:20px;letter-spacing:.06em;text-transform:uppercase;min-height:44px;background:var(--hz-raised);color:var(--hz-white);border:2px solid #000;border-left:8px solid var(--hz-yellow);border-radius:0;box-shadow:var(--hz-shadow-sm);transition:transform .1s}
+.hud footer#controls-help>button:hover{transform:translate(-2px,-2px)}
+.hud footer#controls-help>button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.hud footer#controls-help>button.help-manual{background:var(--hz-yellow);color:var(--hz-black);border-left-color:#000}
+.hud footer#controls-help>.puzzle-hint-button{background:var(--hz-black);color:var(--hz-muted);border-left-color:var(--hz-line)}
+.hud footer#controls-help>.puzzle-hint-text{background:var(--hz-black);border:0;border-left:6px solid var(--hz-yellow);color:var(--hz-white)}
+
+/* r96: first-launch welcome / sign-in card: drop the old navy rounded frame and purple link. */
+#overlay .game-menu.onboarding-shell{background:var(--hz-panel)!important;border:2px solid #000!important;border-radius:0!important;box-shadow:var(--hz-shadow)!important;padding-top:26px!important}
+#overlay .game-menu.onboarding-shell::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:var(--hz-tape)}
+#overlay .game-menu.onboarding-shell .account-panel{box-shadow:none!important;border:0!important;background:transparent!important}
+#overlay .game-menu.onboarding-shell a{color:var(--hz-yellow)!important}
+.game-menu .menu-status:empty{background:transparent!important}

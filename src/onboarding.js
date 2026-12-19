@@ -1,5 +1,5 @@
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r82';
-import {formatKey} from './controls.js?v=gapfix-r82';
+import {compatibleStorage} from './storage-compat.js?v=gunswap-r95';
+import {formatKey} from './controls.js?v=gunswap-r95';
 const LESSONS=['move','aim','push','pull','puzzle','door','fire','reload','ability','loot','checkpoint','armory','medkit','grenade'];
 const BASICS=['move','aim','puzzle','door','fire','reload','ability'];
 // Line icons for training cards (24x24, stroked). Pictures first; words only as one-word captions.
@@ -50,12 +50,12 @@ export function createOnboarding({storage,host,getBindings,getContext=()=>({})})
  door:touch?'Approach a door or console, then tap its contextual Interact button.':`${k('interact')} operates a nearby door or console.`,
  fire:touch?'Push the right stick toward a roach to shoot. Aim help pulls shots onto it, so you can back away while firing.':`Click or ${k('fire')} fires. Aim at a creature; firing slows movement briefly.`,
  reload:touch?'Reload moves rounds from reserve into your magazine. Tap Reload when safe.':`${k('reload')} reloads from reserve. Find a safe moment; it takes time.`,
- ability:getContext().ability?.id==='guard'?`${touch?'Ability icon':k('ability')}: briefly reduces incoming damage. Wait for it to recharge.`:getContext().ability?.id==='demolition'?`${touch?'Ability icon':k('ability')}: a remote blast uses one frag grenade. Keep clear of it.`:touch?'Lightning: a free short escape through the swarm. It needs time to recharge.':`${k('ability')}: a free short escape through the swarm. It needs time to recharge.`,
+ ability:getContext().ability?.id==='guard'?`${touch?'Ability icon':k('ability')}: briefly reduces incoming damage. Wait for it to recharge.`:getContext().ability?.id==='demolition'?`${touch?'Ability icon':k('ability')}: Overdrive. For 5 s you fire faster and shots pierce. No item needed; wait for it to recharge.`:touch?'Lightning: a free short escape through the swarm. It needs time to recharge.':`${k('ability')}: a free short escape through the swarm. It needs time to recharge.`,
  loot:'Walk over ammo cases and medical pouches to collect what you can use.',
  checkpoint:'Checkpoint saved. Continue returns here; you do not need to save manually.',
  armory:'Coins buy weapons, upgrades and supplies at base before your next operation.',
  medkit:touch?'The medkit icon uses one owned kit to restore missing health.':`${k('medkit')} uses one owned medkit to restore missing health.`,
- grenade:touch?'Hold the grenade icon to set range; release to throw. Stay clear of the blast.':`Hold ${k('grenade')} to set throw range; release to throw. Stay clear of the blast.`,
+ grenade:touch?'Hold the grenade button: time slows. Drag to move the ring, release to throw. Stay clear of the blast.':`Hold ${k('grenade')}: time slows. Aim the ring, release to throw. Stay clear of the blast.`,
  }[id];}
  /** Picture version of each lesson: groups of key caps and icons, each with at most one caption word. */
  function visual(id){const b=getBindings(),k=name=>formatKey(b[name]),key=name=>({key:k(name)}),icon=name=>({icon:name});const ability=getContext().ability?.id;
@@ -101,6 +101,6 @@ export function createOnboarding({storage,host,getBindings,getContext=()=>({})})
   if(!known('move'))return draw('move');if(!known('aim'))return draw('aim');const nearCrate=crates.some(crate=>!crate.seated&&Math.hypot(player.x-crate.x,player.z-crate.z)<3);
   if(!puzzle?.solved&&nearCrate&&!known('push'))return draw('push');if(!puzzle?.solved&&nearCrate&&known('push')&&!known('pull'))return draw('pull');if(!puzzle?.solved&&known('push')&&!known('puzzle'))return draw('puzzle');
   if(c.nearInteract&&!known('door'))return draw('door');if(c.combat&&!known('fire'))return draw('fire');if(c.weapon?.ammo<c.weapon?.capacity&&c.weapon?.reserve>0&&!known('reload'))return draw('reload');if(c.items?.medkit>0&&player.hp<player.maxHp&&!known('medkit'))return draw('medkit');if(c.combat&&((c.items?.grenade??0)+(c.items?.fireGrenade??0)>0)&&!known('grenade'))return draw('grenade');
-  if(!c.combat&&c.abilityReady&&(c.ability?.id!=='demolition'||c.items?.grenade>0)&&!known('ability'))return draw('ability');if(!c.combat&&c.lootNearby&&!known('loot'))return draw('loot');if(!c.combat&&c.checkpoint&&puzzle?.solved&&!known('checkpoint'))return draw('checkpoint');if(!c.combat&&c.cash>0&&known('checkpoint')&&!known('armory'))return draw('armory');draw(null);
+  if(!c.combat&&c.abilityReady&&!known('ability'))return draw('ability');if(!c.combat&&c.lootNearby&&!known('loot'))return draw('loot');if(!c.combat&&c.checkpoint&&puzzle?.solved&&!known('checkpoint'))return draw('checkpoint');if(!c.combat&&c.cash>0&&known('checkpoint')&&!known('armory'))return draw('armory');draw(null);
  },serialize:()=>state?JSON.parse(JSON.stringify(state)):null,get active(){return enabled&&!hidden;},get current(){return shown;}};
 }

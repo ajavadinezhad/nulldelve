@@ -2,7 +2,7 @@
  * Gamepad support (standard mapping: Xbox / PlayStation / most Android pads).
  *
  * In a run: left stick moves, right stick aims, RT fires, A dodges, X interacts
- * (hold for crates), B reloads, Y swaps weapon, LB throws a grenade, RB uses the
+ * (hold for crates), B reloads, Y swaps weapon, LB (hold to aim in slow-mo) throws a grenade, RB uses the
  * field ability, D-pad up uses a medkit, D-pad down is the knife, Back opens the
  * map and Start pauses.
  * In menus: D-pad or left stick moves focus (sent as arrow keys), A presses the
@@ -35,7 +35,7 @@ export function createGamepadInput({getPads=()=>globalThis.navigator?.getGamepad
    if(inRun){
     const map={A:'dodge',B:'reload',Y:'weapon',LB:'grenade',RB:'ability',UP:'medkit',DOWN:'knife',BACK:'map',START:'pause'};
     for(const [button,action] of Object.entries(map))if(edge(button))onAction(action);
-    if(edge('X'))onAction('interact');if(release('X'))onAction('interactEnd');
+    if(release('LB'))onAction('grenadeEnd');if(edge('X'))onAction('interact');if(release('X'))onAction('interactEnd');
    }else{
     // Menu navigation: D-pad or stick, with a short repeat when held.
     const dir=b.UP||state.move.z<-.6?'ArrowUp':b.DOWN||state.move.z>.6?'ArrowDown':b.LEFT||state.move.x<-.6?'ArrowLeft':b.RIGHT||state.move.x>.6?'ArrowRight':null;

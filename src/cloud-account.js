@@ -1,5 +1,5 @@
-import {ANDROID_AUTH_REDIRECT} from './native-auth.js?v=gapfix-r82';
-import {normalizePlayerIdentity} from './player-identity.js?v=gapfix-r82';
+import {ANDROID_AUTH_REDIRECT} from './native-auth.js?v=gunswap-r95';
+import {normalizePlayerIdentity} from './player-identity.js?v=gunswap-r95';
 const LIMIT=8*1024*1024;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DAY=/^\d{4}-\d{2}-\d{2}$/,dayValid=value=>typeof value==='string'&&DAY.test(value)&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value,slugValid=value=>typeof value==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(value);

@@ -1,1 +1,39 @@
-:root{color-scheme:dark;font:16px/1.65 system-ui,sans-serif;background:#101620;color:#dbe2ec}body{margin:0}main{max-width:720px;margin:auto;padding:24px 20px 48px}h1{font-size:30px;line-height:1.2}h2{font-size:19px;margin-top:28px}a{color:#efba62;overflow-wrap:anywhere}button,input{font:inherit;min-height:48px;box-sizing:border-box}button{cursor:pointer;background:#263448;border:1px solid #63748b;color:inherit;border-radius:8px;padding:10px 16px;margin:6px 8px 6px 0}input{display:block;width:100%;padding:10px;margin:8px 0 16px;background:#172130;color:inherit;border:1px solid #63748b;border-radius:6px}label{display:block}details{margin-top:24px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center}:focus-visible{outline:2px solid #efba62;outline-offset:3px}
+/* Legal pages (privacy, account deletion) in the HAZARD style: charcoal, hazard yellow, square edges, tape. r96 */
+@font-face{font-family:'Bebas Neue';font-style:normal;font-weight:400;font-display:swap;src:url(../assets/fonts/bebas-neue-400.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(../assets/fonts/barlow-condensed-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:800;font-display:swap;src:url(../assets/fonts/barlow-condensed-800.woff2) format('woff2')}
+:root{color-scheme:dark;--y:#ffc400;--k:#0b0b0a;--p:#1d1c1a;--r:#272522;--l:#3d3a34;--w:#f6f4ee;--m:#b5afa2;--tape:repeating-linear-gradient(-45deg,#ffc400 0 14px,#0b0b0a 14px 28px);font:600 17px/1.6 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;background:radial-gradient(ellipse 90% 70% at 60% 20%,#2c2a26 0,#141311 55%,#0b0b0a 100%) fixed #0b0b0a;color:var(--w)}
+body{margin:0;min-height:100vh;font:inherit}
+body::before,body::after{content:"";position:fixed;left:0;right:0;height:12px;background:var(--tape);z-index:5;pointer-events:none}
+body::before{top:0}body::after{bottom:0}
+main{max-width:760px;margin:40px auto 56px;padding:28px 28px 36px;background:var(--p);border:2px solid #000;box-shadow:8px 8px 0 #000;position:relative}
+main>p:first-of-type{color:var(--m)}
+h1,h2,h3{font-family:'Bebas Neue','Barlow Condensed',Impact,sans-serif;font-weight:400;letter-spacing:.04em;line-height:1.05;color:var(--w)}
+h1{font-size:46px;margin:0 0 6px;padding-bottom:10px;border-bottom:4px solid var(--y)}
+h2{font-size:28px;margin:34px 0 8px;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:12px;height:22px;background:var(--y);flex:none;transform:skewX(-14deg)}
+h3{font-size:22px;margin:22px 0 6px}
+p,li{color:#e6e2d8}ul,ol{padding-left:22px}li{margin:4px 0}li::marker{color:var(--y)}
+strong,b{color:var(--w)}
+a{color:var(--y);text-decoration-thickness:2px;text-underline-offset:3px;overflow-wrap:anywhere}a:hover{color:#ffd640}
+code{background:var(--k);padding:1px 6px;border:1px solid var(--l)}
+button,input,select{font:inherit;min-height:48px;box-sizing:border-box}
+button,.menu-button{cursor:pointer;font-family:'Bebas Neue','Barlow Condensed',Impact,sans-serif!important;font-size:21px!important;font-weight:400!important;letter-spacing:.06em;text-transform:uppercase;background:var(--r)!important;color:var(--w)!important;border:2px solid #000!important;border-left:8px solid var(--y)!important;border-radius:0!important;box-shadow:4px 4px 0 #000!important;padding:8px 18px;margin:6px 8px 6px 0;transition:transform .1s}
+button:hover{transform:translate(-2px,-2px)}button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000!important}
+button.primary,.menu-button.primary{background:var(--y)!important;color:var(--k)!important;border-left-color:#000!important}
+button.danger,.menu-button.danger{background:#ff3b26!important;color:#fff!important;border-left-color:#000!important}
+button:disabled{opacity:.45;transform:none;cursor:default}
+input,select{display:block;width:100%;padding:10px 12px;margin:8px 0 16px;background:var(--k);color:var(--w);border:2px solid var(--l);border-radius:0}
+input:focus{border-color:var(--y);outline:none}
+label{display:block;color:var(--m)}
+details{margin-top:24px;background:var(--k);border:2px solid #000;padding:4px 14px}
+summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-family:'Bebas Neue',Impact,sans-serif;font-size:22px;letter-spacing:.04em}
+:focus-visible{outline:3px solid #fff!important;outline-offset:3px}
+/* Account box on the delete-account page (rendered by account-ui.js) */
+#account{margin:18px 0}
+#account .account-panel,#account section{background:var(--k)!important;border:2px solid #000!important;border-radius:0!important;box-shadow:4px 4px 0 #000!important;padding:16px 18px!important;color:var(--w)!important}
+#account h2,#account h3,#account strong{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.04em}
+#account .menu-description,#account p{color:var(--m)!important}
+#account .menu-button{display:block;width:100%;max-width:420px}
+#status:not(:empty){display:inline-block;background:var(--y);color:var(--k);font-family:'Bebas Neue',Impact,sans-serif;font-size:20px;letter-spacing:.05em;padding:4px 14px;box-shadow:4px 4px 0 #000}
+@media(max-width:600px){main{margin:24px 10px 40px;padding:20px 16px 28px}h1{font-size:36px}}

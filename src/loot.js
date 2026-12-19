@@ -1,6 +1,6 @@
-import {ROACH_VARIANTS} from './roach.js?v=gapfix-r82';
-import {projectileDamage} from './weapon-tuning.js?v=gapfix-r82';
-import {DIFFICULTY_RULES} from './difficulty.js?v=gapfix-r82';
+import {ROACH_VARIANTS} from './roach.js?v=gunswap-r95';
+import {projectileDamage} from './weapon-tuning.js?v=gunswap-r95';
+import {DIFFICULTY_RULES} from './difficulty.js?v=gunswap-r95';
 /** Persistent drops and finite ammunition, independent of rendering. */
 export const RESERVE_LIMITS={rifle:300,pistol:150};
 const MAX_PICKUP_ID=Number.MAX_SAFE_INTEGER-1;
@@ -14,6 +14,11 @@ export function dropSupplyCache(state,x,z,{rifle=60,pistol=12}={}){
  const drop={id:allocatePickupId(state),kind:'ammo',x,z,rifle:Math.max(0,Math.min(RESERVE_LIMITS.rifle,rifle)),pistol:Math.max(0,Math.min(RESERVE_LIMITS.pistol,pistol)),amount:0};
  state.drops.push(drop);return drop;
 }
+/** Rounds of `weapon` worth `units` of unupgraded damage, so a grant is fair across guns
+ * (two carbine magazines and two shotgun magazines are very different amounts of firepower). */
+export function roundsWorth(weapon,units){const value=Math.max(1,(Number(weapon?.baseDamage)||Number(weapon?.damage)||1)*Math.max(1,Number(weapon?.pellets)||1));return Math.max(1,Math.round(Math.max(0,Number(units)||0)/value));}
+/** Damage units in one chest's (or one deployment's) ammo: two carbine magazines and a bit. */
+export const CHEST_AMMO_UNITS=64;
 export function createLootState(saved){
  const state={drops:[],nextId:1,kills:0,supplyBudget:0,supplyClaims:[]};
  if(saved&&Array.isArray(saved.drops)){

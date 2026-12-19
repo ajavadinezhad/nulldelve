@@ -98,3 +98,39 @@
  .result-action-rooms .result-actions-big .result-primary{min-height:48px;font-size:26px!important}
  .result-action-rooms .result-story{display:none}
 }
+/* Perk cards: a looping cartoon of what the perk does replaces the big icon. */
+#perk-pick .perk-panel{max-width:900px}
+#perk-pick .perk-card{gap:8px!important;padding:16px 10px 14px!important}
+#perk-pick .perk-preview{display:block;width:100%;max-width:240px;aspect-ratio:200/112;height:auto;background:#12110e;border:2px solid #000;box-shadow:3px 3px 0 #000;image-rendering:auto}
+#perk-pick .perk-card b .perk-icon{display:inline!important;font-size:.8em!important;margin-right:.25em;text-shadow:2px 2px 0 #000}
+@media (max-height:440px){#perk-pick h2{font-size:26px!important}#perk-pick p{display:none}#perk-pick .perk-card{min-height:0!important;padding:8px 8px 10px!important;gap:4px!important}#perk-pick .perk-preview{max-width:none;width:auto;height:min(30vh,112px)}#perk-pick .perk-card b .perk-icon{font-size:.8em!important}#perk-pick .perk-card small{font-size:13px!important}#perk-pick .perk-pair{font-size:11px!important}}
+@media (max-width:620px){#perk-pick h2{font-size:30px!important}#perk-pick p{margin-bottom:8px!important}#perk-pick .perk-cards{gap:10px!important}#perk-pick .perk-card{min-height:0!important;grid-template-columns:46% 1fr!important;column-gap:10px;row-gap:2px!important;align-items:center;padding:10px!important}#perk-pick .perk-preview{grid-row:span 3;width:100%;max-width:none}#perk-pick .perk-card b{font-size:22px!important}#perk-pick .perk-card small{font-size:14px!important}#perk-pick .perk-pair{font-size:12px!important}}
+@media (max-height:440px){#perk-pick kbd{display:none}}
+
+/* Hive Spread: the room counter becomes a nest counter (purple nest, "3 left"), then a red Heart. */
+.action-rooms #horde-status[data-phase="hive"]{border-color:#b04dff!important}
+.action-rooms #horde-status[data-phase="hive"]::before{background:#c04dff none!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='13' rx='7' ry='5.5'/%3E%3Ccircle cx='4.5' cy='9' r='2.4'/%3E%3Ccircle cx='19.5' cy='9' r='2.4'/%3E%3Ccircle cx='6' cy='19' r='2'/%3E%3Ccircle cx='18' cy='19' r='2'/%3E%3Ccircle cx='12' cy='5' r='2.6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='13' rx='7' ry='5.5'/%3E%3Ccircle cx='4.5' cy='9' r='2.4'/%3E%3Ccircle cx='19.5' cy='9' r='2.4'/%3E%3Ccircle cx='6' cy='19' r='2'/%3E%3Ccircle cx='18' cy='19' r='2'/%3E%3Ccircle cx='12' cy='5' r='2.6'/%3E%3C/svg%3E") center/contain no-repeat}
+.action-rooms #horde-status[data-phase="heart"]{border-color:#ff3b4e!important;color:#ffd7dc!important;animation:hive-heart 1s ease-in-out infinite}
+.action-rooms #horde-status[data-phase="heart"]::before{background:#ff3b4e none!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z'/%3E%3C/svg%3E") center/contain no-repeat}
+@keyframes hive-heart{50%{box-shadow:4px 4px 0 #000,0 0 18px #ff3b4e}}
+.reduced-effects.action-rooms #horde-status[data-phase="heart"]{animation:none}
+/* On phones the counter sits top-centre, clear of the Use button and both thumbs. */
+body.touch-controls-enabled.hive-spread .hud #horde-status{top:calc(8px + env(safe-area-inset-top))!important;bottom:auto!important;left:50%!important;transform:translateX(-50%)!important}
+
+/* r94 picked-perk strip: icon + plain label per perk, tap to explain, flashes when the perk fires */
+#run-perks{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:min(640px,72vw);z-index:6}
+#run-perks .perk-chip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 9px 3px 4px;margin:0;font:700 12px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.04em;color:#fff3c4;background:#15171bee;border:2px solid #000;border-bottom:3px solid var(--hz-yellow,#ffc400);border-radius:0;cursor:pointer;pointer-events:auto;white-space:nowrap;box-shadow:0 2px 0 #000a}
+#run-perks .perk-chip em{font-style:normal}
+#run-perks .perk-chip i{display:grid;place-items:center;width:22px;height:22px;font:900 15px/1 system-ui,sans-serif;font-style:normal;color:#111;background:var(--hz-yellow,#ffc400)}
+#run-perks .perk-chip-rare i{background:#9ff0ff}
+#run-perks .perk-chip-evolved{border-bottom-color:#ff7a1a}
+#run-perks .perk-chip-evolved i{background:#ff7a1a;color:#111}
+#run-perks .perk-chip-count{margin-left:2px;padding:2px 4px;font:800 11px/1 "Barlow Condensed",system-ui,sans-serif;color:#111;background:#fff3c4}
+#run-perks .perk-chip-count[hidden]{display:none}
+#run-perks .perk-chip.perk-chip-fired{animation:perk-chip-fire .5s ease-out}
+@keyframes perk-chip-fire{0%{transform:scale(1.18);background:#ffc400;color:#111;box-shadow:0 0 18px #ffc400}100%{transform:scale(1)}}
+.reduced-effects #run-perks .perk-chip.perk-chip-fired{animation:none;outline:2px solid #ffc400}
+.touch-controls-enabled #run-perks{top:8px;bottom:auto;max-width:min(400px,46vw);gap:3px}
+.touch-controls-enabled #run-perks .perk-chip{min-height:20px;padding:1px 5px 1px 2px;font-size:9.5px;gap:3px;border-width:1px;border-bottom-width:2px}
+.touch-controls-enabled #run-perks .perk-chip i{width:15px;height:15px;font-size:10px}
+.touch-controls-enabled #run-perks .perk-chip-count{font-size:9px;padding:1px 3px}

@@ -1,0 +1,96 @@
+/* Daily Breach screen (daily-r95): hazard look. Injected by daily-board-ui.js, loads after hazard.css.
+   Wide screens: twist hero on the left, top times on the right. Narrow screens: stacked. */
+.game-menu .daily-screen{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(320px,1.25fr);gap:22px;align-items:start;max-width:1100px}
+@media (max-width:700px) and (orientation:portrait){.game-menu .daily-screen{grid-template-columns:1fr;gap:16px}.game-menu .daily-hero{position:relative}}
+
+/* ---- Hero: twist picture, chips, big Play ---- */
+.game-menu .daily-hero{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:auto 1fr;gap:14px 16px;padding:18px 18px 20px;background:var(--hz-panel);border:2px solid #000;box-shadow:var(--hz-shadow);overflow:hidden}
+.game-menu .daily-hero::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:var(--hz-tape)}
+.game-menu .daily-hero-badge{margin-top:8px;width:92px;height:92px;display:grid;place-items:center;background:var(--hz-yellow);border:3px solid #000;box-shadow:var(--hz-shadow-sm);transform:skewX(-8deg)}
+.game-menu .daily-hero-icon{width:62px;height:62px;transform:skewX(8deg);fill:none;stroke:var(--hz-black);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.game-menu .daily-hero.done .daily-hero-badge{background:var(--hz-raised)}
+.game-menu .daily-hero.done .daily-hero-icon{stroke:var(--hz-yellow)}
+.game-menu .daily-hero-copy{margin-top:8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.game-menu .daily-hero-kicker{font-family:var(--hz-display);font-size:16px;letter-spacing:.12em;color:var(--hz-yellow)}
+.game-menu .daily-hero-twist{font-family:var(--hz-display);font-weight:400;font-size:44px;line-height:.95;letter-spacing:.03em;color:var(--hz-white);text-transform:uppercase;text-shadow:3px 3px 0 #000}
+.game-menu .daily-hero-rule{font-family:var(--hz-body);font-size:15px;color:var(--hz-muted);margin-top:4px}
+.game-menu .daily-hero-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.game-menu .daily-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;font-family:var(--hz-display);font-size:16px;letter-spacing:.06em;text-transform:uppercase;background:var(--hz-black);color:var(--hz-white);border:2px solid #000}
+.game-menu .daily-chip b{font-weight:400}
+.game-menu .daily-chip-icon{width:16px;height:16px;fill:none;stroke:var(--hz-yellow);stroke-width:2.4;stroke-linecap:round}
+.game-menu .daily-chip-timer{color:var(--hz-yellow)}
+.game-menu .daily-chip-status.ready{background:var(--hz-green);color:var(--hz-black)}
+.game-menu .daily-chip-status.used{background:var(--hz-raised);color:var(--hz-muted)}
+.game-menu .daily-hero-play{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:14px;min-height:64px;margin-top:4px;padding:0 24px;border:3px solid #000!important;border-radius:0!important;background:var(--hz-yellow)!important;color:var(--hz-black)!important;box-shadow:var(--hz-shadow);transform:skewX(-10deg);cursor:pointer;transition:transform .08s,box-shadow .08s,background .08s}
+.game-menu .daily-hero-play>*{transform:skewX(10deg)}
+.game-menu .daily-hero-play:hover{background:var(--hz-yellow-hot)!important;transform:skewX(-10deg) translate(3px,-2px);box-shadow:9px 8px 0 #000}
+.game-menu .daily-hero-play:active{transform:skewX(-10deg) translate(4px,4px);box-shadow:2px 2px 0 #000}
+.game-menu .daily-hero-play:focus-visible{outline:3px solid var(--hz-white);outline-offset:3px}
+.game-menu .daily-hero-play-arrow{width:0;height:0;border-left:22px solid var(--hz-black);border-top:14px solid transparent;border-bottom:14px solid transparent}
+.game-menu .daily-hero-play-label{font-family:var(--hz-display);font-size:40px;letter-spacing:.1em;text-transform:uppercase;line-height:1}
+.game-menu .daily-hero.done .daily-hero-play{background:var(--hz-white)!important}
+
+/* ---- Board ---- */
+.game-menu .daily-board{display:grid;gap:8px;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+.game-menu .daily-board-head{display:flex;align-items:center;gap:10px;padding-bottom:6px;border-bottom:4px solid var(--hz-yellow)}
+.game-menu .daily-board-head-icon{width:28px;height:28px;fill:none;stroke:var(--hz-yellow);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.game-menu .daily-board-head-title{font-family:var(--hz-display);font-size:28px;letter-spacing:.08em;color:var(--hz-white);text-transform:uppercase}
+.game-menu .daily-board-list{list-style:none;margin:0;padding:0 8px 8px 0;display:grid;gap:7px}
+.game-menu .daily-board .daily-board-row{display:grid;grid-template-columns:52px 40px 1fr auto;align-items:center;gap:12px;min-height:54px;padding:0 16px 0 0!important;background:var(--hz-panel)!important;border:2px solid #000!important;border-radius:0!important;box-shadow:var(--hz-shadow-sm);outline:0}
+.game-menu .daily-board-rank{align-self:stretch;display:grid;place-items:center;background:var(--hz-black);border-right:2px solid #000;font-family:var(--hz-display);font-size:26px;color:var(--hz-muted);text-align:center;font-variant-numeric:tabular-nums}
+.game-menu .daily-board-row.gold .daily-board-rank{background:var(--hz-yellow);color:var(--hz-black)}
+.game-menu .daily-board-row.silver .daily-board-rank{background:#d9d6cf;color:var(--hz-black)}
+.game-menu .daily-board-row.bronze .daily-board-rank{background:#c9803f;color:var(--hz-black)}
+.game-menu .daily-board-row.gold{border-left:0!important;min-height:62px}
+.game-menu .daily-board-row.gold .daily-board-rank{font-size:34px}
+.game-menu .daily-board-avatar{width:36px;height:36px;border-radius:0;border:2px solid #000;background:var(--hz-raised)}
+.game-menu .daily-board-name{display:flex;flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:0 10px;min-width:0}
+.game-menu .daily-board-name strong{font-family:var(--hz-display);font-weight:400;font-size:22px;letter-spacing:.05em;color:var(--hz-white);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.game-menu .daily-board-name small{font-family:var(--hz-body);font-size:13px;color:var(--hz-muted)}
+.game-menu .daily-board-you{font-family:var(--hz-display);font-weight:400;font-size:14px;letter-spacing:.1em;padding:1px 7px;background:var(--hz-black);color:var(--hz-yellow);text-transform:uppercase}
+.game-menu .daily-board-time{font-family:var(--hz-display);font-size:26px;letter-spacing:.04em;color:var(--hz-yellow);font-variant-numeric:tabular-nums}
+.game-menu .daily-board .daily-board-row.mine{background:var(--hz-yellow)!important}
+.game-menu .daily-board-row.mine .daily-board-name strong,.game-menu .daily-board-row.mine .daily-board-time{color:var(--hz-black);text-shadow:none}
+.game-menu .daily-board-row.mine .daily-board-name small{color:#3a3320}
+.game-menu .daily-board-row.mine:not(.gold):not(.silver):not(.bronze) .daily-board-rank{color:var(--hz-yellow)}
+
+/* Empty, offline, loading and error states: one picture and one line. */
+.game-menu .daily-board .daily-board-note{display:flex;align-items:center;gap:16px;margin:0;padding:18px;background:var(--hz-panel);border:2px solid #000;box-shadow:var(--hz-shadow-sm)}
+.game-menu .daily-board-note p{margin:0;font-family:var(--hz-display);font-size:24px;letter-spacing:.04em;color:var(--hz-white)}
+.game-menu .daily-note-icon{flex:none;width:46px;height:46px;fill:none;stroke:var(--hz-yellow);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.game-menu .daily-note-loading .daily-note-icon{animation:daily-spin 1s linear infinite}
+.game-menu .daily-note-error .daily-note-icon{stroke:var(--hz-red)}
+@keyframes daily-spin{to{transform:rotate(360deg)}}
+
+/* Guest link banner: tape edge, link picture, yellow button. */
+.game-menu .daily-board .daily-link-banner{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 22px;position:relative;background:var(--hz-raised)!important;border:2px solid #000!important;border-radius:0!important;box-shadow:var(--hz-shadow-sm)}
+.game-menu .daily-link-banner::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--hz-tape)}
+.game-menu .daily-link-icon{flex:none;width:26px;height:26px;fill:none;stroke:var(--hz-yellow);stroke-width:2.2;stroke-linecap:round}
+.game-menu .daily-link-copy{flex:1;font-family:var(--hz-body);font-size:15px;color:var(--hz-white)}
+.game-menu .daily-link-button{flex:none;min-height:40px;padding:0 20px;font-family:var(--hz-display);font-size:22px;letter-spacing:.08em;text-transform:uppercase;background:var(--hz-yellow)!important;color:var(--hz-black)!important;border:2px solid #000!important;border-radius:0!important;box-shadow:3px 3px 0 #000;cursor:pointer}
+.game-menu .daily-link-button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+
+/* Phones held sideways: tighter hero, smaller type, board scrolls beside it. */
+@media (orientation:landscape) and (max-height:520px){
+ .game-menu .daily-screen{grid-template-columns:minmax(240px,.85fr) minmax(300px,1.2fr);gap:14px}
+ .game-menu .daily-hero{grid-template-columns:auto 1fr;gap:8px 12px;padding:14px 12px 14px}
+ .game-menu .daily-hero-badge{width:64px;height:64px}
+ .game-menu .daily-hero-icon{width:44px;height:44px}
+ .game-menu .daily-hero-twist{font-size:32px}
+ .game-menu .daily-hero-rule{display:none}
+ .game-menu .daily-hero-chips{margin-top:6px}
+ .game-menu .daily-chip{font-size:14px;padding:2px 7px}
+ .game-menu .daily-hero-play{min-height:52px}
+ .game-menu .daily-hero-play-label{font-size:32px}
+ .game-menu .daily-board-head-title{font-size:22px}
+ .game-menu .daily-board .daily-board-row{grid-template-columns:42px 32px 1fr auto;min-height:44px;gap:10px}
+ .game-menu .daily-board-row.gold{min-height:48px}
+ .game-menu .daily-board-avatar{width:30px;height:30px}
+ .game-menu .daily-board-rank{font-size:22px}
+ .game-menu .daily-board-row.gold .daily-board-rank{font-size:28px}
+ .game-menu .daily-board-name strong{font-size:19px}
+ .game-menu .daily-board-name small{display:none}
+ .game-menu .daily-board-time{font-size:22px}
+ .game-menu .daily-link-copy{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){.game-menu .daily-note-loading .daily-note-icon{animation:none}}

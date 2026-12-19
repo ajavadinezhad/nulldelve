@@ -11,7 +11,7 @@ export function createHaptics({enabled=()=>true}={}){
   const ms=PATTERNS[kind];if(!ms||!enabled())return false;
   const now=globalThis.performance?.now?.()??Date.now();if(now-last<60&&kind!=='boss')return false;last=now;
   try{if(globalThis.NulldelveNative?.vibrate){globalThis.NulldelveNative.vibrate(ms);return true;}}catch{}
-  try{if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function'&&matchMedia?.('(pointer:coarse)').matches)return navigator.vibrate(ms);}catch{}
+  try{if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function'&&navigator.userActivation?.hasBeenActive!==false&&matchMedia?.('(pointer:coarse)').matches)return navigator.vibrate(ms);}catch{}
   return false;
  }
  return {buzz};

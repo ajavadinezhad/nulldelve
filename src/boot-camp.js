@@ -1,8 +1,8 @@
 import * as THREE from '../vendor/three.module.js';
-import {CRATE_SIZE} from './pressure-puzzle.js?v=gapfix-r82';
-import {trainingIcon,markTrainingBasicsDone} from './onboarding.js?v=gapfix-r82';
-import {formatKey} from './controls.js?v=gapfix-r82';
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r82';
+import {CRATE_SIZE} from './pressure-puzzle.js?v=gunswap-r95';
+import {trainingIcon,markTrainingBasicsDone} from './onboarding.js?v=gunswap-r95';
+import {formatKey} from './controls.js?v=gunswap-r95';
+import {compatibleStorage} from './storage-compat.js?v=gunswap-r95';
 /**
  * Boot Camp: a short training wing played once before Breach. Every step is
  * gated by a real action; nothing here grants persistent items, cash or XP.
@@ -95,7 +95,7 @@ const CARD={
 };
 /** Action Boot Camp prompts: one icon row and one or two words, shown briefly at the top. */
 const PROMPT={
- shoot:{title:'Shoot',icons:b=>[['keys',['moveUp','moveLeft','moveDown','moveRight']],['icon','mouse'],['icon','aim']],touch:[['icon','stick'],['icon','aim']]},
+ shoot:{title:'Shoot',touchTitle:'Move + shoot',icons:b=>[['keys',['moveUp','moveLeft','moveDown','moveRight']],['icon','mouse'],['icon','aim']],touch:[['icon','stick'],['icon','walk'],['icon','stick'],['icon','aim']]},
  reload:{title:'Reload',touchTitle:'Auto reload',icons:()=>[['key','reload'],['icon','ammo']],touch:[['icon','ammo']]},
  ability:{title:'Dash',icons:()=>[['key','ability'],['icon','bolt']],touch:[['icon','tap'],['icon','bolt']]},
 };

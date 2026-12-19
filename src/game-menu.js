@@ -1,21 +1,25 @@
 import {playerLevel} from './player-level.js';
-import {avatarPath,operatorAccessReady} from './player-identity.js?v=gapfix-r82';
-import {renderAccount} from './account-ui.js?v=gapfix-r82';
-import {FIELD_SKILLS,SKILL_BRANCHES,SKILL_NODES,trainingPoints,skillLearnable,fieldSkillUnlocked,fieldSkillEffects} from './field-skills.js?v=gapfix-r82';
-import {compatibleStorage} from './storage-compat.js?v=gapfix-r82';
-import {formatDuration,operationRecordKey} from './operation-records.js?v=gapfix-r82';
-import {createCampaignMap} from './campaign-map.js?v=gapfix-r82';
-import {CAMPAIGN_OPERATIONS,isCampaignOperationUnlocked} from './campaign-operations.js?v=gapfix-r82';
-import {createItemIcon} from './item-icons.js?v=gapfix-r82';
-import {buildMissionPreview} from './mission-previews.js?v=gapfix-r82';
-import {renderShop} from './shop-ui.js?v=gapfix-r82';
-import {renderDailyCard,renderDailyTile,renderDailyBoard} from './daily-board-ui.js?v=gapfix-r82';
-import {operatorPortrait} from './lobby-art.js?v=gapfix-r82';
-import {operatorPower,REQUIRED_POWER,powerStatus} from './power.js?v=gapfix-r82';
-import {rankFromXP,RANK_PATH,RANK_GLYPHS,MAX_RANK,pendingRankPicks,rankOption} from './rank.js?v=gapfix-r82';
-import {normalizeSettings,DEFAULT_BINDINGS,ACTION_LABELS,BINDING_ACTIONS,validateBinding,formatKey} from './controls.js?v=gapfix-r82';
+import {avatarPath,operatorAccessReady} from './player-identity.js?v=gunswap-r95';
+import {renderAccount} from './account-ui.js?v=gunswap-r95';
+import {FIELD_SKILLS,SKILL_BRANCHES,SKILL_NODES,trainingPoints,skillLearnable,fieldSkillUnlocked,fieldSkillEffects} from './field-skills.js?v=gunswap-r95';
+import {compatibleStorage} from './storage-compat.js?v=gunswap-r95';
+import {formatDuration,operationRecordKey} from './operation-records.js?v=gunswap-r95';
+import {createCampaignMap} from './campaign-map.js?v=gunswap-r95';
+import {CAMPAIGN_OPERATIONS,isCampaignOperationUnlocked} from './campaign-operations.js?v=gunswap-r95';
+import {createItemIcon} from './item-icons.js?v=gunswap-r95';
+import {buildMissionPreview} from './mission-previews.js?v=gunswap-r95';
+import {renderShop} from './shop-ui.js?v=gunswap-r95';
+import {renderDailyCard,renderDailyTile,renderDailyBoard,renderDailyHero} from './daily-board-ui.js?v=gunswap-r95';
+import {operatorPortrait} from './lobby-art.js?v=gunswap-r95';
+import {operatorPower,REQUIRED_POWER,powerStatus} from './power.js?v=gunswap-r95';
+import {rankFromXP,RANK_PATH,RANK_GLYPHS,MAX_RANK,pendingRankPicks,rankOption} from './rank.js?v=gunswap-r95';
+import {objectiveCue,operationIntel} from './visual-pass.js?v=gunswap-r95';
+import {createRankPreviewPlayer} from './rank-preview.js?v=gunswap-r95';
+const rankPreviews=typeof document!=='undefined'&&typeof createRankPreviewPlayer==='function'?createRankPreviewPlayer({still:()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches}):{create:()=>null,play(){},stop(){}};
+const rankPreview=id=>{const canvas=rankPreviews.create(id);return canvas?[canvas]:[];};
+import {normalizeSettings,DEFAULT_BINDINGS,ACTION_LABELS,BINDING_ACTIONS,validateBinding,formatKey} from './controls.js?v=gunswap-r95';
 /** Kept in step with the ?v= cache string, so the footer always names the running build. */
-const BUILD_TAG='gapfix-r82';
+const BUILD_TAG='gunswap-r95';
 const SETTINGS_KEY='nulldelve.settings.v1';
 const DEFAULT_SETTINGS=normalizeSettings();
 const MISSIONS=[
@@ -56,7 +60,7 @@ function skillIcon(node){const paths={armory:'menu-armory',move:'skill-mobility'
 function formatTime(value){if(!value)return 'Time unavailable';try{const date=new Date(value);return Number.isNaN(date.getTime())?'Time unavailable':date.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}catch{return 'Time unavailable';}}
 
 /** DOM-only game menu. The owning game controls gameplay, save storage and settings effects. */
-export function createGameMenu({overlay,onNewGame=()=>{},onPrepareOperation=()=>{},onAccountAction=async()=>{},onExportBackup=null,onPreviewBackup=null,onImportBackup=null,onContinue=()=>{},onLoad=()=>{},onLoadCheckpoint=()=>{},onSave=()=>{},onPurchase=()=>{},onFieldSkill=()=>{},onRespecFieldSkills=null,onRankPick=async()=>({ok:false}),onResume=()=>{},onClose=()=>{},onSettings=()=>{},onDailyPlay=()=>false,onDailyBoard=async()=>({offline:true,board:null}),onMainOpen=()=>{},onCareer=null,onHorde=null,careerBadge=()=>0,getStatus=()=>({active:false,slots:[],canContinue:false})}){
+export function createGameMenu({overlay,onNewGame=()=>{},onPrepareOperation=()=>{},onAccountAction=async()=>{},onExportBackup=null,onPreviewBackup=null,onImportBackup=null,onContinue=()=>{},onLoad=()=>{},onLoadCheckpoint=()=>{},onSave=()=>{},onPurchase=()=>{},onFieldSkill=()=>{},onRespecFieldSkills=null,onRankPick=async()=>({ok:false}),onResume=()=>{},onClose=()=>{},onSettings=()=>{},onDailyPlay=()=>false,onDailyBoard=async()=>({offline:true,board:null}),onMainOpen=()=>{},onCareer=null,onManual=null,onResetCrates=null,canResetCrates=()=>false,onHorde=null,hordeBest=()=>0,careerBadge=()=>0,getStatus=()=>({active:false,slots:[],canContinue:false})}){
  const settings=readSettings();
  const previousDifficulty=status().config?.difficulty;
  let open=false,view='main',mission='campaign',operation=CAMPAIGN_OPERATIONS[0].id,difficulty=['easy','normal','hard'].includes(previousDifficulty)?previousDifficulty:'normal',statusText='',busy=false,returnView='main',previousFocus=null,settingsTab='controls',shopTab='weapons',shopSelectedWeapon=null,shopDetailTab='upgrades',selectedSkill=null,selectedSkillBranch=null,backupPreview=null,backupFilename='',keyboardOpen=null;
@@ -80,7 +84,7 @@ export function createGameMenu({overlay,onNewGame=()=>{},onPrepareOperation=()=>
  function actions(){const row=element('div','menu-actions');content.append(row);return row;}
  function openPanel(next,home=view){returnView=home==='pause'?'pause':'main';changeView(next);}
  async function prepareView(next,back='main'){await action(async()=>{const result=await onPrepareOperation();if(result===false||result?.ok===false)return result;returnView=back;view=next;if(next==='campaign-map'){const done=status().completedOperations??[];operation=CAMPAIGN_OPERATIONS.find(item=>!done.includes(item.id)&&isCampaignOperationUnlocked(item.id,done))?.id??operation;}return result;},[],{close:false});}
- function homeAction(row,label,callback,detail,primary=false){const control=button('',callback,`menu-button home-action${primary?' primary':''}`);control.append(element('strong','',label));if(detail)control.append(element('small','',detail));const symbols={'Continue':'play','Resume':'play','New operation':'operation','Armory':'armory','Saved games':'saves','Save / load':'saves','Settings':'settings','Main menu':'home'},icon=element('img','menu-action-icon');icon.src='./assets/menu-'+(symbols[label]??'operation')+'.svg';icon.alt='';icon.setAttribute('aria-hidden','true');icon.width=32;icon.height=32;control.append(icon);row.append(control);return control;}
+ function homeAction(row,label,callback,detail,primary=false){const control=button('',callback,`menu-button home-action${primary?' primary':''}`);control.append(element('strong','',label));if(detail)control.append(element('small','',detail));const symbols={'Continue':'play','Resume':'play','New operation':'operation','Armory':'armory','Saved games':'saves','Save / load':'saves','Settings':'settings','Main menu':'home','How to play':'notes'},icon=element('img','menu-action-icon');icon.src='./assets/menu-'+(symbols[label]??'operation')+'.svg';icon.alt='';icon.setAttribute('aria-hidden','true');icon.width=32;icon.height=32;control.append(icon);row.append(control);return control;}
  function latestSave(current){return current.checkpoint??null;}
  /** The welcome or link-conflict popup that must be answered before anything else. */
  function gate(current=status()){return current.linkConflict?'link-conflict':current.loginRequired&&!operatorAccessReady(current.cloud)?'welcome':null;}
@@ -102,11 +106,12 @@ export function createGameMenu({overlay,onNewGame=()=>{},onPrepareOperation=()=>
   stats.append(rankChip,powerChip,coins);lobby.append(stats);
   // Career: missions, achievements, specialists, outfits and the bestiary (src/features/career-ui.js).
   if(onCareer){const waiting=Number(careerBadge())||0,career=button('',()=>onCareer(),'lobby-career'+(waiting?' has-pick':''));career.dataset.focusKey='lobby-career';career.setAttribute('aria-label',`Career: missions and achievements${waiting?`, ${waiting} reward${waiting===1?'':'s'} to collect`:''}`);career.append(element('b','','CAREER'));if(waiting)career.append(element('em','lobby-rank-pick',String(Math.min(9,waiting))));stats.prepend(career);}
+  // How to play: the picture manual (src/how-to-play.js), always one tap away.
+  if(onManual){const help=button('?',()=>onManual(),'lobby-manual');help.dataset.focusKey='lobby-manual';help.setAttribute('aria-label','How to play');help.title='How to play';stats.prepend(help);}
   const left=element('div','lobby-left');lobby.append(left);
   const resume=!!current.active,resumeSave=!resume&&!!current.canContinue,next=nextOperation(current);
   const shownId=(resume||resumeSave)&&CAMPAIGN_OPERATIONS.some(item=>item.id===(current.checkpoint?.operation??current.config?.operation))?(current.checkpoint?.operation??current.config?.operation):next.id;
   const shown=CAMPAIGN_OPERATIONS.find(item=>item.id===shownId)??next,number=String(CAMPAIGN_OPERATIONS.indexOf(shown)+1).padStart(2,'0');
-  left.append(element('p','lobby-tag',`OPERATION ${number} · ${String(shown.name??'').toUpperCase()}`));
   const logo=element('h1','lobby-logo');logo.append(element('span','logo-null','NULL'),element('span','logo-delve','DELVE'));left.append(logo);
   const slabs=element('nav','lobby-slabs');slabs.setAttribute('aria-label','Menu');left.append(slabs);
   const label=resume?'Resume':resumeSave?'Continue':'Deploy';
@@ -114,31 +119,36 @@ export function createGameMenu({overlay,onNewGame=()=>{},onPrepareOperation=()=>
   play.dataset.focusKey='lobby-play';
   const need=neededPower(shown.id,difficulty),powerState=powerStatus(powerValue,need);play.className+=' power-'+powerState;play.setAttribute('aria-label',`${label}: operation ${number}, ${shown.name}, power ${powerValue} of ${need}`);
   const bar=element('span','lobby-play-bar slab-label');const triangle=element('i','lobby-play-icon');triangle.setAttribute('aria-hidden','true');bar.append(triangle,element('strong','',label));
-  play.append(bar,powerBadge(powerValue,need,'lobby-power-need'));slabs.append(play);
+  // The two ways to play sit side by side at the top: the campaign operation and endless Horde waves.
+  const kickerText=(long,short)=>{const k=element('span','kicker-text');k.append(element('span','k-long',long),element('span','k-short',short));return k;};
+  const modes=element('div','lobby-modes'+(onHorde?'':' single'));slabs.append(modes);
+  const playKicker=element('span','lobby-mode-kicker');playKicker.setAttribute('aria-hidden','true');playKicker.append(kickerText(`OPERATION ${number}`,`OP ${number}`),powerBadge(powerValue,need,'lobby-power-need'));
+  play.append(playKicker,bar);modes.append(play);
+  const daily=current.daily;
+  if(onHorde){const open=true,best=Math.max(0,Math.floor(Number(hordeBest())||0)),horde=button('',()=>{if(open)return action(onHorde);},'lobby-horde slab slab-primary lobby-mode-horde'+(open?'':' locked'));horde.dataset.focusKey='lobby-horde';horde.title=open?'Horde: endless waves':'Horde unlocks after operation 01';horde.setAttribute('aria-label',open?`Horde: endless waves${best?`, best wave ${best}`:''}`:horde.title);if(!open)horde.setAttribute('aria-disabled','true');
+   const kicker=element('span','lobby-mode-kicker');kicker.setAttribute('aria-hidden','true');kicker.append(open?kickerText('ENDLESS WAVES','WAVES'):kickerText('CLEAR OP 01','OP 01 FIRST'));if(open)kicker.append(element('b','lobby-horde-best',best?`BEST ${best}`:'NEW'));
+   const hbar=element('span','lobby-play-bar slab-label');const glyph=element('i',open?'lobby-horde-icon':'lobby-horde-lock',open?'∞':'');glyph.setAttribute('aria-hidden','true');hbar.append(glyph,element('strong','','HORDE'));horde.append(kicker,hbar);modes.append(horde);}
   for(const [text,hidden,key,callback] of [['OPERATIONS','New operation','operation',()=>prepareView('campaign-map')],['ARMORY','Armory','armory',()=>{shopTab=shopTab==='rank'?'weapons':shopTab;return prepareView('armory');}]]){const control=button('',callback,'lobby-rail-button slab');control.title=hidden==='New operation'?'Operations':hidden;control.setAttribute('aria-label',control.title);control.dataset.focusKey='lobby-'+key;control.append(element('span','slab-label',text),hiddenLabel(hidden));slabs.append(control);}
   // Daily Breach appears only once Operation 1 has been cleared; before that a locked slab shows it is coming.
-  const daily=current.daily;
-  // Daily Breach and Horde share one row; both open after operation 01.
-  const pair=onHorde?element('div','lobby-pair'):null;if(pair)slabs.append(pair);const dailyHost=pair??slabs;
+  const dailyHost=slabs;
   if(daily?.unlocked&&typeof renderDailyTile!=='undefined')renderDailyTile(dailyHost,{challenge:daily.challenge,msLeft:daily.msLeft,status:daily.status,onPlay:()=>action(onDailyPlay),onBoard:()=>openDailyBoard()});
   else{const locked=element('div','daily-tile locked');locked.setAttribute('aria-label','Daily Breach unlocks after operation 01');const lock=element('span','daily-tile-lock');lock.setAttribute('aria-hidden','true');locked.append(lock,element('span','daily-tile-name','Daily Breach'));dailyHost.append(locked);}
-  if(onHorde){const open=daily?.unlocked,horde=button('',()=>{if(open)return action(onHorde);},'lobby-rail-button slab lobby-horde'+(open?'':' locked'));horde.dataset.focusKey='lobby-horde';horde.title=open?'Horde: endless waves':'Horde unlocks after operation 01';horde.setAttribute('aria-label',horde.title);if(!open)horde.setAttribute('aria-disabled','true');horde.append(element('span','slab-label','HORDE'),hiddenLabel('Horde'));pair.append(horde);}
   const settingsSlab=button('',()=>openPanel('settings','main'),'lobby-rail-button slab');settingsSlab.title='Settings';settingsSlab.setAttribute('aria-label','Settings');settingsSlab.dataset.focusKey='lobby-settings';settingsSlab.append(element('span','slab-label','SETTINGS'),hiddenLabel('Settings'));slabs.append(settingsSlab);
   const stage=element('div','lobby-stage');stage.setAttribute('aria-hidden','true');const roach=element('img','lobby-roach');roach.src='./assets/hazard-roach.svg';roach.alt='';roach.draggable=false;stage.append(roach);lobby.append(stage);
  }
  /** Full-screen rank-up: "RANK 3" and two big cards. Pick one (click, tap or 1/2). Escape = later. */
  function drawRankUp(current){
-  const rank=rankFromXP(current.xp),pending=pendingRankPicks(current.rankPicks,rank.rank),step=RANK_PATH.find(item=>item.rank===pending[0]);
+  rankPreviews.stop();const rank=rankFromXP(current.xp),pending=pendingRankPicks(current.rankPicks,rank.rank),step=RANK_PATH.find(item=>item.rank===pending[0]);
   if(!step){content.append(element('p','menu-description','No unlock to pick.'));return;}
   const panel=element('section','rank-up');panel.setAttribute('aria-label',`Rank ${step.rank}: pick one of two unlocks`);
   panel.append(element('p','rank-up-tag',pending.length>1?`RANK UP · ${pending.length} PICKS WAITING`:'RANK UP'),element('h2','rank-up-title',`RANK ${step.rank}`),element('p','rank-up-hint','PICK ONE · SWAP FREE IN THE ARMORY'));
   const cards=element('div','rank-up-cards');
-  step.options.forEach((option,index)=>{const card=button('',()=>action(onRankPick,[step.rank,option.id],{close:false,message:`${option.name} unlocked.`}),'rank-card');card.dataset.focusKey='rank-card-'+option.id;card.dataset.rankKey=String(index+1);card.setAttribute('aria-label',`${option.name}: ${option.text} (key ${index+1})`);card.append(element('kbd','rank-card-key',String(index+1)),rankGlyph(option.icon,'rank-card-glyph'),element('strong','rank-card-name',option.name),element('span','rank-card-text',option.text));cards.append(card);if(index===0)cards.append(element('span','rank-up-or','OR'));});
-  panel.append(cards);const later=button('Later',()=>{rankUpDeferred=true;changeView('main');},'rank-up-later');later.dataset.focusKey='rank-up-later';panel.append(later);content.append(panel);
+  step.options.forEach((option,index)=>{const card=button('',()=>action(onRankPick,[step.rank,option.id],{close:false,message:`${option.name} unlocked.`}),'rank-card');card.dataset.focusKey='rank-card-'+option.id;card.dataset.rankKey=String(index+1);card.setAttribute('aria-label',`${option.name}: ${option.text} (key ${index+1})`);card.append(element('kbd','rank-card-key',String(index+1)),rankGlyph(option.icon,'rank-card-glyph'),...rankPreview(option.id),element('strong','rank-card-name',option.name),element('span','rank-card-text',option.text));cards.append(card);if(index===0)cards.append(element('span','rank-up-or','OR'));});
+  panel.append(cards);(typeof queueMicrotask==='function'?queueMicrotask:f=>f())(()=>rankPreviews.play());const later=button('Later',()=>{rankUpDeferred=true;changeView('main');},'rank-up-later');later.dataset.focusKey='rank-up-later';panel.append(later);content.append(panel);
  }
  /** Armory → Rank: the whole path. Taken side is yellow, the other side can be swapped in for free. */
  function drawRankPath(current){
-  const rank=rankFromXP(current.xp),picks=current.rankPicks??{},path=element('section','rank-path');path.setAttribute('aria-label','Rank path');
+  rankPreviews.stop();const rank=rankFromXP(current.xp),picks=current.rankPicks??{},path=element('section','rank-path');path.setAttribute('aria-label','Rank path');
   const head=element('div','rank-path-head');const meter=element('i','lobby-xp');const fill=element('span');fill.style.width=Math.round(100*rank.xp/Math.max(1,rank.next))+'%';meter.append(fill);
   head.append(element('b','rank-path-rank',`RANK ${rank.rank}`),meter,element('small','',rank.max?'MAX RANK':`${rank.xp} / ${rank.next} XP`));path.append(head);
   if(current.dailyRun)path.append(element('p','rank-path-note','Daily Breach: everyone fights with no rank unlocks.'));
@@ -149,24 +159,28 @@ export function createGameMenu({overlay,onNewGame=()=>{},onPrepareOperation=()=>
     const card=button('',()=>{if(state==='locked'||state==='taken')return;return action(onRankPick,[step.rank,option.id],{close:false,message:state==='other'?`Swapped to ${option.name}.`:`${option.name} unlocked.`});},'rank-option rank-'+state);
     card.dataset.focusKey='rank-option-'+option.id;card.disabled=state==='locked'||state==='taken';
     card.setAttribute('aria-label',`Rank ${step.rank}, ${option.name}: ${option.text} ${state==='taken'?'(taken)':state==='other'?'(swap for free)':state==='open'?'(pick)':'(locked)'}`);
-    card.append(rankGlyph(state==='locked'?'lock':option.icon,'rank-option-glyph'),element('strong','',option.name),element('small','',state==='taken'?'TAKEN':state==='other'?'SWAP · FREE':state==='open'?'PICK':`RANK ${step.rank}`));row.append(card);
+    card.append(rankGlyph(state==='locked'?'lock':option.icon,'rank-option-glyph'),...rankPreview(option.id),element('strong','',option.name),element('small','',state==='taken'?'TAKEN':state==='other'?'SWAP · FREE':state==='open'?'PICK':`RANK ${step.rank}`));row.append(card);
    }
    path.append(row);
   }
-  content.append(path);
+  content.append(path);(typeof queueMicrotask==='function'?queueMicrotask:f=>f())(()=>rankPreviews.play());
  }
  function openDailyBoard(){fetchDailyBoard();openPanel('daily-board',view==='pause'?'pause':'main');}
  function fetchDailyBoard(){const day=status().daily?.challenge?.day??null;dailyBoard={day,loading:true};Promise.resolve().then(()=>onDailyBoard()).then(result=>{if(dailyBoard?.day!==day)return;dailyBoard={day,...result};},error=>{if(dailyBoard?.day!==day)return;dailyBoard={day,error:typeof error?.message==='string'&&error.message.trim()?error.message:'The board could not be loaded. Try again shortly.'};}).finally(()=>{if(open&&view==='daily-board')render(false);});}
  function drawDailyBoard(current){
   heading('','Daily Breach');const daily=current.daily;
-  if(daily?.challenge)content.append(element('p','menu-description',`Today's board · ${daily.challenge.day}`));
-  if(typeof renderDailyBoard!=='undefined')renderDailyBoard(content,{board:dailyBoard?.loading?null:dailyBoard?.board??null,offline:!!dailyBoard?.offline||(!dailyBoard&&!!daily?.offline),anonymous:!!(dailyBoard?.anonymous??daily?.anonymous),error:dailyBoard?.error,onLink:()=>action(onAccountAction,['link-google'],{close:false})});
+  const screen=element('div','daily-screen');content.append(screen);
+  if(daily?.challenge&&typeof renderDailyHero!=='undefined')renderDailyHero(screen,{challenge:daily.challenge,msLeft:daily.msLeft,status:daily.status,onPlay:()=>action(onDailyPlay)});
+  else if(daily?.challenge)screen.append(element('p','menu-description',`Today's board · ${daily.challenge.day}`));
+  if(typeof renderDailyBoard!=='undefined')renderDailyBoard(screen,{board:dailyBoard?.loading?null:dailyBoard?.board??null,offline:!!dailyBoard?.offline||(!dailyBoard&&!!daily?.offline),anonymous:!!(dailyBoard?.anonymous??daily?.anonymous),error:dailyBoard?.error,onLink:()=>action(onAccountAction,['link-google'],{close:false})});
  }
  function drawPause(){
   const current=status();heading('OPERATION PAUSED','Paused');
   const row=actions();row.classList.add('home-actions','pause-actions');
   homeAction(row,'Resume',()=>action(onResume),null,true);
   homeAction(row,'Settings',()=>openPanel('settings','pause'));
+  if(onManual)homeAction(row,'How to play',()=>onManual());
+  if(onResetCrates&&canResetCrates())homeAction(row,'Reset crates',()=>action(onResetCrates));
   homeAction(row,'Main menu',()=>changeView('main'));
   drawGuidance(current);
  }
@@ -184,8 +198,8 @@ export function createGameMenu({overlay,onNewGame=()=>{},onPrepareOperation=()=>
   if(Array.isArray(guidance)){
    const entries=guidance.filter(Boolean),next=entries.find(entry=>!entry.done);
    panel.append(element('p','',next?(typeof next==='string'?next:next.label??''):'All objectives complete.'));
-   const details=element('details','mission-details');details.append(element('summary','','Mission details'));const list=element('ul');
-   for(const entry of entries)list.append(element('li',entry.done?'complete':'',`${entry.done?'✓ ':''}${typeof entry==='string'?entry:entry.label??''}`));details.append(list);if(current.researchLogs?.length){const title=element('h3','','Recovered research');details.append(title);for(const log of current.researchLogs){details.append(element('strong','',log.label),element('p','',log.text));}if(current.researchLogs.length===3)details.append(element('p','','All logs recovered: the colony is receiving commands from beneath the facility.'));}panel.append(details);
+   const list=element('ul','pause-steps');for(const entry of entries){const label=typeof entry==='string'?entry:entry.label??'',li=element('li',entry.done?'complete done':entry===next?'next':''),cue=element('span','pause-step-icon');cue.dataset.cue=typeof objectiveCue==='function'?objectiveCue(label):'search';cue.setAttribute('aria-hidden','true');li.append(cue,element('span','',`${entry.done?'✓ ':''}${label}`));list.append(li);}panel.append(list);
+   const details=element('details','mission-details');details.append(element('summary','','Mission details'));if(current.researchLogs?.length){const title=element('h3','','Recovered research');details.append(title);for(const log of current.researchLogs){details.append(element('strong','',log.label),element('p','',log.text));}if(current.researchLogs.length===3)details.append(element('p','','All logs recovered: the colony is receiving commands from beneath the facility.'));}panel.append(details);
   }else panel.append(element('p','',String(guidance)));content.append(panel);
  }
  function drawMissions(){
@@ -226,7 +240,7 @@ export function createGameMenu({overlay,onNewGame=()=>{},onPrepareOperation=()=>
   updatePersonalBest();updateGearRecommendation();fieldset.append(choices);if(cleared){const remixLabel=element('label','remix-toggle'),remixInput=element('input');remixInput.type='checkbox';remixInput.checked=false;remixInput.setAttribute('aria-label','Remix');remixInput.addEventListener('change',()=>{remix=!!remixInput.checked;updatePersonalBest();});remixLabel.append(remixInput,element('strong','','Remix'),element('small','','Remixed puzzles'));fieldset.append(remixLabel);
    // Threat ladder: unlocked by finishing the campaign. Each level is tougher and pays a one-time bonus per operation.
    if((status().completedOperations??[]).includes('office')){const row=element('div','threat-ladder');row.setAttribute('role','group');row.setAttribute('aria-label','Threat level');const label=element('strong','','Threat');const value=element('span','threat-value');const paint=()=>{value.textContent=threat?`${threat} · +${threat*30}% health`:'Off';};
-    const down=button('−',()=>{threat=Math.max(0,threat-1);paint();},'menu-button secondary threat-step'),up=button('+',()=>{threat=Math.min(5,threat+1);paint();},'menu-button secondary threat-step');down.setAttribute('aria-label','Lower threat');up.setAttribute('aria-label','Raise threat');paint();row.append(label,down,value,up);fieldset.append(row);}}side.append(fieldset);
+    const down=button('−',()=>{threat=Math.max(0,threat-1);paint();},'menu-button secondary threat-step'),up=button('+',()=>{threat=Math.min(5,threat+1);paint();},'menu-button secondary threat-step');down.setAttribute('aria-label','Lower threat');up.setAttribute('aria-label','Raise threat');paint();row.append(label,down,value,up);fieldset.append(row);}}side.append(fieldset);try{if(typeof operationIntel==='function')hero.append(operationIntel(document,selected.id));}catch{}
   drawDeploymentLoadout(side,status());
   const deployActions=element('div','menu-actions deck-actions');side.append(deployActions);
   const deploy=button('',()=>{if(!isCampaignOperationUnlocked(operation,status().completedOperations??[])){notice('Complete the previous operation before deploying here.');return;}action(onNewGame,[{mission:'campaign',difficulty,operation,remix:cleared&&remix,threat:cleared&&(status().completedOperations??[]).includes('office')?threat:0}]);},'menu-button primary deck-deploy'),play=element('i','deck-play');play.setAttribute('aria-hidden','true');deploy.append(play,element('strong','','Deploy'));

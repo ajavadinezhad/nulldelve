@@ -50,3 +50,53 @@
 .perk-card.perk-evolved{border-color:var(--hz-yellow,#ffc400)!important;background:linear-gradient(180deg,rgba(255,196,0,.18),transparent)!important}
 .perk-card .perk-pair{display:block;font-style:normal;font-size:13px;color:var(--hz-yellow,#ffc400);margin-top:4px}
 .result-share{background:transparent}
+
+/* r83: main menu top row. Operation (Deploy) and Horde (endless waves) are the two big choices,
+   side by side; Operations, Armory, Daily Breach and Settings follow below. */
+.lobby-slabs>.lobby-modes{display:grid!important;grid-template-columns:1fr 1fr;gap:14px;width:min(560px,100%);min-width:0;margin-bottom:4px}
+.lobby-modes.single{grid-template-columns:1fr}
+.hazard-lobby .lobby-modes>.slab{width:auto!important;min-width:0;flex-direction:column!important;align-items:stretch!important;justify-content:center!important;min-height:min(112px,13vh)!important;padding:8px 0 6px!important}
+.hazard-lobby .lobby-modes .lobby-mode-kicker{display:flex;align-items:center;gap:8px;padding:0 16px 0 20px;font-family:var(--hz-display);font-size:min(18px,2.4vh);letter-spacing:.1em;color:var(--hz-black);white-space:nowrap;min-width:0}
+.hazard-lobby .lobby-modes .lobby-mode-kicker>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hazard-lobby .lobby-modes .lobby-power-need,.hazard-lobby .lobby-modes .lobby-horde-best{margin:0 0 0 auto!important;font-size:18px!important;padding:2px 8px!important;flex:none}
+.hazard-lobby .lobby-modes .lobby-play-bar{padding:2px 16px 4px 20px!important;gap:12px!important}
+.hazard-lobby .lobby-modes .lobby-play-bar strong{font-size:min(52px,6.4vh)!important;line-height:1}
+/* Horde tile: same weight as Deploy, in hazard red. */
+.hazard-lobby .lobby-mode-horde{background:var(--hz-red)!important;border-left-color:#000!important}
+.hazard-lobby .lobby-mode-horde:hover{background:#ff5a45!important}
+.hazard-lobby .lobby-mode-horde .lobby-play-bar strong,.hazard-lobby .lobby-mode-horde .lobby-mode-kicker{color:#fff!important}
+.hazard-lobby .lobby-mode-horde .slab-label::before{content:none!important}
+.hazard-lobby .lobby-horde-best{display:inline-flex;background:var(--hz-black);color:var(--hz-yellow);font-family:var(--hz-display);font-weight:400;letter-spacing:.06em}
+.hazard-lobby .lobby-horde-icon{font-style:normal;font-family:var(--hz-body);font-weight:800;font-size:min(46px,5.6vh);line-height:.8;color:#fff;flex:none}
+.lobby-modes .k-short{display:none}
+@media (max-width:900px){.lobby-modes .k-long{display:none}.lobby-modes .k-short{display:inline}}
+.hazard-lobby .lobby-horde-lock{width:22px;height:26px;flex:none;border:3px solid currentColor;border-radius:4px 4px 2px 2px;position:relative;color:#fff;margin-top:8px}
+.hazard-lobby .lobby-horde-lock::before{content:"";position:absolute;left:2px;right:2px;top:-13px;height:12px;border:3px solid currentColor;border-bottom:0;border-radius:9px 9px 0 0}
+.hazard-lobby .lobby-mode-horde.locked{background:var(--hz-panel)!important;border-left-color:var(--hz-red)!important;opacity:.7}
+.hazard-lobby .lobby-mode-horde.locked:hover{transform:skewX(-12deg)!important;box-shadow:var(--hz-shadow)!important}
+.hazard-lobby .lobby-mode-horde.locked .lobby-play-bar strong{color:var(--hz-muted)!important}
+.hazard-lobby .lobby-mode-horde.locked .lobby-mode-kicker{color:var(--hz-red)!important}
+@media (max-width:760px){.lobby-slabs>.lobby-modes{width:calc(100% - 20px)}.hazard-lobby .lobby-modes .lobby-play-bar strong{font-size:40px!important}}
+@media (orientation:landscape) and (max-height:600px){
+ .game-menu .lobby-slabs>.lobby-modes{grid-column:1/-1;width:100%;gap:8px;margin:0}
+ .hazard-lobby .lobby-modes>.slab{min-height:62px!important;padding:4px 0 2px!important}
+ .hazard-lobby .lobby-modes .lobby-mode-kicker{font-size:14px;padding:0 10px 0 14px}
+ .hazard-lobby .lobby-modes .lobby-power-need,.hazard-lobby .lobby-modes .lobby-horde-best{font-size:14px!important;padding:1px 6px!important}
+ .hazard-lobby .lobby-modes .lobby-play-bar{padding:0 10px 2px 14px!important}
+ .hazard-lobby .lobby-modes .lobby-play-bar strong{font-size:32px!important}
+ .hazard-lobby .lobby-modes .lobby-play-icon{border-left-width:16px;border-top-width:10px;border-bottom-width:10px}
+ .hazard-lobby .lobby-horde-icon{font-size:30px}
+}
+@media (max-width:520px){
+ .lobby-modes .kicker-text{display:none}
+ .hazard-lobby .lobby-modes .lobby-power-need,.hazard-lobby .lobby-modes .lobby-horde-best{margin:0!important}
+ .hazard-lobby .lobby-modes .lobby-play-bar strong{font-size:36px!important}
+ .hazard-lobby .lobby-modes .lobby-play-icon{border-left-width:18px;border-top-width:12px;border-bottom-width:12px}
+ .hazard-lobby .lobby-horde-icon{font-size:32px}
+ .lobby-slabs>.lobby-modes{gap:10px}
+}
+/* Grenade throw focus: dims the edges while time is slowed for aiming. */
+.grenade-focus-veil{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 42%,rgba(6,12,18,.62) 100%);box-shadow:inset 0 0 0 3px rgba(240,191,115,.28);transition:opacity .08s linear}
+body.grenade-focus .touch-arc-grenade{outline:3px solid #f0bf73;outline-offset:3px;transform:scale(1.12)}
+.touch-arc-grenade.aiming{background:rgba(240,150,60,.35)}
+@media (prefers-reduced-motion:reduce){.grenade-focus-veil{transition:none}}

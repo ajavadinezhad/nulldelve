@@ -1,0 +1,12 @@
+/* Guide arrow (src/guide-arrow.js): a bouncing pin over the next step, or an edge arrow toward it. No text. */
+.guide-pin,.guide-edge{position:absolute;left:0;top:0;width:34px;height:34px;pointer-events:none;z-index:3;will-change:transform}
+.guide-pin[hidden],.guide-edge[hidden]{display:none!important}
+.guide-pin svg,.guide-edge svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 3px #000a)}
+.guide-pin path,.guide-edge path{fill:#ffc400;stroke:#111;stroke-width:2.2;stroke-linejoin:round}
+.guide-pin svg{animation:guide-bounce .9s ease-in-out infinite}
+.guide-edge svg{animation:guide-nudge .9s ease-in-out infinite}
+.guide-pin.calm svg,.guide-edge.calm svg{animation:none}
+@keyframes guide-bounce{0%,100%{transform:translateY(-10px)}50%{transform:translateY(-2px)}}
+@keyframes guide-nudge{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.guide-pin svg,.guide-edge svg{animation:none}}
+.touch-controls-enabled .guide-pin,.touch-controls-enabled .guide-edge{width:30px;height:30px}

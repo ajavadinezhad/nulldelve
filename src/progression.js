@@ -1,16 +1,18 @@
-import {dailyVariant,DAILY_TWIST_IDS} from './daily-rules.js?v=gapfix-r82';
-import {annexMechanismPanel,annexMechanismSolved} from './annex-mechanisms.js?v=gapfix-r82';
-import {freightEscortStatus,FREIGHT_ESCORT_DURATION,freightEscortPhaseReady} from './freight-escort.js?v=gapfix-r82';
-import {initialMechanism,mechanismAction,mechanismSolved,mechanismStateValid,mechanismPanel,nextMechanismAction} from './physical-puzzles.js?v=gapfix-r82';
-import {puzzleAccessVisible,puzzleAccessPoint} from './puzzle-access.js?v=gapfix-r82';
-import {OPERATION_ROUTES} from './operation-routes.js?v=gapfix-r82';
-import {WIRE_LAYOUT,WIRE_SOLUTION,junctionPorts,createWireCircuit,rotateJunction,powerCircuit} from './wire-circuit.js?v=gapfix-r82';
-import {DIFFICULTY_RULES} from './difficulty.js?v=gapfix-r82';
-import {buildSquadQueue,hashSeed} from './enemy-squads.js?v=gapfix-r82';
-import {actionRoomTotal,actionLiveCap,actionBatch,actionSpawnCount,BURST_SPAWN_GAP,puzzlesOptional,burstShape} from './action-rooms.js?v=gapfix-r82';
-import {campaignThreat,encounterDepth} from './campaign-threat.js?v=gapfix-r82';
-import {PACK_ZONES,PACK_TASKS,PACK_OPERATION_IDS,packLockRules,packDoorLeads,packConditionMet} from './level-pack.js?v=gapfix-r82';
-import {ZONE_OBJECTIVES,OBJECTIVE_RULES,createObjective,stepObjective,damageObjective,isSaboteurSpawn,burstSize,finalBurst,normalizeObjective} from './room-objectives.js?v=gapfix-r82';
+import {dailyVariant,DAILY_TWIST_IDS} from './daily-rules.js?v=gunswap-r95';
+import {annexMechanismPanel,annexMechanismSolved} from './annex-mechanisms.js?v=gunswap-r95';
+import {freightEscortStatus,FREIGHT_ESCORT_DURATION,freightEscortPhaseReady} from './freight-escort.js?v=gunswap-r95';
+import {initialMechanism,mechanismAction,mechanismSolved,mechanismStateValid,mechanismPanel,nextMechanismAction} from './physical-puzzles.js?v=gunswap-r95';
+import {puzzleAccessVisible,puzzleAccessPoint} from './puzzle-access.js?v=gunswap-r95';
+import {OPERATION_ROUTES} from './operation-routes.js?v=gunswap-r95';
+import {deviceInPlay,hivePuzzlesActive} from './hive-puzzles.js?v=gunswap-r95';
+import {WIRE_LAYOUT,WIRE_SOLUTION,junctionPorts,createWireCircuit,rotateJunction,powerCircuit} from './wire-circuit.js?v=gunswap-r95';
+import {DIFFICULTY_RULES} from './difficulty.js?v=gunswap-r95';
+import {buildSquadQueue,hashSeed} from './enemy-squads.js?v=gunswap-r95';
+import {actionRoomTotal,actionLiveCap,actionBatch,actionSpawnCount,BURST_SPAWN_GAP,puzzlesOptional,burstShape} from './action-rooms.js?v=gunswap-r95';
+import {hiveConfig,hiveDoors,createHiveState,tickHive,hiveRoomAt,serializeHive,restoreHive} from './hive-spread.js?v=gunswap-r95';
+import {campaignThreat,encounterDepth} from './campaign-threat.js?v=gunswap-r95';
+import {PACK_ZONES,PACK_TASKS,PACK_OPERATION_IDS,packLockRules,packDoorLeads,packConditionMet} from './level-pack.js?v=gunswap-r95';
+import {ZONE_OBJECTIVES,OBJECTIVE_RULES,createObjective,stepObjective,damageObjective,isSaboteurSpawn,burstSize,finalBurst,normalizeObjective} from './room-objectives.js?v=gunswap-r95';
 export function progressionSequences(remix=false){return remix?{archive:['square','triangle','circle'],power:['power-c','power-a','power-b'],valves:['valve-b','valve-a','valve-b','valve-a']}:{archive:['triangle','circle','square'],power:['power-a','power-b','power-c'],valves:['valve-a','valve-b','valve-a','valve-b']};}
 // Facility progression is pure state, independent of rendering and collision.
 // Door 0's pressure-plate power requirement remains owned by pressure-puzzle.js.
@@ -27,7 +29,7 @@ export const HOSPITAL_TASKS=['hospitalFuse','hospitalPower','hospitalSample','ho
 export const hospitalAirlockTarget=remix=>remix?[1,2,1]:[2,1,0];
 export const hospitalFlowSequence=remix=>remix?['hospitalValveC','hospitalValveA','hospitalValveB']:['hospitalValveA','hospitalValveB','hospitalValveC'];
 export function createOperationTasks(){return {...Object.fromEntries([...HOSPITAL_TASKS,...FREIGHT_TASKS,...SIGNAL_TASKS,...PACK_TASKS].map(task=>[task,false])),...Object.fromEntries(OPERATION_ROUTES.map(route=>[route.task,false])),signalLoadout:{feeders:[-1,-1,-1]},freightRoute:{switches:[0,0],running:false,remaining:0,delivered:false},hospitalAirlock:{settings:[0,0,0],running:false,remaining:0},generatorDefense:{started:false,progress:0,jammed:false,completed:false,saboteurIds:[]},commandFuse:false,genInserted:false,commandRepair:false,researchCoolant:false,evacPower:false,nestRelay:{started:false,remaining:0,linked:false,decoded:false}};}
-export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHint=()=>{},getDifficulty=()=> 'normal',remix=false,seed=null,isOpen=()=>true,onHazard=()=>{},onEnemyEscaped=()=>{},onGoal=null,actionRooms=false}){
+export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHint=()=>{},getDifficulty=()=> 'normal',remix=false,seed=null,isOpen=()=>true,onHazard=()=>{},onEnemyEscaped=()=>{},onGoal=null,actionRooms=false,hiveSpread=false,onHive=()=>{}}){
   const goalToast=text=>(onGoal??onToast)(text);
   const initialSequences=progressionSequences(remix);
   const devices=[
@@ -85,6 +87,10 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
   // Not saved: the deployment decides it. Puzzles turn optional only where action rooms say so.
   state.actionRooms=!!actionRooms;
   const optionalPuzzles=()=>!!actionRooms&&!state.daily&&puzzlesOptional(state.operationId);
+  // Hive Spread (campaign only): nests replace the fixed room waves where an operation opts in.
+  state.hiveSpread=!!hiveSpread&&!!actionRooms;state.hive=null;
+  const hiveOn=()=>state.hiveSpread&&!state.daily&&state.mission==='campaign'&&!!hiveConfig(state.operationId);
+  function ensureHive(){if(!hiveOn()){state.hive=null;return null;}if(!state.hive||state.hive.operation!==state.operationId)state.hive=createHiveState(state.operationId,{seed:state.runSeed});return state.hive;}
   state.clue.id='archive';state.clue.kind='clue';
   state.clues=[state.clue,{id:'signal',kind:'clue',x:216,z:25,label:'FEEDER CAPACITY PLATE'},{id:'freight',kind:'clue',x:164,z:25,label:'CARGO ROUTING PLATE'},{id:'hospital',kind:'clue',x:118,z:31,label:'HOSPITAL FLOW PLAQUE'},{id:'power',kind:'clue',x:59,z:33,label:'REACTOR ROUTING PLAQUE'},{id:'valves',kind:'clue',x:86,z:32,label:'CONTAINMENT MAINTENANCE PLAQUE'}];
   // Inspection describes the mechanism, never its hidden target/order.
@@ -105,6 +111,7 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
   // Only this function decides progression locks. A completed security puzzle must
   // never override the temporary storage/command combat seals on shared doors.
   function recomputeLocks(){
+    const hive=ensureHive(),hiveOpen=hive?hiveDoors(hiveConfig(hive.operation)):[];
     const securityLocked=security.status!=='cleared',annexLocked=command.status!=='cleared';
     const active=zone=>zone.status==='active',nestSignalLocked=state.operationId==='nest'&&!state.operationTasks.nestRelay.decoded&&!nestExitAllowance,nestArtifactsLocked=state.mission==='campaign'&&state.artifacts.length<3&&!nestExitAllowance;
     const nestLockReason=nestArtifactsLocked?`NEST SEAL · ${state.artifacts.length} / 3 SOCKETS FILLED`:nestSignalLocked?'NEST SIGNAL SHIELD · LINK RELAYS AND DECODE':'SECTOR SEALED · ELIMINATE THE HORDE';
@@ -150,8 +157,8 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
       ...packLockRules(state),
     ];
     for(const door of doors)door.hintTarget=null;
-    for(const [index,locked,reason] of rules){
-      const door=doors[index];if(!door)continue;
+    for(const [index,rawLocked,reason] of rules){
+      const door=doors[index];if(!door)continue;const locked=rawLocked&&!hiveOpen.includes(index);
       if(locked&&!door.progressLocked)door.open=false;
       door.progressLocked=locked;door.lockReason=locked?reason:'';
     }
@@ -179,7 +186,7 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
   }
   const taskOperation={...Object.fromEntries(SIGNAL_TASKS.map(task=>[task,'signal'])),...Object.fromEntries(FREIGHT_TASKS.map(task=>[task,'freight'])),...Object.fromEntries(HOSPITAL_TASKS.map(task=>[task,'hospital'])),...Object.fromEntries(OPERATION_ROUTES.map(route=>[route.task,route.operation])),commandFuse:'command',commandRepair:'command',researchCoolant:'research',evacPower:'containment',nestStart:'nest',nestLink:'nest',nestDecode:'nest'};
   const nearestClue=()=>null;
-  function nearestDevice(player,includeHidden=false){return devices.filter(d=>(includeHidden||devices.includes(player)||puzzleAccessVisible(d))&&!(d.kind==='log'&&d.active)&&(d.kind!=='task'||!state.operationId||taskOperation[d.task]===state.operationId)&&distance(d,player)<=1.7).sort((a,b)=>Number(a.kind==='wire'&&state.circuit.solved)-Number(b.kind==='wire'&&state.circuit.solved)||distance(a,player)-distance(b,player))[0];}
+  function nearestDevice(player,includeHidden=false){return devices.filter(d=>deviceInPlay(d,state)&&(includeHidden||devices.includes(player)||puzzleAccessVisible(d))&&!(d.kind==='log'&&d.active)&&(d.kind!=='task'||!state.operationId||taskOperation[d.task]===state.operationId)&&distance(d,player)<=1.7).sort((a,b)=>Number(a.kind==='wire'&&state.circuit.solved)-Number(b.kind==='wire'&&state.circuit.solved)||distance(a,player)-distance(b,player))[0];}
   const settingGroups={pressure:{title:'Theatre pressure',tasks:['hospitalValveA','hospitalValveB','hospitalValveC'],test:'hospitalSterile',operation:'hospital',max:2},feeders:{title:'Motor distribution',tasks:['signalMotorA','signalMotorB','signalMotorC'],test:'signalLoad',operation:'signal',max:1},tracks:{title:'Rail control',tasks:['freightSwitchA','freightSwitchB'],test:'freightDispatch',operation:'freight',max:1}};
   function settingsPanel(player){
     const d=nearestDevice(player);if(!d)return null;
@@ -192,7 +199,7 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
     }
     const entry=Object.entries(settingGroups).find(([,g])=>(g.tasks.includes(d.task)||g.test===d.task)&&(!state.operationId||state.operationId===g.operation));if(!entry)return null;
     const [kind,g]=entry,t=state.operationTasks,complete=kind==='pressure'?t.hospitalSterile:kind==='tracks'?t.freightDispatch:t.signalLoad,running=kind==='pressure'?t.hospitalAirlock.running:kind==='tracks'&&t.freightRoute.running;
-    const locked=complete||running||(kind==='pressure'?!t.hospitalAuth:kind==='tracks'?(!t.freightDrain||freightYard.status==='dormant'):signalYard.status!=='cleared');
+    const locked=complete||running||!hivePuzzlesActive(state)&&(kind==='pressure'?!t.hospitalAuth:kind==='tracks'?(!t.freightDrain||freightYard.status==='dormant'):signalYard.status!=='cleared');
     const values=kind==='pressure'?t.hospitalAirlock.settings:kind==='tracks'?t.freightRoute.switches:t.signalLoadout.feeders;
     return {kind,title:g.title,instrument:annexMechanismPanel(kind,values,state.remix).instrument,locked,complete:!!complete,running:!!running,controls:g.tasks.map((task,i)=>({id:task,label:devices.find(d=>d.task===task).label,value:values[i],min:0,max:g.max,options:kind==='feeders'?['A','B']:kind==='tracks'?['│','╱']:null,optionLabels:kind==='tracks'?['Straight','Divert']:null}))};
   }
@@ -294,6 +301,7 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
   function waveSeed(){return state.daily?`daily:${state.daily.day}`:`run:${state.runSeed}:${state.remix?1:0}`;}
   function launchWave(zone,player){
     if(zone.status!=='dormant')return;
+    if(state.hive){const config=hiveConfig(state.hive.operation);if(config?.allZones||config?.replacesZones.includes(zone.id))return;}
     const definition=definitions.find(d=>d.id===zone.id);zone.total=scaledTotal(definition,!!state.daily);zone.phaseRested=false;zone.burst=false;zone.actionBurstStart=0;state.totalEnemies=zones.reduce((sum,z)=>sum+z.total,0);zone.status='active';
     // Seeded squads: brute/sentinel fronts, plain bodies, runner flankers and support specials
     // behind. Each operation's new roach type features prominently. Daily uses the day seed.
@@ -362,7 +370,7 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
         if(tasks[d.task]&&!['signalMotorA','signalMotorB','signalMotorC'].includes(d.task)){onToast('SIGNAL SYSTEM ALREADY SECURED');return true;}
         const motors=['signalMotorA','signalMotorB','signalMotorC'];
         if(motors.includes(d.task)||d.task==='signalLoad'){
-          if(signalYard.status!=='cleared'){onToast('CLEAR THE BREAKER GALLERY FIRST');return true;}
+          if(signalYard.status!=='cleared'&&!hivePuzzlesActive(state)){onToast('CLEAR THE BREAKER GALLERY FIRST');return true;}
           if(tasks.signalLoad){onToast('FEEDER SETTINGS SEALED');return true;}
           if(motors.includes(d.task)){const index=motors.indexOf(d.task);tasks.signalLoadout.feeders[index]=(tasks.signalLoadout.feeders[index]+1)%2;d.progress=(tasks.signalLoadout.feeders[index]+1)/2;onToast(`${d.label} · FEEDER ${tasks.signalLoadout.feeders[index]===0?'A':'B'}`);return true;}
           const allocated=[0,0],feeders=tasks.signalLoadout.feeders;feeders.forEach((feeder,i)=>{if(feeder>=0)allocated[feeder]+=[2,3,4][i];});
@@ -394,7 +402,7 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
         if(d.task==='hospitalAuth'){if(!tasks.hospitalSample||hospitalWard.status!=='cleared'){onToast('DIAGNOSTICS LOCKED · SECURE THE SAMPLE AND CLEAR THE WARD');return true;}tasks.hospitalAuth=true;return finish('SAMPLE AUTHENTICATED · THEATRE ACCESS OPEN','Enter Surgery to the south. Adjust its pressure controls and test the sealed cycle.');}
         const valves=['hospitalValveA','hospitalValveB','hospitalValveC'],airlock=tasks.hospitalAirlock;
         if(valves.includes(d.task)||d.task==='hospitalSterile'){
-          if(!tasks.hospitalAuth){onToast('AIRLOCK LOCKED · AUTHENTICATE THE SAMPLE');return true;}
+          if(!tasks.hospitalAuth&&!hivePuzzlesActive(state)){onToast('AIRLOCK LOCKED · AUTHENTICATE THE SAMPLE');return true;}
           if(airlock.running){onToast('PRESSURE CYCLE RUNNING · CONTROLS INTERLOCKED');return true;}
           if(valves.includes(d.task)){const index=valves.indexOf(d.task);airlock.settings[index]=(airlock.settings[index]+1)%3;d.progress=airlock.settings[index]/2;onToast(`${d.label} · ${airlock.settings[index]} / 2`);return true;}
           if(!annexMechanismSolved('pressure',airlock.settings,state.remix)){airlock.running=false;airlock.remaining=0;onToast('PRESSURE MISMATCH · CYCLE REFUSED');return true;}
@@ -440,7 +448,7 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
     state.relay.completed=true;state.relay.started=false;state.relay.remaining=0;
     for(const relay of devices.filter(x=>x.kind==='relay')){relay.active=true;relay.progress=1;}
     launchWave(security,player);
-    onToast('RELAYS LINKED · SECURITY PURGE INCOMING');return true;
+    onToast(state.hive?'RELAYS LINKED':'RELAYS LINKED · SECURITY PURGE INCOMING');return true;
   }
   function update(player,dt){
     const step=Number.isFinite(dt)&&dt>0?dt:0;state.elapsed+=step;
@@ -469,6 +477,7 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
     const airlock=state.operationTasks.hospitalAirlock;
     if(airlock.running&&!state.operationTasks.hospitalSterile){airlock.remaining=Math.max(0,airlock.remaining-Math.min(step,.5));devices.find(d=>d.id==='hospital-cycle').progress=1-Math.min(1,airlock.remaining/4);if(airlock.remaining===0){airlock.running=false;state.operationTasks.hospitalSterile=true;for(const task of ['hospitalValveA','hospitalValveB','hospitalValveC'])state.operationTasks[task]=true;for(const device of devices.filter(d=>d.task?.startsWith('hospitalValve')||d.id==='hospital-cycle')){device.active=true;device.progress=1;}state.milestone++;onToast('AIRLOCK STERILE · ISOLATION ACCESS OPEN');recomputeLocks();}}
     if(!archiveEntered&&inBounds(player,2,13,4,15))archiveEntered=true;
+    {const hive=ensureHive();if(hive){const config=hiveConfig(hive.operation);for(const event of tickHive(hive,config,step,{playerRoom:hiveRoomAt(config,player.x,player.z)}))onHive(event);}}
     // Action rooms: Security locks down as soon as you walk in; the relays become a bonus chest.
     if(optionalPuzzles()&&state.operationId==='breach'&&security.status==='dormant'&&inBounds(player,18,28,4,15)){launchWave(security,player);onToast(`${security.label} · HOSTILES INCOMING`);}
     if(!securityEntered&&inBounds(player,18,28,4,15))securityEntered=true;
@@ -523,7 +532,7 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
   }
   function serializeState(){
     return {
-      version:1,runSeed:state.runSeed,remix:state.remix,daily:state.daily?{day:state.daily.day,twist:state.daily.twist}:null,operationId:state.operationId,operationTasks:JSON.parse(JSON.stringify(state.operationTasks)),circuit:{rotations:[...state.circuit.rotations],powered:state.circuit.powered,solved:state.circuit.solved},milestone:state.milestone,elapsed:state.elapsed,archiveEntered,securityEntered,mission:state.mission,operationZoneIds:state.operationZoneIds?[...state.operationZoneIds]:null,power:{input:[...state.power.input],solved:state.power.solved,mechanism:savedMechanism('power','routing')},valves:{input:[...state.valves.input],solved:state.valves.solved,mechanism:savedMechanism('valves','valves')},logs:[...state.logs],artifacts:[...state.artifacts],evacuation:{...state.evacuation},
+      version:1,runSeed:state.runSeed,remix:state.remix,daily:state.daily?{day:state.daily.day,twist:state.daily.twist}:null,operationId:state.operationId,operationTasks:JSON.parse(JSON.stringify(state.operationTasks)),circuit:{rotations:[...state.circuit.rotations],powered:state.circuit.powered,solved:state.circuit.solved},milestone:state.milestone,elapsed:state.elapsed,archiveEntered,securityEntered,mission:state.mission,operationZoneIds:state.operationZoneIds?[...state.operationZoneIds]:null,power:{input:[...state.power.input],solved:state.power.solved,mechanism:savedMechanism('power','routing')},valves:{input:[...state.valves.input],solved:state.valves.solved,mechanism:savedMechanism('valves','valves')},logs:[...state.logs],artifacts:[...state.artifacts],evacuation:{...state.evacuation},...(state.hive?{hive:serializeHive(state.hive)}:{}),
       archive:{input:[...state.archive.input],solved:state.archive.solved,mechanism:savedMechanism('archive','glyphs')},
       relay:{started:state.relay.started,remaining:state.relay.remaining,completed:state.relay.completed},
       zones:zones.map(zone=>({id:zone.id,status:zone.status,total:zone.total,spawned:zone.spawned,queue:[...zone.queue],rewardQueue:[...zone.rewardQueue],spawnTimer:zone.spawnTimer,phaseRested:zone.phaseRested,burst:zone.burst,objective:zone.objective?JSON.parse(JSON.stringify(zone.objective)):null,
@@ -535,6 +544,7 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
     const variants=new Set(['normal','runner','brute','boss','charger','sentinel','screecher','leaper','spitter','mender']),statuses=new Set(['dormant','active','cleared']);
     if(!snapshot||snapshot.version!==1||!snapshot.archive||!snapshot.relay||!Array.isArray(snapshot.zones)||snapshot.zones.length<7||snapshot.zones.length>zones.length)return false;
     if(snapshot.remix!==undefined&&typeof snapshot.remix!=='boolean')return false;
+    let restoredHive=null;if(snapshot.hive!=null){restoredHive=restoreHive(snapshot.hive);if(!restoredHive||restoredHive.operation!==(snapshot.operationId??null))return false;}
     const restoredSequences=progressionSequences(snapshot.remix===true);
     for(const [key,kind]of [['archive','glyphs'],['power','routing'],['valves','valves']])if(snapshot[key]?.mechanism!==undefined&&(!mechanismStateValid(kind,snapshot[key].mechanism)||snapshot[key].solved!==mechanismSolved(kind,snapshot[key].mechanism,snapshot.remix===true)))return false;
     if(!Array.isArray(snapshot.archive.input)||snapshot.archive.input.length>3||snapshot.archive.solved&&snapshot.archive.input.length!==3||!snapshot.archive.input.every((glyph,index)=>glyph===restoredSequences.archive[index]))return false;
@@ -580,7 +590,7 @@ export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHin
     if(!savedTasks||typeof savedTasks!=='object'||[...HOSPITAL_TASKS,...FREIGHT_TASKS,'commandFuse','genInserted','commandRepair','researchCoolant','evacPower'].some(key=>typeof savedTasks[key]!=='boolean')||!savedTasks.nestRelay||['started','linked','decoded'].some(key=>typeof savedTasks.nestRelay[key]!=='boolean')||!Number.isFinite(savedTasks.nestRelay.remaining)||savedTasks.nestRelay.remaining<0||savedTasks.nestRelay.remaining>30)return false;
     if(snapshot.operationId!=null&&!['breach','command','research','containment','nest','hospital','freight','signal',...PACK_OPERATION_IDS].includes(snapshot.operationId))return false;
     if(Number.isSafeInteger(snapshot.runSeed)&&snapshot.runSeed>0&&snapshot.runSeed<=0xffffffff)state.runSeed=snapshot.runSeed;
-    state.circuit=restoredCircuit;state.operationId=snapshot.operationId??null;state.operationTasks=JSON.parse(JSON.stringify(savedTasks));state.milestone=Number.isFinite(snapshot.milestone)?Math.max(0,Math.floor(snapshot.milestone)):0;
+    state.circuit=restoredCircuit;state.operationId=snapshot.operationId??null;state.hive=restoredHive;state.operationTasks=JSON.parse(JSON.stringify(savedTasks));state.milestone=Number.isFinite(snapshot.milestone)?Math.max(0,Math.floor(snapshot.milestone)):0;
     state.daily=restoreDaily(snapshot.daily);state.remix=snapshot.remix===true;state.archive.sequence=restoredSequences.archive;state.power.sequence=restoredSequences.power;state.valves.sequence=restoredSequences.valves;refreshClueLabels();
     state.operationZoneIds=snapshot.operationZoneIds?[...snapshot.operationZoneIds]:null;
     state.mission=['campaign','siege','nest'].includes(snapshot.mission)?snapshot.mission:'campaign';

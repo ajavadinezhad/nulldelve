@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import {poseRoachDeath} from './roach.js?v=gapfix-r82';
+import {poseRoachDeath} from './roach.js?v=gunswap-r95';
 // Corpses must never read as live roaches: once the death flip ends they turn dark and
 // flat, shrink a little, leave a bright splat, and clear away after a short rest.
 const corpseMaterial=new THREE.MeshStandardMaterial({color:0x1c1814,roughness:1,metalness:0});

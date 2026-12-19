@@ -1,0 +1,832 @@
+--- /dev/null
++++ b/src/hive-spread.js
+@@ -0,0 +1,233 @@
++/**
++ * Hive Spread: one open floor, goo creeping room to room, nests to burn in any order,
++ * then the Heart. Pure rules only (no DOM, no three.js), so tests can load them directly.
++ *
++ * Built on top of an operation's existing rooms: no room outline, door index or
++ * checkpoint coordinate moves. Campaign runs only; Daily Breach never uses it.
++ * An operation opts in by having an entry in HIVE_SPREAD.
++ */
++import {actionSpawnCount} from './action-rooms.js?v=hordetop-r83';
++
++const room=(id,name,x,z,w,h,extra={})=>Object.freeze({id,name,x,z,w,h,...extra});
++
++/**
++ * The other campaign operations, read from the real map by tools/hive-layouts.mjs
++ * (rooms, the doors between them, corridors that only link). Regenerate after a map change.
++ * hub rooms are corridors: they link rooms but never hold goo or a nest.
++ */
++const HIVE_LAYOUTS={"command":{"rooms":[{"id":"extraction","name":"EXTRACTION","x":33,"z":21,"w":12,"h":11,"start":"clean"},{"id":"command","name":"COMMAND","x":33,"z":4,"w":12,"h":12,"nest":[36.5,9.5]},{"id":"generator","name":"GENERATOR","x":25,"z":43,"w":20,"h":20,"nest":[34.5,52.5]},{"id":"maintenance","name":"MAINTENANCE","x":2,"z":43,"w":18,"h":20,"nest":[10.5,52.5]}],"links":[["command","extraction",4],["extraction","generator",14],["generator","maintenance",15]],"heart":{"room":"command","x":41.5,"z":10},"boss":false},"research":{"rooms":[{"id":"command","name":"COMMAND","x":33,"z":4,"w":12,"h":12,"start":"clean"},{"id":"bio-lab","name":"BIO LAB","x":51,"z":4,"w":18,"h":14,"nest":[59.5,10.5]},{"id":"reactor","name":"REACTOR","x":51,"z":23,"w":18,"h":15,"nest":[59.5,30]},{"id":"transit","name":"TRANSIT","x":51,"z":43,"w":18,"h":20,"nest":[57.5,52.5]},{"id":"generator","name":"GENERATOR","x":25,"z":43,"w":20,"h":20,"nest":[34.5,52.5]}],"links":[["bio-lab","command",6],["bio-lab","reactor",10],["reactor","transit",12],["generator","transit",16]],"heart":{"room":"transit","x":65.5,"z":52},"boss":true},"containment":{"rooms":[{"id":"transit","name":"TRANSIT","x":51,"z":43,"w":18,"h":20,"start":"clean"},{"id":"evacuation","name":"EVACUATION","x":75,"z":43,"w":22,"h":20,"nest":[85.5,52.5]},{"id":"containment","name":"CONTAINMENT","x":75,"z":23,"w":22,"h":15,"nest":[83.5,30]},{"id":"reactor","name":"REACTOR","x":51,"z":23,"w":18,"h":15,"nest":[59.5,30]}],"links":[["containment","reactor",9],["reactor","transit",12],["containment","evacuation",13],["evacuation","transit",17]],"heart":{"room":"containment","x":86,"z":34.5},"boss":true},"nest":{"rooms":[{"id":"containment","name":"CONTAINMENT","x":75,"z":23,"w":22,"h":15,"start":"clean"},{"id":"evacuation","name":"EVACUATION","x":75,"z":43,"w":22,"h":20,"nest":[85.5,52.5]},{"id":"reactor","name":"REACTOR","x":51,"z":23,"w":18,"h":15,"nest":[59.5,30]},{"id":"bio-lab","name":"BIO LAB","x":51,"z":4,"w":18,"h":14,"nest":[59.5,10.5]},{"id":"nest-core","name":"NEST CORE","x":75,"z":4,"w":22,"h":14,"nest":[83.5,10.5]}],"links":[["bio-lab","nest-core",8],["bio-lab","reactor",10],["containment","nest-core",11],["containment","reactor",9],["containment","evacuation",13]],"heart":{"room":"nest-core","x":92,"z":14.5},"boss":true},"hospital":{"rooms":[{"id":"admission","name":"HOSPITAL ADMISSION","x":104,"z":43,"w":18,"h":20,"start":"clean"},{"id":"pharmacy","name":"HOSPITAL PHARMACY","x":104,"z":23,"w":18,"h":15,"nest":[112.5,30]},{"id":"triage","name":"HOSPITAL TRIAGE","x":104,"z":4,"w":18,"h":14,"nest":[112.5,10.5]},{"id":"ward","name":"HOSPITAL WARD","x":128,"z":4,"w":18,"h":14,"nest":[136.5,10.5]},{"id":"surgery","name":"HOSPITAL SURGERY","x":128,"z":23,"w":18,"h":15,"nest":[136.5,30]},{"id":"isolation","name":"HOSPITAL ISOLATION","x":128,"z":43,"w":18,"h":20,"nest":[134.5,52.5]}],"links":[["triage","ward",21],["pharmacy","triage",20],["surgery","ward",22],["pharmacy","surgery",25],["admission","pharmacy",19],["isolation","surgery",23],["admission","isolation",24]],"heart":{"room":"isolation","x":138,"z":59.5},"boss":true},"freight":{"rooms":[{"id":"arrival","name":"FREIGHT ARRIVAL","x":154,"z":43,"w":18,"h":20,"start":"clean"},{"id":"pump-hall","name":"PUMP HALL","x":154,"z":23,"w":18,"h":15,"nest":[162.5,30]},{"id":"loading-yard","name":"LOADING YARD","x":178,"z":23,"w":18,"h":15,"nest":[186.5,30]},{"id":"cold-chain","name":"COLD CHAIN","x":178,"z":4,"w":18,"h":14,"nest":[186.5,10.5]},{"id":"rail-control","name":"RAIL CONTROL","x":178,"z":43,"w":18,"h":20,"nest":[184.5,52.5]}],"links":[["cold-chain","loading-yard",31],["loading-yard","pump-hall",28],["arrival","pump-hall",27],["loading-yard","rail-control",29],["arrival","rail-control",30]],"heart":{"room":"rail-control","x":190,"z":59},"boss":true},"signal":{"rooms":[{"id":"arrival","name":"SIGNAL ARRIVAL","x":204,"z":43,"w":18,"h":20,"start":"clean"},{"id":"breaker-gallery","name":"BREAKER GALLERY","x":204,"z":23,"w":18,"h":15,"nest":[212.5,30]},{"id":"antenna-hall","name":"ANTENNA HALL","x":228,"z":23,"w":18,"h":15,"nest":[236.5,30]},{"id":"transmission-core","name":"TRANSMISSION CORE","x":228,"z":4,"w":18,"h":14,"nest":[236.5,10.5]},{"id":"service-exit","name":"SERVICE EXIT","x":228,"z":43,"w":18,"h":20,"nest":[234.5,52.5]}],"links":[["antenna-hall","transmission-core",35],["antenna-hall","breaker-gallery",34],["breaker-gallery","arrival",33],["antenna-hall","service-exit",36],["service-exit","arrival",37]],"heart":{"room":"service-exit","x":242,"z":59},"boss":true},"canteen":{"rooms":[{"id":"staff-entrance","name":"STAFF ENTRANCE","x":316,"z":27,"w":9,"h":15,"start":"clean"},{"id":"service-hallway","name":"SERVICE HALLWAY","x":325,"z":33,"w":56,"h":3,"hub":true},{"id":"locker-room","name":"LOCKER ROOM","x":326,"z":20,"w":10,"h":10,"nest":[330.5,24.5]},{"id":"kitchen","name":"KITCHEN","x":338,"z":10,"w":19,"h":20,"nest":[347,19.5]},{"id":"walk-in-freezer","name":"WALK-IN FREEZER","x":352,"z":10,"w":5,"h":5,"nest":[354,12],"small":true},{"id":"pantry","name":"PANTRY","x":340,"z":2,"w":10,"h":6,"nest":[344.5,4.5],"small":true},{"id":"dining-hall","name":"DINING HALL","x":359,"z":4,"w":22,"h":26,"nest":[369.5,16.5]},{"id":"staff-toilets","name":"STAFF TOILETS","x":326,"z":39,"w":10,"h":9,"nest":[330.5,43]},{"id":"manager-office","name":"MANAGER OFFICE","x":338,"z":39,"w":10,"h":9,"nest":[342.5,43]},{"id":"loading-dock","name":"LOADING DOCK","x":352,"z":39,"w":29,"h":26,"nest":[364,51.5]}],"links":[["kitchen","pantry",null],["kitchen","walk-in-freezer",null],["dining-hall","kitchen",41],["locker-room","service-hallway",null],["service-hallway","staff-toilets",null],["manager-office","service-hallway",43],["kitchen","service-hallway",40],["loading-dock","service-hallway",44],["dining-hall","service-hallway",42],["service-hallway","staff-entrance",null]],"heart":{"room":"loading-dock","x":377,"z":61.5},"boss":true},"dormitory":{"rooms":[{"id":"arrival-stairwell","name":"ARRIVAL STAIRWELL","x":383,"z":27,"w":9,"h":15,"start":"clean"},{"id":"bunk-corridor","name":"BUNK CORRIDOR","x":392,"z":33,"w":56,"h":3,"hub":true},{"id":"bunk-room-a","name":"BUNK ROOM A","x":393,"z":19,"w":10,"h":11,"nest":[397.5,24],"small":true},{"id":"bunk-room-b","name":"BUNK ROOM B","x":405,"z":19,"w":10,"h":11,"nest":[409.5,24],"small":true},{"id":"bunk-room-c","name":"BUNK ROOM C","x":417,"z":19,"w":10,"h":11,"nest":[421.5,24],"small":true},{"id":"bunk-room-d","name":"BUNK ROOM D","x":393,"z":39,"w":10,"h":11,"nest":[397.5,44],"small":true},{"id":"bunk-room-e","name":"BUNK ROOM E","x":405,"z":39,"w":10,"h":11,"nest":[409.5,44],"small":true},{"id":"shower-block","name":"SHOWER BLOCK","x":417,"z":39,"w":12,"h":14,"nest":[422.5,45.5]},{"id":"laundry","name":"LAUNDRY","x":430,"z":14,"w":18,"h":16,"nest":[438.5,21.5]},{"id":"rec-room","name":"REC ROOM","x":431,"z":39,"w":17,"h":27,"nest":[437,52]}],"links":[["bunk-corridor","bunk-room-a",null],["bunk-corridor","bunk-room-d",null],["bunk-corridor","bunk-room-b",null],["bunk-corridor","bunk-room-e",null],["bunk-corridor","bunk-room-c",null],["bunk-corridor","shower-block",45],["bunk-corridor","laundry",46],["bunk-corridor","rec-room",47],["arrival-stairwell","bunk-corridor",null]],"heart":{"room":"rec-room","x":444,"z":62.5},"boss":true},"office":{"rooms":[{"id":"lobby","name":"LOBBY","x":450,"z":26,"w":10,"h":17,"start":"clean"},{"id":"main-corridor","name":"MAIN CORRIDOR","x":460,"z":33,"w":55,"h":3,"hub":true},{"id":"cubicle-floor","name":"CUBICLE FLOOR","x":461,"z":4,"w":28,"h":26,"nest":[474.5,16.5]},{"id":"boardroom","name":"BOARDROOM","x":492,"z":12,"w":18,"h":18,"nest":[500.5,20.5]},{"id":"copy-room","name":"COPY ROOM","x":461,"z":39,"w":9,"h":8,"nest":[465,42.5],"small":true},{"id":"server-room","name":"SERVER ROOM","x":474,"z":39,"w":19,"h":17,"nest":[483,47]},{"id":"stairwell","name":"STAIRWELL","x":498,"z":39,"w":8,"h":7,"nest":[501.5,42],"small":true},{"id":"rooftop","name":"ROOFTOP","x":494,"z":49,"w":21,"h":18,"nest":[502,57.5]}],"links":[["cubicle-floor","main-corridor",null],["copy-room","main-corridor",null],["lobby","main-corridor",null],["main-corridor","server-room",49],["boardroom","main-corridor",48],["main-corridor","stairwell",50],["rooftop","stairwell",null]],"heart":{"room":"rooftop","x":511,"z":63.5},"boss":true}};
++
++/** Operation order: later operations get tougher nests, faster spread and more re-infections. */
++export const HIVE_STAGES=Object.freeze(['breach','command','research','containment','nest','hospital','freight','signal','canteen','dormitory','office']);
++
++/** Build a frozen config for a generated layout, scaled gently by the operation's place in the campaign. */
++function scaledHive(operation,layout){
++ const s=Math.max(1,HIVE_STAGES.indexOf(operation)+1),k=1+.07*(s-1);
++ const rooms=layout.rooms.map(r=>{const small=!!r.small;const {small:_,...rest}=r;return Object.freeze({...rest,...(r.nest&&small?{nestHp:Math.round(18*k),pool:4}:{}),...(r.nest?{nest:Object.freeze([...r.nest])}:{})});});
++ return Object.freeze({
++  operation,rooms:Object.freeze(rooms),links:Object.freeze(layout.links.map(l=>Object.freeze([...l]))),
++  // The Matriarch guards the Heart from Signal on (stage 8+); earlier Hearts get a bigger plain guard.
++  heart:Object.freeze({...layout.heart,hp:60+6*(s-1),pool:8+s,boss:!!layout.boss&&s>=8}),
++  replacesZones:Object.freeze([]),allZones:true,
++  nestHp:Math.round(30*k),regrowHp:Math.round(16*k),pool:12+Math.floor((s-1)/2),regrowPool:6+Math.floor((s-1)/3),
++  firstSpread:Math.max(40,55-1.5*(s-1)),spreadEvery:Object.freeze([Math.max(34,45-1.2*(s-1)),Math.max(46,60-1.4*(s-1))]),retry:8,cleanGrace:20,
++  maxReinfections:Math.min(4,2+Math.floor((s-1)/4)),grow:6,creep:4,
++  liveCap:7+Math.floor(s/4),totalCap:16+s,batch:4,wakeRange:13,trickleGap:Math.max(3.5,5-.15*(s-1)),trickleMax:8,
++ });
++}
++
++/** Per-operation hive layouts. Rooms and doors are the operation's existing ones. */
++export const HIVE_SPREAD=Object.freeze({
++ breach:Object.freeze({
++  operation:'breach',
++  rooms:Object.freeze([
++   room('insertion','INSERTION',2,21,12,11,{start:'clean'}),
++   room('archive','ARCHIVE',2,4,12,12,{nest:[6,11],nestHp:20,pool:6}),
++   room('security','SECURITY',18,4,11,12,{nest:[24,7]}),
++   room('storage','STORAGE',18,21,11,11,{nest:[25,29]}),
++   room('command','COMMAND',33,4,12,12,{nest:[36,12]}),
++   room('extraction','EXTRACTION',33,21,12,11,{nest:[36,24]}),
++  ]),
++  // [room, room, door index]: the room graph, read from the doors that join them.
++  links:Object.freeze([['insertion','archive',0],['archive','security',1],['security','storage',2],['storage','extraction',3],['extraction','command',4],['security','command',5]]),
++  heart:Object.freeze({room:'extraction',x:41.5,z:24.5,hp:60,pool:8}),
++  // Progression rooms the nests replace: their fixed waves never launch in Hive Spread.
++  replacesZones:Object.freeze(['security','storage']),
++  nestHp:30,regrowHp:16,pool:12,regrowPool:6,
++  firstSpread:55,spreadEvery:Object.freeze([45,60]),retry:8,cleanGrace:20,
++  maxReinfections:2,grow:6,creep:4,
++  liveCap:7,totalCap:16,batch:4,wakeRange:13,trickleGap:5,trickleMax:8,
++ }),
++ ...Object.fromEntries(Object.entries(HIVE_LAYOUTS).map(([op,layout])=>[op,scaledHive(op,layout)])),
++});
++
++/** The hive layout for an operation, or null when it has none. */
++export function hiveConfig(operation){return Object.hasOwn(HIVE_SPREAD,operation??'')?HIVE_SPREAD[operation]:null;}
++
++/** Campaign runs only, and only operations that opted in. Daily, Siege and Nest modes never. */
++export function hiveSpreadEnabled({mission='campaign',daily=null,operation=null}={}){return mission==='campaign'&&!daily&&!!hiveConfig(operation);}
++
++/** Doors Hive Spread keeps unlocked: every door between hive rooms. No forced order. */
++export function hiveDoors(config){return config?config.links.map(link=>link[2]).filter(d=>Number.isInteger(d)):[];}
++
++const isHub=(config,id)=>!!config?.rooms.find(r=>r.id===id)?.hub;
++/** Rooms joined to this one by a door, seen through corridor hubs (goo crosses a hallway). */
++export function hiveNeighbours(config,id){
++ const direct=[];for(const [a,b] of config?.links??[]){if(a===id)direct.push(b);else if(b===id)direct.push(a);}
++ const out=[];for(const n of direct){if(!isHub(config,n)){if(!out.includes(n))out.push(n);continue;}for(const [a,b] of config.links){const m=a===n?b:b===n?a:null;if(m&&m!==id&&!isHub(config,m)&&!out.includes(m))out.push(m);}}
++ return out;
++}
++
++/** Shortest room-to-room route: the door indices to walk through, or null when unreachable. */
++export function hiveRoute(config,from,to){
++ if(!config||!from||!to)return null;if(from===to)return [];
++ const prev=new Map([[from,null]]),queue=[from];
++ while(queue.length){const at=queue.shift();for(const [a,b,door] of config.links){const next=a===at?b:b===at?a:null;if(!next||prev.has(next))continue;prev.set(next,[at,door]);if(next===to){const doors=[];let k=to;while(prev.get(k)){const [p,d]=prev.get(k);doors.unshift(d);k=p;}return doors;}queue.push(next);}}
++ return null;
++}
++
++/** The hive room containing a floor point, or null. */
++export function hiveRoomAt(config,x,z){
++ for(const r of config?.rooms??[])if(x>=r.x&&x<r.x+r.w&&z>=r.z&&z<r.z+r.h)return r.id;
++ return null;
++}
++
++/** Small, stable hash for seeded choices (no Math.random: replays and tests stay repeatable). */
++function hash(...parts){let h=2166136261;for(const c of parts.join('|')){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
++const roll=(seed,...parts)=>hash(seed,...parts)/4294967296;
++
++/** Seconds until the next spread: inside spreadEvery, seeded per spread. */
++export function spreadDelay(config,seed,index){const [lo,hi]=config.spreadEvery;return Math.round((lo+(hi-lo)*roll(seed,'spread',index))*10)/10;}
++
++function freshNest(config,r,gen){
++ const hp=gen>0?config.regrowHp:r.nestHp??config.nestHp;
++ return {hp,maxHp:hp,gen,spawned:0,grow:gen>0?config.grow+config.creep:0};
++}
++
++/** A fresh hive: rooms with a nest start infested, the rest (near the spawn) start clean. */
++export function createHiveState(operation,{seed=1}={}){
++ const config=hiveConfig(operation);if(!config)return null;
++ const s=Number.isSafeInteger(seed)&&seed>0?seed:1;
++ const rooms={};
++ for(const r of config.rooms){const infested=!!r.nest&&r.start!=='clean';rooms[r.id]={status:infested?'infested':'clean',nest:infested?freshNest(config,r,0):null,cleanAt:infested?null:0};}
++ return {version:1,operation,seed:s,elapsed:0,spreadTimer:config.firstSpread,reinfections:0,burned:0,rooms,heart:{hp:config.heart.hp,maxHp:config.heart.hp,spawned:0},heartDown:false};
++}
++
++/** Nests still standing (growing ones count: the Heart stays sealed until every one burns). */
++export function nestsLeft(state){return state?Object.values(state.rooms).filter(r=>r.status==='infested'&&r.nest).length:0;}
++
++/** The Heart's membrane holds while any nest stands. */
++export function heartSealed(state){return !state||nestsLeft(state)>0;}
++
++/**
++ * Where the goo can creep next: from an infested room into a clean neighbour.
++ * Never into the player's room (no goo on your feet), never into a room you just cleaned,
++ * never into the Heart room, and never past the re-infection cap.
++ */
++export function spreadCandidates(state,config,{playerRoom=null}={}){
++ if(!state||!config||state.heartDown||state.reinfections>=config.maxReinfections)return [];
++ const out=[];
++ for(const from of Object.keys(state.rooms))for(const to of hiveNeighbours(config,from)){
++  const source=state.rooms[from],target=state.rooms[to],def=config.rooms.find(r=>r.id===to);
++  if(source?.status!=='infested'||!source.nest||source.nest.grow>0||target?.status!=='clean'||to===playerRoom||to===config.heart.room||!def||def.hub)continue;
++  if(target.cleanAt!=null&&state.elapsed-target.cleanAt<config.cleanGrace)continue;
++  if(!out.some(c=>c.to===to))out.push({from,to});
++ }
++ return out;
++}
++
++/** Infest one room: goo arrives and a small nest starts to grow. */
++export function infestRoom(state,config,to){
++ const r=config.rooms.find(x=>x.id===to),target=state.rooms[to];if(!r||r.hub||!target||target.status!=='clean')return false;
++ const gen=Math.min(99,(target.lastGen??0)+1);
++ target.status='infested';target.nest=freshNest(config,r,gen);target.cleanAt=null;return true;
++}
++
++/**
++ * Advance the hive clock. Returns the events to show: {type:'spread',from,to}.
++ * When no room can take the goo, it tries again shortly instead of waiting a full cycle.
++ */
++export function tickHive(state,config,dt,{playerRoom=null}={}){
++ const events=[];if(!state||!config||state.heartDown)return events;
++ const step=Number.isFinite(dt)&&dt>0?Math.min(dt,1):0;state.elapsed+=step;
++ for(const r of Object.values(state.rooms))if(r.nest&&r.nest.grow>0)r.nest.grow=Math.max(0,r.nest.grow-step);
++ if(state.reinfections>=config.maxReinfections||nestsLeft(state)===0)return events;
++ state.spreadTimer-=step;if(state.spreadTimer>0)return events;
++ const options=spreadCandidates(state,config,{playerRoom});
++ if(!options.length){state.spreadTimer=config.retry;return events;}
++ // The goo heads your way: it creeps into the clean room nearest you (by doors), so the
++ // pressure stays where you are instead of pulling you back across the map.
++ const hops=o=>{const r=playerRoom?hiveRoute(config,playerRoom,o.to):null;return r?r.length:9;};
++ const best=Math.min(...options.map(hops)),near=options.filter(o=>hops(o)===best);
++ const pick=near[hash(state.seed,'pick',state.reinfections)%near.length];
++ if(infestRoom(state,config,pick.to)){state.reinfections++;events.push({type:'spread',...pick});}
++ state.spreadTimer=spreadDelay(config,state.seed,state.reinfections);
++ return events;
++}
++
++/** Shoot a nest. Returns {burned,hp}; a burned room turns clean at once. */
++export function hitNest(state,config,id,amount){
++ const target=state?.rooms?.[id];if(!target?.nest||target.status!=='infested'||!(amount>0))return {burned:false,hp:target?.nest?.hp??0};
++ target.nest.hp=Math.max(0,target.nest.hp-amount);
++ if(target.nest.hp>0)return {burned:false,hp:target.nest.hp};
++ target.lastGen=target.nest.gen;target.status='clean';target.nest=null;target.cleanAt=state.elapsed;state.burned++;
++ return {burned:true,hp:0,firstBurn:target.lastGen===0};
++}
++
++/** Shoot the Heart. The membrane blocks every shot until the last nest burns. */
++export function hitHeart(state,amount){
++ if(!state||state.heartDown||!(amount>0))return {blocked:false,down:!!state?.heartDown};
++ if(heartSealed(state))return {blocked:true,down:false};
++ state.heart.hp=Math.max(0,state.heart.hp-amount);
++ if(state.heart.hp===0)state.heartDown=true;
++ return {blocked:false,down:state.heartDown};
++}
++
++/** Roaches one nest can send before it slows to a trickle. */
++export function nestPool(config,roomId,gen=0){const r=config.rooms.find(x=>x.id===roomId);return gen>0?config.regrowPool:r?.pool??config.pool;}
++
++/**
++ * Spawns for one nest this tick, using the action-room burst rule. After its pool runs dry a
++ * nest keeps trickling one roach at a time (a reason to burn it), up to trickleMax.
++ */
++export function nestSpawnCount({pool,spawned=0,inBurst=0,living=0,totalLiving=0,config}){
++ const room=Math.max(0,Math.min(config.liveCap-living,config.totalCap-totalLiving));
++ if(spawned<pool)return actionSpawnCount({living,inBurst,total:pool,available:room,queued:pool-spawned,batch:config.batch});
++ if(spawned<pool+config.trickleMax&&living<2&&room>0)return {count:1,newBurst:false,trickle:true};
++ return {count:0,newBurst:false};
++}
++
++/** Kill-reward tag for one nest generation: kill.<tag>.<n> stays inside the reward id format. */
++export function nestRewardTag(operation,roomId,gen=0){return `hive-${operation}-${roomId}${gen?'-'+gen:''}`.slice(0,40);}
++
++const object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
++const num=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
++
++/** A copy safe to save. */
++export function serializeHive(state){return state?JSON.parse(JSON.stringify(state)):null;}
++
++/** Validate a saved hive; returns a fresh state object or null when anything is off. */
++export function restoreHive(data){
++ if(!object(data)||data.version!==1)return null;
++ const config=hiveConfig(data.operation);if(!config)return null;
++ if(!Number.isSafeInteger(data.seed)||data.seed<1||!num(data.elapsed,0,1e7)||!num(data.spreadTimer,-1,600)||!Number.isInteger(data.reinfections)||data.reinfections<0||data.reinfections>config.maxReinfections||!Number.isInteger(data.burned)||data.burned<0||data.burned>100||typeof data.heartDown!=='boolean')return null;
++ if(!object(data.rooms)||Object.keys(data.rooms).length!==config.rooms.length)return null;
++ const rooms={};
++ for(const r of config.rooms){
++  const saved=data.rooms[r.id];if(!object(saved)||!['clean','infested'].includes(saved.status))return null;
++  if(saved.cleanAt!=null&&!num(saved.cleanAt,0,1e7))return null;
++  if(saved.lastGen!==undefined&&(!Number.isInteger(saved.lastGen)||saved.lastGen<0||saved.lastGen>99))return null;
++  let nest=null;
++  if(saved.status==='infested'){
++   const n=saved.nest;if(!object(n)||!Number.isInteger(n.gen)||n.gen<0||n.gen>99||!num(n.maxHp,1,1000)||!num(n.hp,0,n.maxHp)||!Number.isInteger(n.spawned)||n.spawned<0||n.spawned>9999||!num(n.grow,0,60))return null;
++   if(r.hub||r.id===config.heart.room&&n.gen>0)return null;
++   nest={hp:n.hp,maxHp:n.maxHp,gen:n.gen,spawned:n.spawned,grow:n.grow};
++  }else if(saved.nest!=null)return null;
++  rooms[r.id]={status:saved.status,nest,cleanAt:saved.status==='clean'?saved.cleanAt??0:null,...(saved.lastGen!==undefined?{lastGen:saved.lastGen}:{})};
++ }
++ const h=data.heart;if(!object(h)||!num(h.maxHp,1,1000)||!num(h.hp,0,h.maxHp)||!Number.isInteger(h.spawned)||h.spawned<0||h.spawned>9999)return null;
++ if(data.heartDown!==(h.hp===0))return null;
++ const state={version:1,operation:data.operation,seed:data.seed,elapsed:data.elapsed,spreadTimer:data.spreadTimer,reinfections:data.reinfections,burned:data.burned,rooms,heart:{hp:h.hp,maxHp:h.maxHp,spawned:h.spawned},heartDown:data.heartDown};
++ if(state.heartDown&&nestsLeft(state)>0)return null;
++ return state;
++}
+--- /dev/null
++++ b/src/hive-world.js
+@@ -0,0 +1,215 @@
++/**
++ * Hive Spread in the 3D world: goo on infested floors, warm light in clean rooms,
++ * pulsing nests with HP bars, the creep along a doorway when the goo spreads,
++ * and the Heart behind its membrane. The rules live in hive-spread.js; this only
++ * shows them, spawns the nests' roaches and turns bullets into nest damage.
++ */
++import * as THREE from '../vendor/three.module.js';
++import {hiveConfig,nestsLeft,heartSealed,hitNest,hitHeart,nestPool,nestSpawnCount,nestRewardTag,hiveRoomAt,hiveRoute} from './hive-spread.js?v=hordetop-r83';
++import {buildSquadQueue} from './enemy-squads.js?v=hordetop-r83';
++import {BURST_SPAWN_GAP} from './action-rooms.js?v=hordetop-r83';
++
++const GOO=0x7b2cbf,GOO_GLOW=0xc04dff,WARM=0xffc65a,HEART=0xd61f3c;
++
++function canvasTexture(size,draw){
++ if(typeof document==='undefined')return null;
++ const canvas=document.createElement('canvas');canvas.width=canvas.height=size;const ctx=canvas.getContext('2d');if(!ctx)return null;draw(ctx,size);
++ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
++}
++/** Blobby goo with darker veins and a ragged edge, seeded so every room looks the same each run. */
++function gooTexture(seed){
++ let s=seed>>>0||1;const rnd=()=>((s=Math.imul(s^s>>>15,2246822507)+0x6d2b79f5>>>0)/4294967296);
++ return canvasTexture(256,(ctx,n)=>{
++  ctx.clearRect(0,0,n,n);
++  for(let i=0;i<70;i++){const x=n*(.12+rnd()*.76),y=n*(.12+rnd()*.76),r=n*(.05+rnd()*.13);const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(120,40,190,.95)');g.addColorStop(.7,'rgba(90,24,150,.85)');g.addColorStop(1,'rgba(70,16,120,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
++  ctx.strokeStyle='rgba(30,4,50,.7)';ctx.lineCap='round';
++  for(let i=0;i<16;i++){ctx.lineWidth=1+rnd()*3;ctx.beginPath();let x=n*(.2+rnd()*.6),y=n*(.2+rnd()*.6);ctx.moveTo(x,y);for(let k=0;k<6;k++){x+=(rnd()-.5)*n*.18;y+=(rnd()-.5)*n*.18;ctx.lineTo(x,y);}ctx.stroke();}
++  for(let i=0;i<26;i++){const x=n*(.15+rnd()*.7),y=n*(.15+rnd()*.7),r=1.5+rnd()*4;ctx.fillStyle='rgba(225,140,255,.75)';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
++ });
++}
++const radial=(inner,outer)=>canvasTexture(128,(ctx,n)=>{const g=ctx.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);g.addColorStop(0,inner);g.addColorStop(1,outer);ctx.fillStyle=g;ctx.fillRect(0,0,n,n);});
++
++export function createHiveWorld({scene,progression,spawnEnemy,enemies,solid,audio,explosions,sparks,reducedEffects=()=>false,stage=()=>1,onBurn=()=>{},onHeartOpen=()=>{},onHeartDown=()=>{},onBlocked=()=>{}}){
++ let built=null,pulses=[],heartWasSealed=true;
++ const nestGeo=new THREE.IcosahedronGeometry(.6,1),podGeo=new THREE.SphereGeometry(.22,10,8),plane=new THREE.PlaneGeometry(1,1),ringGeo=new THREE.RingGeometry(.7,1,40),sphereGeo=new THREE.SphereGeometry(1,24,16);
++ const hive=()=>{const h=progression.state.hive;return h&&hiveConfig(h.operation)?h:null;};
++ const centre=r=>({x:r.x+(r.w-1)/2,z:r.z+(r.h-1)/2});
++ /** Nearest open floor to a wanted point, so a nest never sits inside a desk or wall. */
++ function openPoint(x,z,radius=.7){
++  if(!solid(x,z,radius))return {x,z};
++  for(let d=.5;d<5;d+=.5)for(let a=0;a<16;a++){const nx=x+Math.cos(a/16*Math.PI*2)*d,nz=z+Math.sin(a/16*Math.PI*2)*d;if(!solid(nx,nz,radius))return {x:nx,z:nz};}
++  return {x,z};
++ }
++ function makeNest(){
++  const group=new THREE.Group();
++  const flesh=new THREE.MeshStandardMaterial({color:0x5a1a86,emissive:GOO_GLOW,emissiveIntensity:.55,roughness:.45});
++  const core=new THREE.Mesh(nestGeo,flesh);core.scale.set(1.15,.75,1.15);core.position.y=.45;core.castShadow=true;group.add(core);
++  const pods=[];for(let i=0;i<6;i++){const pod=new THREE.Mesh(podGeo,flesh);const a=i/6*Math.PI*2+.3;pod.position.set(Math.cos(a)*.72,.2+(i%2)*.12,Math.sin(a)*.72);pod.scale.setScalar(.8+(i%3)*.25);group.add(pod);pods.push(pod);}
++  const glow=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:GOO_GLOW,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));glow.rotation.x=-Math.PI/2;glow.position.y=.05;glow.scale.setScalar(1.3);group.add(glow);
++  const back=new THREE.Mesh(plane,new THREE.MeshBasicMaterial({color:0x14081c})),fill=new THREE.Mesh(plane,new THREE.MeshBasicMaterial({color:0xd27bff}));
++  const bar=new THREE.Group();back.rotation.x=fill.rotation.x=-Math.PI/2;back.scale.set(2.08,.26,1);fill.scale.set(2,.16,1);fill.position.y=.015;bar.add(back,fill);bar.position.set(0,2.2,-1.15);group.add(bar);
++  scene.add(group);return {group,core,pods,glow,flesh,bar,fill,burn:0};
++ }
++ function build(h){
++  const config=hiveConfig(h.operation),rooms={};
++  for(const r of config.rooms){
++   const c=centre(r),tex=gooTexture(r.x*131+r.z*7+r.w);
++   const goo=new THREE.Mesh(plane,new THREE.MeshBasicMaterial({map:tex,color:tex?0xffffff:GOO,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
++   goo.rotation.x=-Math.PI/2;goo.position.set(c.x,.035,c.z);goo.scale.set(r.w+.3,r.h+.3,1);goo.renderOrder=2;scene.add(goo);
++   const dim=new THREE.Mesh(plane,new THREE.MeshBasicMaterial({color:0x1a0628,transparent:true,opacity:0,depthWrite:false}));dim.rotation.x=-Math.PI/2;dim.position.set(c.x,.03,c.z);dim.scale.set(r.w,r.h,1);dim.renderOrder=1;scene.add(dim);
++   const lightTex=radial('rgba(255,214,120,1)','rgba(255,190,80,0)');
++   const light=new THREE.Mesh(plane,new THREE.MeshBasicMaterial({map:lightTex,color:lightTex?0xffffff:WARM,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));light.rotation.x=-Math.PI/2;light.position.set(c.x,.04,c.z);light.scale.set(r.w*1.15,r.h*1.15,1);light.renderOrder=3;scene.add(light);
++   const spot=r.hub?null:r.nest?openPoint(r.nest[0],r.nest[1]):openPoint(c.x,c.z);
++   rooms[r.id]={def:r,goo,dim,light,spot,nest:null,husk:null,cover:0,lit:0,burst:{inBurst:0,gap:0},queue:null,queueGen:-1,from:null};
++  }
++  const hp=openPoint(config.heart.x,config.heart.z,1);
++  const heartMat=new THREE.MeshStandardMaterial({color:HEART,emissive:0xff2a40,emissiveIntensity:.6,roughness:.35});
++  const heartGroup=new THREE.Group();heartGroup.position.set(hp.x,0,hp.z);
++  const heart=new THREE.Mesh(nestGeo,heartMat);heart.scale.set(1.5,1.25,1.5);heart.position.y=.9;heart.castShadow=true;heartGroup.add(heart);
++  for(let i=0;i<5;i++){const vein=new THREE.Mesh(podGeo,heartMat);const a=i/5*Math.PI*2;vein.position.set(Math.cos(a)*.95,.3,Math.sin(a)*.95);vein.scale.set(1.4,.7,1.4);heartGroup.add(vein);}
++  const membrane=new THREE.Mesh(sphereGeo,new THREE.MeshStandardMaterial({color:0xa64dff,emissive:0x7b2cbf,emissiveIntensity:.5,transparent:true,opacity:.42,roughness:.2,depthWrite:false}));membrane.scale.set(1.75,1.5,1.75);membrane.position.y=.75;heartGroup.add(membrane);
++  const hBack=new THREE.Mesh(plane,new THREE.MeshBasicMaterial({color:0x1c0508})),hFill=new THREE.Mesh(plane,new THREE.MeshBasicMaterial({color:0xff4a5e}));const hBar=new THREE.Group();hBack.rotation.x=hFill.rotation.x=-Math.PI/2;hBack.scale.set(3.08,.3,1);hFill.scale.set(3,.2,1);hFill.position.y=.015;hBar.add(hBack,hFill);hBar.position.set(0,2.9,-1.9);heartGroup.add(hBar);
++  scene.add(heartGroup);
++  built={operation:h.operation,config,rooms,heart:{group:heartGroup,mesh:heart,mat:heartMat,membrane,bar:hBar,fill:hFill,x:hp.x,z:hp.z,open:0,dead:0,burst:{inBurst:0,gap:0},queue:null}};
++  sync(true);return built;
++ }
++ function dispose(){if(!built)return;for(const r of Object.values(built.rooms)){for(const m of [r.goo,r.dim,r.light])scene.remove(m);if(r.nest)scene.remove(r.nest.group);if(r.husk)scene.remove(r.husk);}scene.remove(built.heart.group);built=null;}
++ function ensure(){const h=hive();if(!h){if(built)dispose();return null;}if(!built||built.operation!==h.operation){dispose();build(h);}return built;}
++ function husk(spot){const mesh=new THREE.Mesh(nestGeo,new THREE.MeshStandardMaterial({color:0x1d1a1a,roughness:.95}));mesh.scale.set(.95,.3,.95);mesh.position.set(spot.x,.12,spot.z);scene.add(mesh);return mesh;}
++ /** Match meshes to the saved state (fresh deployment or checkpoint). `snap` skips fades. */
++ function sync(snap=false){
++  const h=hive();if(!h||!built)return;
++  for(const [id,view] of Object.entries(built.rooms)){
++   const state=h.rooms[id];if(!state)continue;
++   if(state.status==='infested'&&state.nest&&view.spot){if(!view.nest)view.nest=makeNest();view.nest.group.position.set(view.spot.x,0,view.spot.z);view.nest.burn=0;view.nest.group.visible=true;if(view.husk){scene.remove(view.husk);view.husk=null;}}
++   else if(view.nest){scene.remove(view.nest.group);view.nest=null;}
++   if(state.status==='clean'&&state.lastGen!=null&&view.spot&&!view.husk&&snap)view.husk=husk(view.spot);
++   if(snap){const infested=state.status==='infested';view.cover=infested?1:0;view.lit=infested?0:1;view.from=null;}
++  }
++  heartWasSealed=heartSealed(h);
++  if(snap){built.heart.open=heartWasSealed?0:1;built.heart.dead=h.heartDown?1:0;}
++ }
++ function nestLiving(tag){const prefix=`kill.${tag}.`;let n=0;for(const e of enemies)if(e.hp>0&&e.rewardIdentity?.startsWith(prefix))n++;return n;}
++ function spawnFrom(view,{x,z},tag,index,variant){
++  for(let tries=0;tries<6;tries++){const a=(index*2.39+tries*1.1)%(Math.PI*2),d=1.2+(tries%3)*.4,px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;if(solid(px,pz,.45))continue;const e=spawnEnemy(px,pz,variant,{rewardIdentity:`kill.${tag}.${index}`});if(e){e.alerted=true;e.spawnDelay=.35;}return !!e;}
++  return false;
++ }
++ function variantFor(view,h,gen,index,pool){
++  if(view.queueGen!==gen||!view.queue){view.queue=buildSquadQueue({zone:`hive-${view.def.id}-${gen}`,total:Math.max(1,pool),seed:h.seed,stage:Math.max(1,stage()),depth:0,mix:true});view.queueGen=gen;}
++  return index<view.queue.length?view.queue[index]:index%2?'runner':'normal';
++ }
++ function spawnTick(dt,player,h){
++  const config=built.config,totalLiving=enemies.reduce((n,e)=>n+(e.hp>0?1:0),0),playerRoom=hiveRoomAt(config,player.x,player.z);
++  let added=0;
++  for(const [id,view] of Object.entries(built.rooms)){
++   const state=h.rooms[id],nest=state?.nest;if(state?.status!=='infested'||!nest||nest.grow>0||!view.spot)continue;
++   if(playerRoom!==id&&Math.hypot(player.x-view.spot.x,player.z-view.spot.z)>config.wakeRange)continue;
++   view.burst.gap=Math.max(0,view.burst.gap-dt);if(view.burst.gap>0)continue;
++   const tag=nestRewardTag(h.operation,id,nest.gen),pool=nestPool(config,id,nest.gen),living=nestLiving(tag);
++   const plan=nestSpawnCount({pool,spawned:nest.spawned,inBurst:view.burst.inBurst,living,totalLiving:totalLiving+added,config});
++   if(!plan.count)continue;if(plan.newBurst)view.burst.inBurst=0;
++   for(let i=0;i<plan.count&&nest.spawned<9999;i++){if(spawnFrom(view,view.spot,tag,nest.spawned,variantFor(view,h,nest.gen,nest.spawned,pool))){nest.spawned++;view.burst.inBurst++;added++;}}
++   view.burst.gap=plan.trickle?config.trickleGap:BURST_SPAWN_GAP;
++   if(view.nest)view.nest.kick=1;
++  }
++  // The open Heart throws its last guard out in one rush when you come close.
++  const heart=built.heart;
++  if(!heartSealed(h)&&!h.heartDown&&h.heart.spawned<config.heart.pool&&Math.hypot(player.x-heart.x,player.z-heart.z)<config.wakeRange+2){
++   heart.burst.gap=Math.max(0,heart.burst.gap-dt);
++   if(heart.burst.gap===0){const tag=nestRewardTag(h.operation,'heart');if(!heart.queue)heart.queue=buildSquadQueue({zone:'hive-heart',total:config.heart.pool,seed:h.seed,stage:Math.max(1,stage())+1,depth:1,mix:true,boss:!!config.heart.boss});if(heart.queue[0]==='boss'&&heart.queue.length>3){heart.queue.shift();heart.queue.splice(3,0,'boss');}
++    if(spawnFrom(heart,heart,tag,h.heart.spawned,heart.queue[h.heart.spawned]??'normal'))h.heart.spawned++;heart.burst.gap=BURST_SPAWN_GAP;}
++  }
++ }
++ function update(dt,{player,time=0,running=true}={}){
++  if(!ensure())return;const h=hive(),config=built.config,step=Math.max(0,Math.min(dt,.1)),reduced=reducedEffects();
++  for(const [id,view] of Object.entries(built.rooms)){
++   const state=h.rooms[id],infested=state?.status==='infested';
++   // Goo creeps in over `creep` seconds (from the doorway), and recedes over about a second when the nest burns.
++   const creeping=infested&&state.nest&&state.nest.grow>config.grow;
++   const want=infested?(creeping?1-(state.nest.grow-config.grow)/config.creep:1):0;
++   view.cover+=(want-view.cover)*Math.min(1,step*(infested?6:2.2));if(Math.abs(want-view.cover)<.002)view.cover=want;
++   view.lit+=((infested?0:1)-view.lit)*Math.min(1,step*1.6);
++   const c=centre(view.def),from=view.from??c,k=Math.max(.001,view.cover);
++   view.goo.visible=view.dim.visible=view.cover>.01;view.goo.material.opacity=.82*Math.min(1,view.cover*1.4);view.dim.material.opacity=.45*view.cover;
++   view.goo.scale.set((view.def.w+.3)*Math.min(1,.15+k),(view.def.h+.3)*Math.min(1,.15+k),1);
++   view.goo.position.set(from.x+(c.x-from.x)*Math.min(1,k),.035,from.z+(c.z-from.z)*Math.min(1,k));
++   if(!creeping&&view.cover>=1)view.from=null;
++   view.light.visible=view.lit>.01;view.light.material.opacity=.32*view.lit*(reduced?1:.93+.07*Math.sin(time*2.1+view.def.x));
++   const nest=view.nest,ns=state?.nest;
++   if(nest&&ns){
++    const grown=ns.grow>0?Math.max(.15,1-ns.grow/(config.grow+config.creep)):1,beat=reduced?0:Math.sin(time*(3.2+ns.gen*.4))*.06+(nest.kick??0)*.12;nest.kick=Math.max(0,(nest.kick??0)-step*3);
++    nest.group.scale.setScalar(grown*(ns.gen>0?.78:1)*(1+beat));nest.flesh.emissiveIntensity=.45+.35*Math.max(0,Math.sin(time*3.2))+(nest.flash??0);nest.flash=Math.max(0,(nest.flash??0)-step*4);
++    nest.glow.material.opacity=.3+.25*Math.max(0,Math.sin(time*2.4));nest.glow.scale.setScalar(1.25+.2*Math.sin(time*2.4));
++    for(let i=0;i<nest.pods.length;i++)nest.pods[i].position.y=.2+(i%2)*.12+(reduced?0:Math.sin(time*4+i)*.05);
++    const ratio=ns.hp/ns.maxHp;nest.fill.scale.x=2*ratio;nest.fill.position.x=-(2-2*ratio)/2;nest.fill.material.color.setHex(ratio>.5?0xd27bff:ratio>.25?0xff9a3c:0xff4a3c);nest.bar.visible=grown>.6;
++   }
++  }
++  // Heart and membrane.
++  const heart=built.heart,sealed=heartSealed(h);
++  heart.open+=((sealed?0:1)-heart.open)*Math.min(1,step*1.5);
++  heart.membrane.visible=heart.open<.98;heart.membrane.material.opacity=.42*(1-heart.open)+(heart.flash??0)*.3;heart.membrane.scale.set(1.75*(1+heart.open*.5),1.5*(1-heart.open*.7),1.75*(1+heart.open*.5));heart.flash=Math.max(0,(heart.flash??0)-step*3);
++  const beat=reduced?0:Math.max(0,Math.sin(time*(sealed?2.2:4.4)))**3*(sealed?.06:.12);
++  if(h.heartDown){heart.dead=Math.min(1,heart.dead+step*1.5);heart.mesh.scale.set(1.5*(1-heart.dead*.6),1.25*(1-heart.dead*.85),1.5*(1-heart.dead*.6));heart.mat.color.setHex(0x2a1214);heart.mat.emissiveIntensity=Math.max(0,.6-heart.dead);heart.bar.visible=false;}
++  else{heart.mesh.scale.set(1.5*(1+beat),1.25*(1+beat),1.5*(1+beat));heart.mat.emissiveIntensity=.5+beat*4+(heart.hitFlash??0);heart.hitFlash=Math.max(0,(heart.hitFlash??0)-step*4);const ratio=h.heart.hp/h.heart.maxHp;heart.fill.scale.x=3*ratio;heart.fill.position.x=-(3-3*ratio)/2;heart.bar.visible=!sealed;}
++  if(heartWasSealed&&!sealed){heartWasSealed=false;onHeartOpen(heart.x,heart.z);}
++  for(const p of pulses)p.age+=step;pulses=pulses.filter(p=>p.age<3.2);
++  if(player){
++   // Nests, the Heart and its membrane are solid: you walk around them, not through.
++   const here=hiveRoomAt(config,player.x,player.z);if(here)built.lastRoom=here;
++   const bodies=Object.values(built.rooms).filter(v=>v.nest&&v.spot).map(v=>[v.spot.x,v.spot.z,.95]);
++   if(!h.heartDown)bodies.push([heart.x,heart.z,sealed?1.85:1.35]);
++   for(const [bx,bz,r] of bodies){const dx=player.x-bx,dz=player.z-bz,d=Math.hypot(dx,dz);if(d<r+.3){const k=(r+.3)/(d||1),nx=bx+(d?dx:1)*k,nz=bz+(d?dz:0)*k;if(!solid(nx,nz,.3)){player.x=nx;player.z=nz;}}}
++  }
++  if(running&&player&&!h.heartDown)spawnTick(step,player,h);
++ }
++ function burn(id,view){
++  const spot=view.spot;audio.explosion?.();if(!reducedEffects()){explosions.burst?.(spot.x,spot.z,2.4);for(let i=0;i<5;i++)sparks?.(spot.x+Math.cos(i*1.26)*.5,spot.z+Math.sin(i*1.26)*.5);}
++  if(view.nest){scene.remove(view.nest.group);view.nest=null;}if(view.husk)scene.remove(view.husk);view.husk=husk(spot);view.burst={inBurst:0,gap:0};
++ }
++ /** A bullet step at (x,z). True when a nest, the Heart or its membrane took the shot. */
++ function hit(x,z,damage,from=null){
++  const h=hive();if(!h||!built||!(damage>0))return false;
++  for(const [id,view] of Object.entries(built.rooms)){
++   const ns=h.rooms[id]?.nest;if(!ns||!view.nest||h.rooms[id].status!=='infested')continue;
++   const grown=ns.grow>0?Math.max(.15,1-ns.grow/(built.config.grow+built.config.creep)):1;
++   if(Math.hypot(x-view.spot.x,z-view.spot.z)>.95*grown*(ns.gen>0?.8:1)+.1)continue;
++   view.nest.flash=.8;view.nest.kick=1;const result=hitNest(h,built.config,id,damage);
++   if(result.burned){burn(id,view);onBurn(id,view.spot.x,view.spot.z,{first:!!result.firstBurn,left:nestsLeft(h)});}
++   return true;
++  }
++  const heart=built.heart;if(h.heartDown)return false;
++  const d=Math.hypot(x-heart.x,z-heart.z);if(from&&Math.hypot(from.x-heart.x,from.z-heart.z)<(heartSealed(h)?1.75:1.25))return false;
++  if(heartSealed(h)){if(d>1.75)return false;heart.flash=1;onBlocked(heart.x,heart.z);return true;}
++  if(d>1.25)return false;
++  heart.hitFlash=.9;const result=hitHeart(h,damage);
++  if(result.down){audio.explosion?.();if(!reducedEffects()){explosions.burst?.(heart.x,heart.z,4);explosions.burst?.(heart.x+1,heart.z-.6,2.5);}onHeartDown(heart.x,heart.z);}
++  return true;
++ }
++ /** Grenade blasts hurt nests and the open Heart too. */
++ function blast(x,z,radius,damage){
++  const h=hive();if(!h||!built)return;
++  for(const [id,view] of Object.entries(built.rooms))if(view.nest&&view.spot&&Math.hypot(x-view.spot.x,z-view.spot.z)<=radius+.9)hit(view.spot.x,view.spot.z,damage);
++  if(Math.hypot(x-built.heart.x,z-built.heart.z)<=radius+1.2)hit(built.heart.x,built.heart.z,damage);
++ }
++ /** The goo arrives: a doorway creep and a purple pulse on the minimap. */
++ function spread(event,doorPoint){
++  if(!ensure())return;const view=built.rooms[event.to];if(!view)return;
++  view.from=doorPoint?{x:doorPoint.x,z:doorPoint.z}:null;view.cover=Math.min(view.cover,.02);
++  if(view.husk){scene.remove(view.husk);view.husk=null;}
++  sync(false);const c=centre(view.def);pulses.push({x:c.x,z:c.z,age:0});
++ }
++ /** Minimap overlay: purple rooms are infested, yellow rooms are clean. */
++ function overlay(){
++  const h=hive();if(!h||!built)return null;
++  return {tints:built.config.rooms.map(r=>({x:r.x,z:r.z,w:r.w,h:r.h,color:h.rooms[r.id]?.status==='infested'?'rgba(170,60,255,.5)':'rgba(255,196,0,.22)'})),pulses:pulses.map(p=>({...p})),nests:Object.values(built.rooms).filter(v=>v.nest&&v.spot).map(v=>({x:v.spot.x,z:v.spot.z})),heart:h.heartDown?null:{x:built.heart.x,z:built.heart.z,open:!heartSealed(h)}};
++ }
++ /** Where to send the player next: the closest live nest by walking (rooms first), else the open Heart. */
++ function target(player){
++  const h=hive();if(!h||!built||h.heartDown)return null;const config=built.config,here=hiveRoomAt(config,player.x,player.z)??built.lastRoom??null;if(here)built.lastRoom=here;
++  const options=Object.entries(built.rooms).filter(([id,v])=>v.spot&&h.rooms[id]?.status==='infested'&&h.rooms[id].nest).map(([id,v])=>({x:v.spot.x,z:v.spot.z,kind:'nest',room:id}));
++  if(!options.length)options.push({x:built.heart.x,z:built.heart.z,kind:'heart',room:config.heart.room});
++  for(const o of options){o.doors=here?hiveRoute(config,here,o.room):null;if(o.doors?.length){const [a,b]=config.links.find(l=>l[2]===o.doors[0]);const r=config.rooms.find(x=>x.id===(a===here?b:a));if(r)o.next=centre(r);}o.cost=(o.doors?o.doors.length*12:6)+Math.hypot(o.x-player.x,o.z-player.z);}
++  options.sort((a,b)=>a.cost-b.cost);return options[0];
++ }
++ return {ensure,sync:()=>{if(ensure())sync(true);},update,hit,blast,spread,overlay,target,active:()=>!!hive(),nestsLeft:()=>nestsLeft(hive()),sealed:()=>heartSealed(hive()),dispose};
++}
+--- /dev/null
++++ b/tests/hive-spread.test.cjs
+@@ -0,0 +1,150 @@
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const hive=require('../src/hive-spread.js');
++const {createProgression}=require('../src/progression.js');
++const {deployCampaignOperation,campaignOperationObjectivesComplete,campaignOperationGuidance}=require('../src/campaign-operations.js');
++const {WORLD_DOOR_COUNT}=require('../src/world-layout.js');
++const {createPressurePuzzle}=require('../src/pressure-puzzle.js');
++const {validateSnapshot}=require('../src/snapshot-validation.js');
++
++const doorsFor=()=>Array.from({length:WORLD_DOOR_COUNT},()=>({x:0,z:0,open:false,axis:'x'}));
++function deployed(op='breach',{hiveSpread=true,daily=null}={}){
++ const doors=doorsFor(),enemies=[],events=[];
++ const progression=createProgression({doors,enemies,spawnEnemy:(x,z,variant)=>{const e={id:'e'+(enemies.length+1),x,z,hp:2,variant};enemies.push(e);return e;},actionRooms:true,hiveSpread,seed:7,onHive:e=>events.push(e)});
++ if(daily)progression.state.daily=daily;
++ const player={x:0,z:0};deployCampaignOperation(op,{player,puzzle:createPressurePuzzle(),progression,doors});progression.refreshLocks();
++ return {progression,doors,enemies,events,player};
++}
++
++test('hive spread is campaign only and every campaign operation but Boot Camp opts in',()=>{
++ assert.equal(hive.hiveSpreadEnabled({mission:'campaign',operation:'breach'}),true);
++ assert.equal(hive.hiveSpreadEnabled({mission:'campaign',daily:'2026-12-18',operation:'breach'}),false);
++ assert.equal(hive.hiveSpreadEnabled({mission:'siege',operation:'breach'}),false);
++ assert.equal(hive.hiveSpreadEnabled({mission:'campaign',operation:'bootcamp'}),false);
++ for(const op of hive.HIVE_STAGES)assert.ok(hive.hiveConfig(op),op);
++});
++
++test('every hive is one connected floor with a clean start, nests and a Heart room',()=>{
++ for(const op of hive.HIVE_STAGES){
++  const config=hive.hiveConfig(op),ids=config.rooms.map(r=>r.id),state=hive.createHiveState(op,{seed:3});
++  assert.ok(ids.includes(config.heart.room),op+' heart room');
++  assert.ok(Object.values(state.rooms).some(r=>r.status==='clean'),op+' clean start');
++  assert.ok(hive.nestsLeft(state)>=3,op+' nests');
++  for(const id of ids)assert.ok(hive.hiveRoute(config,ids[0],id),`${op}: ${id} reachable`);
++  for(const [a,b,door] of config.links){assert.ok(ids.includes(a)&&ids.includes(b));assert.ok(door===null||Number.isInteger(door)&&door>=0&&door<WORLD_DOOR_COUNT);}
++  for(const r of config.rooms.filter(r=>r.hub))assert.equal(state.rooms[r.id].status,'clean','corridors never hold goo');
++ }
++});
++
++test('later operations are tougher but bounded',()=>{
++ const first=hive.hiveConfig('command'),last=hive.hiveConfig('office');
++ assert.ok(last.nestHp>first.nestHp&&last.heart.hp>first.heart.hp&&last.maxReinfections>=first.maxReinfections);
++ assert.ok(last.spreadEvery[0]>=34&&last.maxReinfections<=4&&last.nestHp<=60);
++});
++
++test('room graph: neighbours, routes and corridor hubs',()=>{
++ const breach=hive.hiveConfig('breach');
++ assert.deepEqual(hive.hiveNeighbours(breach,'security').sort(),['archive','command','storage']);
++ assert.deepEqual(hive.hiveRoute(breach,'insertion','extraction').length,4);
++ assert.deepEqual(hive.hiveRoute(breach,'storage','storage'),[]);
++ assert.equal(hive.hiveRoomAt(breach,7,29),'insertion');assert.equal(hive.hiveRoomAt(breach,15.5,10),null);
++ const dorm=hive.hiveConfig('dormitory');
++ assert.ok(hive.hiveNeighbours(dorm,'bunk-room-a').includes('rec-room'),'goo crosses the corridor hub');
++ assert.ok(!hive.hiveNeighbours(dorm,'bunk-room-a').includes('bunk-corridor'));
++});
++
++test('the goo spreads on a timer into the clean room nearest you, never onto you, up to a cap',()=>{
++ const config=hive.hiveConfig('breach'),s=hive.createHiveState('breach',{seed:7});
++ // Clean the archive so two rooms can take goo.
++ s.rooms.archive.nest.hp=1;assert.equal(hive.hitNest(s,config,'archive',5).burned,true);
++ let events=[];for(let i=0;i<config.firstSpread*10+5;i++)events.push(...hive.tickHive(s,config,.1,{playerRoom:'insertion'}));
++ assert.equal(events.length,1);assert.equal(events[0].to,'archive','not into the player room');assert.equal(s.rooms.archive.status,'infested');
++ assert.ok(s.rooms.archive.nest.gen>0&&s.rooms.archive.nest.grow>0,'a small regrown nest');
++ assert.equal(hive.nestRewardTag('breach','archive',s.rooms.archive.nest.gen),'hive-breach-archive-1');
++ for(let i=0;i<20000;i++)events.push(...hive.tickHive(s,config,.1,{playerRoom:'security'}));
++ assert.ok(s.reinfections<=config.maxReinfections);
++});
++
++test('freshly cleaned rooms get a grace period and spread waits for a valid room',()=>{
++ const config=hive.hiveConfig('breach'),s=hive.createHiveState('breach',{seed:2});
++ s.elapsed=30;s.rooms.archive.nest.hp=1;hive.hitNest(s,config,'archive',1);
++ assert.deepEqual(hive.spreadCandidates(s,config,{playerRoom:'storage'}),[],'archive was just cleaned; insertion only touches clean rooms');
++ s.spreadTimer=0;assert.deepEqual(hive.tickHive(s,config,.1,{playerRoom:'storage'}),[]);assert.equal(s.spreadTimer,config.retry);
++ s.elapsed+=config.cleanGrace+1;
++ assert.deepEqual(hive.spreadCandidates(s,config,{playerRoom:'storage'}),[{from:'security',to:'archive'}]);
++ assert.deepEqual(hive.spreadCandidates(s,config,{playerRoom:'archive'}),[],'never onto the player');
++});
++
++test('the Heart is sealed until every nest burns, then dies to damage',()=>{
++ const config=hive.hiveConfig('breach'),s=hive.createHiveState('breach',{seed:1});
++ assert.deepEqual(hive.hitHeart(s,999),{blocked:true,down:false});
++ for(const id of Object.keys(s.rooms))if(s.rooms[id].nest)assert.equal(hive.hitNest(s,config,id,999).burned,true);
++ assert.equal(hive.nestsLeft(s),0);assert.equal(hive.heartSealed(s),false);
++ assert.equal(hive.hitHeart(s,config.heart.hp-1).down,false);assert.equal(hive.hitHeart(s,1).down,true);
++ assert.deepEqual(hive.tickHive(s,config,100,{}),[],'nothing spreads after the win');
++});
++
++test('nest spawning uses bursts, then a capped trickle',()=>{
++ const config=hive.hiveConfig('breach');
++ const first=hive.nestSpawnCount({pool:12,spawned:0,inBurst:0,living:0,totalLiving:0,config});assert.ok(first.count>0);
++ assert.equal(hive.nestSpawnCount({pool:12,spawned:3,inBurst:3,living:config.liveCap,totalLiving:0,config}).count,0,'live cap');
++ assert.equal(hive.nestSpawnCount({pool:12,spawned:3,inBurst:3,living:0,totalLiving:config.totalCap,config}).count,0,'map cap');
++ assert.deepEqual(hive.nestSpawnCount({pool:12,spawned:12,living:0,totalLiving:0,config}),{count:1,newBurst:false,trickle:true});
++ assert.equal(hive.nestSpawnCount({pool:12,spawned:12+config.trickleMax,living:0,totalLiving:0,config}).count,0);
++ assert.match(`kill.${hive.nestRewardTag('dormitory','bunk-room-a',12)}.9999`,/^kill\.[a-z][a-z0-9-]{0,39}\.(0|[1-9][0-9]{0,3})$/);
++});
++
++test('saved hives round-trip and tampered ones are refused',()=>{
++ const config=hive.hiveConfig('hospital'),s=hive.createHiveState('hospital',{seed:9});
++ const id=Object.keys(s.rooms).find(k=>s.rooms[k].nest);hive.hitNest(s,config,id,5);
++ const back=hive.restoreHive(JSON.parse(JSON.stringify(hive.serializeHive(s))));assert.deepEqual(back,s);
++ const bad=JSON.parse(JSON.stringify(s));bad.rooms[id].nest.hp=999;assert.equal(hive.restoreHive(bad),null);
++ const down=JSON.parse(JSON.stringify(s));down.heartDown=true;assert.equal(hive.restoreHive(down),null,'cannot win with nests left');
++ const hub=hive.restoreHive({...JSON.parse(JSON.stringify(hive.createHiveState('office'))),operation:'office'});assert.ok(hub);
++ const fake=JSON.parse(JSON.stringify(hive.createHiveState('office')));fake.rooms['main-corridor']={status:'infested',nest:{hp:1,maxHp:1,gen:0,spawned:0,grow:0},cleanAt:null};assert.equal(hive.restoreHive(fake),null,'no goo in a corridor');
++ assert.equal(hive.restoreHive({...s,operation:'bootcamp'}),null);
++});
++
++test('progression: nests replace the room waves, every hive door opens, and the Heart ends the operation',()=>{
++ const {progression,doors,events,player}=deployed('breach');
++ const h=progression.state.hive;assert.ok(h);assert.equal(h.operation,'breach');
++ for(const d of hive.hiveDoors(hive.hiveConfig('breach')))assert.ok(!doors[d].progressLocked,'door '+d);
++ player.x=24;player.z=10;for(let i=0;i<700;i++)progression.update(player,.1);
++ assert.equal(progression.state.zones.find(z=>z.id==='security').status,'dormant');
++ player.x=24;player.z=26;progression.update(player,.1);assert.equal(progression.state.zones.find(z=>z.id==='storage').status,'dormant');
++ assert.ok(events.some(e=>e.type==='spread'),'the clock spreads goo');
++ assert.match(campaignOperationGuidance('breach',{player,puzzle:createPressurePuzzle(),progression}).title,/Burn the nests · \d left/);
++ assert.equal(campaignOperationObjectivesComplete('breach',{player,progression}),false);
++ for(const id of Object.keys(h.rooms))if(h.rooms[id].nest)hive.hitNest(h,hive.hiveConfig('breach'),id,999);
++ assert.equal(campaignOperationGuidance('breach',{player,puzzle:createPressurePuzzle(),progression}).title,'Destroy the Heart');
++ hive.hitHeart(h,999);assert.equal(campaignOperationObjectivesComplete('breach',{player,progression}),true);
++});
++
++test('progression: other operations get their own hive; all fixed waves stay dormant',()=>{
++ for(const op of ['command','nest','canteen']){
++  const {progression,doors,player}=deployed(op);
++  assert.equal(progression.state.hive?.operation,op);
++  for(const d of hive.hiveDoors(hive.hiveConfig(op)))assert.ok(!doors[d].progressLocked,`${op} door ${d}`);
++  for(const r of hive.hiveConfig(op).rooms){player.x=r.x+r.w/2;player.z=r.z+r.h/2;progression.update(player,.1);}
++  assert.deepEqual(progression.state.zones.filter(z=>z.status==='active').map(z=>z.id),[],op);
++ }
++});
++
++test('progression: Daily Breach, siege and plain action rooms never get a hive',()=>{
++ assert.equal(deployed('breach',{hiveSpread:false}).progression.state.hive,null);
++ assert.equal(deployed('breach',{daily:{day:'2026-12-18',twist:'blackout'}}).progression.state.hive,null);
++ const {progression,player}=deployed('breach');progression.startMission('siege',player);progression.refreshLocks();assert.equal(progression.state.hive,null);
++});
++
++test('checkpoints keep the hive; old saves without one still load',()=>{
++ const {progression}=deployed('breach');const h=progression.state.hive;
++ h.rooms.archive.nest.hp=3;h.reinfections=1;h.spreadTimer=12;
++ const saved=JSON.parse(JSON.stringify(progression.serializeState()));assert.ok(saved.hive);
++ const other=deployed('breach').progression;assert.equal(other.restoreState(saved,new Map()),true);
++ assert.equal(other.state.hive.rooms.archive.nest.hp,3);assert.equal(other.state.hive.reinfections,1);
++ const old=JSON.parse(JSON.stringify(saved));delete old.hive;const third=deployed('breach').progression;
++ assert.equal(third.restoreState(old,new Map()),true);third.refreshLocks();assert.ok(third.state.hive,'a fresh hive for an old save');
++ const wrong=JSON.parse(JSON.stringify(saved));wrong.hive.operation='command';assert.equal(deployed('breach').progression.restoreState(wrong,new Map()),false);
++ // The save validator's shadow progression accepts a saved hive.
++ const shadow=createProgression({doors:doorsFor(),enemies:[],spawnEnemy:()=>null});assert.equal(shadow.restoreState(saved,new Map()),true);
++ assert.equal(typeof validateSnapshot,'function');
++});
+--- /dev/null
++++ b/tools/hive-layouts.mjs
+@@ -0,0 +1,68 @@
++// Derives Hive Spread room graphs from the real world map (rooms, corridors, doors).
++// Usage: node tools/hive-layouts.mjs  -> prints the HIVE_LAYOUTS block for src/hive-spread.js.
++// Rooms, door indices and coordinates are read, never moved.
++import {EXPANSION_ROOMS,EXPANSION_DOORS,carveExpansion} from '../src/facility-expansion.js';
++import {HOSPITAL_ROOMS,HOSPITAL_DOORS,carveHospital} from '../src/hospital-layout.js';
++import {FREIGHT_ROOMS,FREIGHT_DOORS,carveFreight} from '../src/freight-layout.js';
++import {SIGNAL_ROOMS,SIGNAL_DOORS,carveSignal} from '../src/signal-layout.js';
++import {PACK_ROOMS,PACK_DOORS,carvePack} from '../src/level-pack.js';
++import {WORLD_WIDTH as W,WORLD_HEIGHT as H} from '../src/world-layout.js';
++import {campaignOperationExit} from '../src/campaign-operations.js';
++const map=Array.from({length:H},()=>Array(W).fill(1));
++const rooms=[{x:2,z:21,w:12,h:11,name:'INSERTION'},{x:2,z:4,w:12,h:12,name:'ARCHIVE'},{x:18,z:4,w:11,h:12,name:'SECURITY'},{x:18,z:21,w:11,h:11,name:'STORAGE'},{x:33,z:21,w:12,h:11,name:'EXTRACTION'},{x:33,z:4,w:12,h:12,name:'COMMAND'},...EXPANSION_ROOMS,...HOSPITAL_ROOMS,...FREIGHT_ROOMS,...SIGNAL_ROOMS,...PACK_ROOMS];
++const doors=[{x:7,z:18},{x:15.5,z:10},{x:23,z:18},{x:30.5,z:26},{x:38,z:18},{x:30.5,z:10},...EXPANSION_DOORS,...HOSPITAL_DOORS,...FREIGHT_DOORS,...SIGNAL_DOORS,...PACK_DOORS];
++function carve(x,z,w,h){for(let j=z;j<z+h;j++)for(let i=x;i<x+w;i++)map[j][i]=0;}
++rooms.filter(r=>!r.floorMask).forEach(r=>carve(r.x,r.z,r.w,r.h));carve(6,15,3,7);carve(13,9,6,3);carve(22,15,3,7);carve(28,25,6,3);carve(37,15,3,7);carve(28,9,6,3);
++carveExpansion(carve);carveHospital(carve);carveFreight(carve);carveSignal(carve);carvePack(carve);
++// Hand-picked per operation: which existing rooms form its hive. Corridors link rooms but never hold goo.
++const OPS={
++ command:{rooms:['EXTRACTION','COMMAND','GENERATOR','MAINTENANCE'],clean:['EXTRACTION'],heart:'COMMAND',spawn:[41,29]},
++ research:{rooms:['COMMAND','BIO LAB','REACTOR','TRANSIT','GENERATOR'],clean:['COMMAND'],heart:'TRANSIT',spawn:[49,10],boss:true},
++ containment:{rooms:['TRANSIT','EVACUATION','CONTAINMENT','REACTOR'],clean:['TRANSIT'],heart:'CONTAINMENT',spawn:[73,52],boss:true},
++ nest:{rooms:['CONTAINMENT','EVACUATION','REACTOR','BIO LAB','NEST CORE'],clean:['CONTAINMENT'],heart:'NEST CORE',spawn:[86,42],boss:true},
++ hospital:{rooms:['HOSPITAL ADMISSION','HOSPITAL PHARMACY','HOSPITAL TRIAGE','HOSPITAL WARD','HOSPITAL SURGERY','HOSPITAL ISOLATION'],clean:['HOSPITAL ADMISSION'],heart:'HOSPITAL ISOLATION',spawn:[112,56],boss:true},
++ freight:{rooms:['FREIGHT ARRIVAL','PUMP HALL','LOADING YARD','COLD CHAIN','RAIL CONTROL'],clean:['FREIGHT ARRIVAL'],heart:'RAIL CONTROL',spawn:[162,57],boss:true},
++ signal:{rooms:['SIGNAL ARRIVAL','BREAKER GALLERY','ANTENNA HALL','TRANSMISSION CORE','SERVICE EXIT'],clean:['SIGNAL ARRIVAL'],heart:'SERVICE EXIT',spawn:[212,57],boss:true},
++ canteen:{rooms:['STAFF ENTRANCE','SERVICE HALLWAY','LOCKER ROOM','KITCHEN','WALK-IN FREEZER','PANTRY','DINING HALL','STAFF TOILETS','MANAGER OFFICE','LOADING DOCK'],corridors:['SERVICE HALLWAY'],small:['WALK-IN FREEZER','PANTRY'],clean:['STAFF ENTRANCE'],heart:'LOADING DOCK',boss:true},
++ dormitory:{rooms:['ARRIVAL STAIRWELL','BUNK CORRIDOR','BUNK ROOM A','BUNK ROOM B','BUNK ROOM C','BUNK ROOM D','BUNK ROOM E','SHOWER BLOCK','LAUNDRY','REC ROOM'],corridors:['BUNK CORRIDOR'],small:['BUNK ROOM A','BUNK ROOM B','BUNK ROOM C','BUNK ROOM D','BUNK ROOM E'],clean:['ARRIVAL STAIRWELL'],heart:'REC ROOM',boss:true},
++ office:{rooms:['LOBBY','MAIN CORRIDOR','CUBICLE FLOOR','BOARDROOM','COPY ROOM','SERVER ROOM','STAIRWELL','ROOFTOP'],corridors:['MAIN CORRIDOR'],small:['STAIRWELL','COPY ROOM'],clean:['LOBBY'],heart:'ROOFTOP',boss:true},
++};
++const slug=name=>name.toLowerCase().replace(/^hospital |^signal |^freight /,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
++const out={};
++for(const [op,spec] of Object.entries(OPS)){
++ const defs=spec.rooms.map(n=>{const r=rooms.find(x=>x.name===n);if(!r)throw new Error(op+': no room '+n);return r;});
++ const corridor=new Set(spec.corridors??[]);
++ // Smallest rooms first, so a freezer inside a kitchen owns its own floor.
++ const order=[...defs].sort((a,b)=>a.w*a.h-b.w*b.h);
++ const owner=(x,z)=>{for(const r of order)if(x>=r.x&&x<r.x+r.w&&z>=r.z&&z<r.z+r.h)return corridor.has(r.name)?'#':r.name;for(const r of rooms)if(x>=r.x&&x<r.x+r.w&&z>=r.z&&z<r.z+r.h)return null;return '#';};
++ const inCorridor=(x,z)=>defs.some(r=>corridor.has(r.name)&&x>=r.x&&x<r.x+r.w&&z>=r.z&&z<r.z+r.h);
++ const floor=(x,z)=>x>=0&&z>=0&&x<W&&z<H&&map[z][x]===0;
++ const links=new Map();const add=(a,b,door)=>{if(a===b)return;const [x,y]=[a,b].sort(),key=x+'|'+y;const prev=links.get(key);if(!prev||(prev.door==null&&door!=null))links.set(key,{a:x,b:y,door});};
++ const seen=new Set();
++ for(let z=0;z<H;z++)for(let x=0;x<W;x++){
++  if(!floor(x,z))continue;const o=owner(x,z);if(o===null)continue;
++  if(o!=='#'){for(const [dx,dz] of [[1,0],[0,1]]){const nx=x+dx,nz=z+dz;if(!floor(nx,nz))continue;const n=owner(nx,nz);if(n&&n!=='#'&&n!==o){const d=doors.findIndex(dd=>Math.abs(dd.x-(x+nx)/2)<1.6&&Math.abs(dd.z-(z+nz)/2)<1.6);add(o,n,d<0?null:d);}}continue;}
++  if(seen.has(x+','+z))continue;
++  const touch=new Map(),tiles=[];const q=[[x,z]];seen.add(x+','+z);let hub=null;
++  while(q.length){const [cx,cz]=q.pop();tiles.push([cx,cz]);if(!hub&&inCorridor(cx,cz))hub=defs.find(r=>corridor.has(r.name)&&cx>=r.x&&cx<r.x+r.w&&cz>=r.z&&cz<r.z+r.h).name;
++   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,nz=cz+dz;if(!floor(nx,nz))continue;const n=owner(nx,nz);if(n===null)continue;if(n!=='#'){if(!touch.has(n))touch.set(n,[]);touch.get(n).push([cx,cz]);continue;}const k=nx+','+nz;if(seen.has(k))continue;seen.add(k);q.push([nx,nz]);}}
++  const names=[...touch.keys()];
++  const onTiles=doors.map((d,i)=>[d,i]).filter(([d])=>tiles.some(([tx,tz])=>Math.hypot(d.x-tx,d.z-tz)<1.2));
++  const doorFor=n=>{let best=null,bd=1e9;for(const [d,i] of onTiles){const dist=Math.min(...touch.get(n).map(([px,pz])=>Math.hypot(d.x-px,d.z-pz)));if(dist<bd){bd=dist;best=i;}}return best!=null&&(bd<6||names.length===2)?best:null;};
++  if(hub){for(const n of names)add(n,hub,doorFor(n));}
++  else for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++)add(names[i],names[j],doorFor(names[i])??doorFor(names[j]));
++ }
++ // Doors to open: any door whose centre touches a corridor/room of this hive.
++ const exit=campaignOperationExit(op);
++ const heartRoom=defs.find(r=>r.name===spec.heart);
++ const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
++ const heart={room:slug(spec.heart),x:clamp(exit.x,heartRoom.x+2.5,heartRoom.x+heartRoom.w-3.5),z:clamp(exit.z,heartRoom.z+2.5,heartRoom.z+heartRoom.h-3.5)};
++ const roomList=defs.map(r=>{if(corridor.has(r.name))return {id:slug(r.name),name:r.name,x:r.x,z:r.z,w:r.w,h:r.h,hub:true};const id=slug(r.name);const cx=r.x+(r.w-1)/2,cz=r.z+(r.h-1)/2;const nest=r.name===spec.heart?[clamp(cx+(cx<heart.x?-2:2),r.x+2,r.x+r.w-3),clamp(cz,r.z+2,r.z+r.h-3)]:[cx,cz];return {id,name:r.name,x:r.x,z:r.z,w:r.w,h:r.h,...(spec.clean.includes(r.name)?{start:'clean'}:{nest:nest.map(v=>Math.round(v*2)/2)}),...(spec.small?.includes(r.name)?{small:true}:{})};});
++ const ids=new Set(roomList.map(r=>r.id));
++ const linkList=[...links.values()].map(l=>[slug(l.a),slug(l.b),l.door]).filter(([a,b])=>ids.has(a)&&ids.has(b));
++ out[op]={rooms:roomList,links:linkList,heart,boss:!!spec.boss};
++ // Sanity: every room reachable from the clean room.
++ const start=slug(spec.clean[0]),reach=new Set([start]);let grew=true;while(grew){grew=false;for(const [a,b] of linkList){if(reach.has(a)&&!reach.has(b)){reach.add(b);grew=true;}if(reach.has(b)&&!reach.has(a)){reach.add(a);grew=true;}}}
++ if(reach.size!==ids.size)console.error('WARN',op,'unreachable',[...ids].filter(i=>!reach.has(i)));
++}
++console.log(JSON.stringify(out));
+--- a/src/main.js
++++ b/src/main.js
+@@ -58,0 +59,2 @@
++import {hiveConfig,hiveSpreadEnabled,nestRewardTag} from './hive-spread.js?v=hordetop-r83';
++import {createHiveWorld} from './hive-world.js?v=hordetop-r83';
+@@ -291,1 +293,1 @@
+-progression=createProgression({actionRooms:typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS,doors,enemies,spawnEnemy,getDifficulty:()=>runConfig.difficulty,remix:runConfig.remix,seed:Math.floor(Math.random()*0xfffffffe)+1,isOpen:(x,z)=>!solid(x,z,.45),onHazard:damage=>{if(ended||!applyPlayerDamage(damage))return;lastHurtBy='gas';hud();if(player.hp<=0)end(false);},onGoal:text=>{toast(text);if(/HOLD THE ZONE|REACH THE EXIT|PROTECT THE CONSOLE|HUNT THE ELITE|FINAL WAVE|LAST SURGE|HOLD IT/.test(text))audio.wave();},onEnemyEscaped:enemy=>{if(enemy.mesh)enemy.mesh.visible=false;if(enemy.healthBar)enemy.healthBar.group.visible=false;},onToast:text=>{const status=puzzleStatusFeedback(text);if(status)toast(status);}});
++progression=createProgression({actionRooms:typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS,hiveSpread:typeof hiveSpreadEnabled==='function'&&typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS,onHive:event=>{if(typeof hiveSpreadEvent==='function')hiveSpreadEvent(event);},doors,enemies,spawnEnemy,getDifficulty:()=>runConfig.difficulty,remix:runConfig.remix,seed:Math.floor(Math.random()*0xfffffffe)+1,isOpen:(x,z)=>!solid(x,z,.45),onHazard:damage=>{if(ended||!applyPlayerDamage(damage))return;lastHurtBy='gas';hud();if(player.hp<=0)end(false);},onGoal:text=>{toast(text);if(/HOLD THE ZONE|REACH THE EXIT|PROTECT THE CONSOLE|HUNT THE ELITE|FINAL WAVE|LAST SURGE|HOLD IT/.test(text))audio.wave();},onEnemyEscaped:enemy=>{if(enemy.mesh)enemy.mesh.visible=false;if(enemy.healthBar)enemy.healthBar.group.visible=false;},onToast:text=>{const status=puzzleStatusFeedback(text);if(status)toast(status);}});
+@@ -292,0 +295,2 @@
++// Hive Spread: nests, goo and the Heart (campaign operations that opt in; Breach today).
++var hiveWorld=typeof createHiveWorld==='function'&&typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS?createHiveWorld({scene,progression,spawnEnemy,enemies,solid:(x,z,r)=>solid(x,z,r),audio,explosions,sparks:(x,z)=>combatEffects.sparks?.(x,z),reducedEffects:()=>!!menu?.settings.reducedEffects,stage:()=>typeof actionStage==='function'?actionStage():1,onBurn:(id,x,z,info)=>{if(typeof hiveNestBurned==='function')hiveNestBurned(id,x,z,info);},onHeartOpen:(x,z)=>{if(typeof hiveHeartOpened==='function')hiveHeartOpened(x,z);},onHeartDown:(x,z)=>{if(typeof hiveHeartDestroyed==='function')hiveHeartDestroyed(x,z);},onBlocked:(x,z)=>{if(typeof hiveMembraneBlocked==='function')hiveMembraneBlocked(x,z);}}):null;
+@@ -347,1 +351,1 @@
+-const drawMinimap=createMinimap({canvas:$('#minimap'),map,width:W,height:H,explored,player,doors,roomDefs,mission:missionPoints,landmarks:()=>[...progression.state.devices.filter(d=>worldLandmarkVisible(d,{operation:runConfig.operation})),...(runConfig.operation==='breach'&&!puzzle.solved?puzzle.plates.map((p,i)=>({x:p.x,z:p.z,kind:'plate',label:i?'B':'A',complete:()=>p.active})):[])]});
++const drawMinimap=createMinimap({canvas:$('#minimap'),map,width:W,height:H,explored,player,doors,roomDefs,mission:missionPoints,overlay:()=>typeof hiveWorld!=='undefined'&&hiveWorld?hiveWorld.overlay():null,landmarks:()=>[...progression.state.devices.filter(d=>worldLandmarkVisible(d,{operation:runConfig.operation})),...(runConfig.operation==='breach'&&!puzzle.solved?puzzle.plates.map((p,i)=>({x:p.x,z:p.z,kind:'plate',label:i?'B':'A',complete:()=>p.active})):[])]});
+@@ -481,1 +485,1 @@
+- if(gun.explosive&&typeof queueMicrotask==='function'){const dir0=directions[0];queueMicrotask(()=>{if(ended)return;let bx=shoot.lastImpact?.x,bz=shoot.lastImpact?.z;if(!Number.isFinite(bx)){bx=player.x;bz=player.z;for(let d=.5;d<gun.range;d+=.2){const nx=player.x+dir0.x*d,nz=player.z+dir0.z*d;if(solid(nx,nz))break;bx=nx;bz=nz;}}const {radius,damage}=gun.explosive;audio.explosion();if(!menu?.settings.reducedEffects){explosions.burst?.(bx,bz,radius);combatEffects.impact?.(bx,bz);}barrelSystem?.explodeNear?.(bx,bz,radius);for(const other of enemies){if(other.hp<=0||(other.spawnDelay??0)>0||Math.hypot(other.x-bx,other.z-bz)>radius+(other.radius??.32)||!los(bx,bz,other.x,other.z))continue;damageEnemy(other,damage);}if(Math.hypot(player.x-bx,player.z-bz)<radius*.6&&los(bx,bz,player.x,player.z)){applyPlayerDamage(6);lastHurtBy='blast';hud();if(player.hp<=0)end(false);}});}
++ if(gun.explosive&&typeof queueMicrotask==='function'){const dir0=directions[0];queueMicrotask(()=>{if(ended)return;let bx=shoot.lastImpact?.x,bz=shoot.lastImpact?.z;if(!Number.isFinite(bx)){bx=player.x;bz=player.z;for(let d=.5;d<gun.range;d+=.2){const nx=player.x+dir0.x*d,nz=player.z+dir0.z*d;if(solid(nx,nz))break;bx=nx;bz=nz;}}const {radius,damage}=gun.explosive;audio.explosion();if(!menu?.settings.reducedEffects){explosions.burst?.(bx,bz,radius);combatEffects.impact?.(bx,bz);}barrelSystem?.explodeNear?.(bx,bz,radius);if(typeof hiveWorld!=='undefined')hiveWorld?.blast(bx,bz,radius,damage);for(const other of enemies){if(other.hp<=0||(other.spawnDelay??0)>0||Math.hypot(other.x-bx,other.z-bz)>radius+(other.radius??.32)||!los(bx,bz,other.x,other.z))continue;damageEnemy(other,damage);}if(Math.hypot(player.x-bx,player.z-bz)<radius*.6&&los(bx,bz,player.x,player.z)){applyPlayerDamage(6);lastHurtBy='blast';hud();if(player.hp<=0)end(false);}});}
+@@ -483,1 +487,1 @@
+- for(const direction of directions){if(ended)break;const hitEnemies=new Set();let x=player.x,z=player.z;for(let distance=.5;distance<gun.range;distance+=.1){x=player.x+direction.x*distance;z=player.z+direction.z*distance;const barrel=barrelSystem?.findHit(x,z,.12);if(barrel){barrelSystem.hit(barrel,gun.damage);break;}if(typeof bootCamp!=='undefined'&&bootCamp?.hit(x,z)){audio.hit?.();break;}if(solid(x,z))break;
++ for(const direction of directions){if(ended)break;const hitEnemies=new Set();let x=player.x,z=player.z;for(let distance=.5;distance<gun.range;distance+=.1){x=player.x+direction.x*distance;z=player.z+direction.z*distance;const barrel=barrelSystem?.findHit(x,z,.12);if(barrel){barrelSystem.hit(barrel,gun.damage);break;}if(typeof bootCamp!=='undefined'&&bootCamp?.hit(x,z)){audio.hit?.();break;}if(typeof hiveWorld!=='undefined'&&hiveWorld?.hit(x,z,gun.damage*(mods.damage??1),player)){audio.hit?.();if(!menu?.settings.reducedEffects)combatEffects.impact?.(x,z);break;}if(solid(x,z))break;
+@@ -625,1 +629,1 @@
+- const encounter=encounterStatus(horde,{tasks:progression.state.operationTasks,compact:typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS}),hordeDisplay=$('#horde-status');hordeDisplay.hidden=!encounter;if(encounter){hordeDisplay.textContent=encounter.text;hordeDisplay.dataset.phase=encounter.phase;hordeDisplay.setAttribute('aria-label',encounter.label);hordeDisplay.style.setProperty('--objective',String(Number.isFinite(encounter.progress)?encounter.progress:0));hordeDisplay.classList.toggle('has-goal',Number.isFinite(encounter.progress));}
++ const encounter=encounterStatus(horde,{tasks:progression.state.operationTasks,compact:typeof ACTION_ROOMS!=='undefined'&&ACTION_ROOMS}),hordeDisplay=$('#horde-status');const hiveCount=!encounter&&typeof hiveStatus==='function'?hiveStatus():null;hordeDisplay.hidden=!encounter&&!hiveCount;if(hiveCount){if(hordeDisplay.textContent!==hiveCount.text)hordeDisplay.textContent=hiveCount.text;hordeDisplay.dataset.phase=hiveCount.phase;hordeDisplay.setAttribute('aria-label',hiveCount.label);hordeDisplay.classList.remove('has-goal');}if(encounter){hordeDisplay.textContent=encounter.text;hordeDisplay.dataset.phase=encounter.phase;hordeDisplay.setAttribute('aria-label',encounter.label);hordeDisplay.style.setProperty('--objective',String(Number.isFinite(encounter.progress)?encounter.progress:0));hordeDisplay.classList.toggle('has-goal',Number.isFinite(encounter.progress));}
+@@ -648,0 +653,1 @@
++ if(typeof hiveWorld!=='undefined'&&hiveWorld){hiveWorld.sync();hiveBody();}
+@@ -652,1 +657,1 @@
+- const op=runConfig.operation||'breach',list=openingSkirmish(op,actionStage()),training=op==='bootcamp';
++ const op=runConfig.operation||'breach',training=op==='bootcamp',list=openingSkirmish(op,actionStage()).slice(0,typeof hiveWorld!=='undefined'&&hiveWorld?.active()?4:99);
+@@ -667,0 +673,1 @@
++ if(typeof hiveWorld!=='undefined'&&hiveWorld){hiveWorld.update(dt,{player,time,running:isRunning()});hiveBody();}
+@@ -675,0 +682,1 @@
++ if(typeof hiveWorld!=='undefined'&&hiveWorld?.active())return;
+@@ -682,0 +690,30 @@
++/* ---------- Hive Spread: burn the nests in any order, then the Heart ---------- */
++function hiveBody(){if(typeof document==='undefined')return;const on=typeof hiveWorld!=='undefined'&&!!hiveWorld?.active();if(document.body.classList.contains('hive-spread')!==on)document.body.classList.toggle('hive-spread',on);}
++/** HUD counter: nest icon and how many are left, then the Heart. */
++function hiveStatus(){
++ if(typeof hiveWorld==='undefined'||!hiveWorld?.active()||!active||ended)return null;const h=progression.state.hive;if(h.heartDown)return null;
++ const left=hiveWorld.nestsLeft();if(left)return {phase:'hive',text:`${left} left`,label:`${left} ${left===1?'nest':'nests'} left to burn.`};
++ return {phase:'heart',text:'HEART',label:'Every nest is burned. Destroy the Heart.'};
++}
++let hiveBlockedAt=-9;
++function hiveSpreadEvent(event){
++ if(typeof hiveWorld==='undefined'||!hiveWorld||event?.type!=='spread')return;
++ const link=hiveConfig(progression.state.hive?.operation)?.links.find(([a,b])=>(a===event.from&&b===event.to)||(a===event.to&&b===event.from)),door=link?doors[link[2]]:null;
++ hiveWorld.spread(event,door?{x:door.x,z:door.z}:null);
++ // A short creature cry, no text card: the minimap pulse shows where.
++ audio.creature?.(player.x,player.z,player.x,player.z,'boss');audio.wave?.();
++}
++function hiveNestBurned(id,x,z,{first=false,left=0}={}){
++ player.hp=Math.min(player.maxHp,player.hp+8);hud();typeof features!=='undefined'&&features.roomCleared?.();
++ if(first)openRoomChest({id,label:id.toUpperCase()},{x:x+1.1,z:z+.3});
++ else{spawnActionChest(x+1.1,z+.3);chestAmmo();}
++ queueCheckpoint(left?'Nest burned':'Last nest burned');refreshGuidance(true);
++}
++function hiveHeartOpened(x,z){audio.bossSting?.();chestAmmo();chestAmmo();player.hp=Math.min(player.maxHp,player.hp+25);hud();toast('HEART EXPOSED · SHOOT IT');refreshGuidance(true);}
++function hiveHeartDestroyed(x,z){
++ if(ended)return;operationStats.kills++;refreshGuidance(true);
++ // The Heart is the source: its guard (the Matriarch too) dies with it.
++ const guard=`kill.${typeof nestRewardTag==='function'?nestRewardTag(progression.state.hive?.operation??'op','heart'):'hive'}.`;for(const e of enemies)if(e.hp>0&&e.rewardIdentity?.startsWith(guard))damageEnemy(e,e.hp);
++ setTimeout(()=>{if(ended||!active)return;queueCheckpoint('Sector departed');commitCheckpoint();end(true);},1400);
++}
++function hiveMembraneBlocked(x,z){if(time-hiveBlockedAt<2.5)return;hiveBlockedAt=time;toast('HEART SEALED · BURN EVERY NEST');}
+@@ -699,1 +736,4 @@
+-function actionBonusFlags(){const op=runConfig.operation;if(!BONUS_PUZZLES[op]||!puzzlesOptional(op))return {};return {plate:!!puzzle.solved,archive:!!progression.state.archive?.solved,relay:!!progression.state.relay?.completed};}
++function actionBonusFlags(){const op=runConfig.operation;
++ // Hive Spread outside Breach: every route puzzle or errand you still finish opens a bonus chest.
++ if(op!=='breach'&&typeof hiveWorld!=='undefined'&&hiveWorld?.active()){const st=progression.state,flags={};for(const [k,v] of Object.entries(st.operationTasks??{}))if(typeof v==='boolean')flags[k.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,30)]=v;for(const k of ['power','valves','archive'])if(st[k])flags[k]=!!st[k].solved;flags.plate=!!puzzle.solved;return flags;}
++if(!BONUS_PUZZLES[op]||!puzzlesOptional(op))return {};return {plate:!!puzzle.solved,archive:!!progression.state.archive?.solved,relay:!!progression.state.relay?.completed};}
+@@ -704,1 +744,1 @@
+- if(document.body.classList.contains('in-fight')&&!/^(PERK|BONUS|CHEST|NO |LOW |ZONE HELD|EXIT REACHED|CONSOLE|ELITE)/.test(text))return true;
++ if(document.body.classList.contains('in-fight')&&!/^(PERK|BONUS|CHEST|NO |LOW |ZONE HELD|EXIT REACHED|CONSOLE|ELITE|HEART)/.test(text))return true;
+@@ -763,2 +803,2 @@
+-function openRoomChest(zone){
+- const x=player.x+.9,z=player.z+.4;spawnActionChest(x,z);chestAmmo();
++function openRoomChest(zone,at=null,{perk=true}={}){
++ const x=at?at.x:player.x+.9,z=at?at.z:player.z+.4;spawnActionChest(x,z);chestAmmo();
+@@ -768,1 +808,1 @@
+- setTimeout(()=>{if(!ended&&active&&typeof offerRunPerk==='function')offerRunPerk(zone);},850);
++ if(perk)setTimeout(()=>{if(!ended&&active&&typeof offerRunPerk==='function')offerRunPerk(zone);},850);
+@@ -875,0 +916,1 @@
++ if(typeof hiveWorld!=='undefined'&&hiveWorld){hiveWorld.sync();hiveBody();}
+@@ -951,0 +993,1 @@
++ if(typeof hiveWorld!=='undefined')hiveWorld?.blast(x,z,radius,fire?2:8);
+--- a/src/progression.js
++++ b/src/progression.js
+@@ -10,0 +11,1 @@
++import {hiveConfig,hiveDoors,createHiveState,tickHive,hiveRoomAt,serializeHive,restoreHive} from './hive-spread.js?v=hordetop-r83';
+@@ -30,1 +31,1 @@
+-export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHint=()=>{},getDifficulty=()=> 'normal',remix=false,seed=null,isOpen=()=>true,onHazard=()=>{},onEnemyEscaped=()=>{},onGoal=null,actionRooms=false}){
++export function createProgression({doors,enemies,spawnEnemy,onToast=()=>{},onHint=()=>{},getDifficulty=()=> 'normal',remix=false,seed=null,isOpen=()=>true,onHazard=()=>{},onEnemyEscaped=()=>{},onGoal=null,actionRooms=false,hiveSpread=false,onHive=()=>{}}){
+@@ -87,0 +89,4 @@
++  // Hive Spread (campaign only): nests replace the fixed room waves where an operation opts in.
++  state.hiveSpread=!!hiveSpread&&!!actionRooms;state.hive=null;
++  const hiveOn=()=>state.hiveSpread&&!state.daily&&state.mission==='campaign'&&!!hiveConfig(state.operationId);
++  function ensureHive(){if(!hiveOn()){state.hive=null;return null;}if(!state.hive||state.hive.operation!==state.operationId)state.hive=createHiveState(state.operationId,{seed:state.runSeed});return state.hive;}
+@@ -107,0 +113,1 @@
++    const hive=ensureHive(),hiveOpen=hive?hiveDoors(hiveConfig(hive.operation)):[];
+@@ -153,2 +159,2 @@
+-    for(const [index,locked,reason] of rules){
+-      const door=doors[index];if(!door)continue;
++    for(const [index,rawLocked,reason] of rules){
++      const door=doors[index];if(!door)continue;const locked=rawLocked&&!hiveOpen.includes(index);
+@@ -296,0 +303,1 @@
++    if(state.hive){const config=hiveConfig(state.hive.operation);if(config?.allZones||config?.replacesZones.includes(zone.id))return;}
+@@ -443,1 +450,1 @@
+-    onToast('RELAYS LINKED · SECURITY PURGE INCOMING');return true;
++    onToast(state.hive?'RELAYS LINKED':'RELAYS LINKED · SECURITY PURGE INCOMING');return true;
+@@ -471,0 +479,1 @@
++    {const hive=ensureHive();if(hive){const config=hiveConfig(hive.operation);for(const event of tickHive(hive,config,step,{playerRoom:hiveRoomAt(config,player.x,player.z)}))onHive(event);}}
+@@ -526,1 +534,1 @@
+-      version:1,runSeed:state.runSeed,remix:state.remix,daily:state.daily?{day:state.daily.day,twist:state.daily.twist}:null,operationId:state.operationId,operationTasks:JSON.parse(JSON.stringify(state.operationTasks)),circuit:{rotations:[...state.circuit.rotations],powered:state.circuit.powered,solved:state.circuit.solved},milestone:state.milestone,elapsed:state.elapsed,archiveEntered,securityEntered,mission:state.mission,operationZoneIds:state.operationZoneIds?[...state.operationZoneIds]:null,power:{input:[...state.power.input],solved:state.power.solved,mechanism:savedMechanism('power','routing')},valves:{input:[...state.valves.input],solved:state.valves.solved,mechanism:savedMechanism('valves','valves')},logs:[...state.logs],artifacts:[...state.artifacts],evacuation:{...state.evacuation},
++      version:1,runSeed:state.runSeed,remix:state.remix,daily:state.daily?{day:state.daily.day,twist:state.daily.twist}:null,operationId:state.operationId,operationTasks:JSON.parse(JSON.stringify(state.operationTasks)),circuit:{rotations:[...state.circuit.rotations],powered:state.circuit.powered,solved:state.circuit.solved},milestone:state.milestone,elapsed:state.elapsed,archiveEntered,securityEntered,mission:state.mission,operationZoneIds:state.operationZoneIds?[...state.operationZoneIds]:null,power:{input:[...state.power.input],solved:state.power.solved,mechanism:savedMechanism('power','routing')},valves:{input:[...state.valves.input],solved:state.valves.solved,mechanism:savedMechanism('valves','valves')},logs:[...state.logs],artifacts:[...state.artifacts],evacuation:{...state.evacuation},...(state.hive?{hive:serializeHive(state.hive)}:{}),
+@@ -537,0 +546,1 @@
++    let restoredHive=null;if(snapshot.hive!=null){restoredHive=restoreHive(snapshot.hive);if(!restoredHive||restoredHive.operation!==(snapshot.operationId??null))return false;}
+@@ -583,1 +592,1 @@
+-    state.circuit=restoredCircuit;state.operationId=snapshot.operationId??null;state.operationTasks=JSON.parse(JSON.stringify(savedTasks));state.milestone=Number.isFinite(snapshot.milestone)?Math.max(0,Math.floor(snapshot.milestone)):0;
++    state.circuit=restoredCircuit;state.operationId=snapshot.operationId??null;state.hive=restoredHive;state.operationTasks=JSON.parse(JSON.stringify(savedTasks));state.milestone=Number.isFinite(snapshot.milestone)?Math.max(0,Math.floor(snapshot.milestone)):0;
+--- a/src/campaign-operations.js
++++ b/src/campaign-operations.js
+@@ -3,0 +4,1 @@
++import {nestsLeft as hiveNestsLeft} from './hive-spread.js?v=hordetop-r83';
+@@ -67,0 +69,2 @@
++ // Hive Spread: burning every nest and then the Heart is the whole route.
++ if(state.hive&&state.hive.operation===id)return !!state.hive.heartDown;
+@@ -90,0 +94,1 @@
++ if(state.hive&&state.hive.operation===id){const left=hiveNestsLeft(state.hive),hiveSteps=[step('Burn the nests',left===0,'Shoot the purple nests. Any order.'),step('Destroy the Heart',state.hive.heartDown,'The membrane is down. Shoot the red Heart.')];return {title:state.hive.heartDown?'Operation complete':left?`Burn the nests · ${left} left`:'Destroy the Heart',hint:left?'Shoot the purple nests. Any order.':'Shoot the red Heart.',steps:hiveSteps};}
+--- a/src/minimap.js
++++ b/src/minimap.js
+@@ -4,1 +4,1 @@
+-export function createMinimap({canvas,map,width,height,explored,player,doors=[],roomDefs=[],landmarks=[],mission={intel:{x:41,z:6},exit:{x:42,z:29}}}) {
++export function createMinimap({canvas,map,width,height,explored,player,doors=[],roomDefs=[],landmarks=[],mission={intel:{x:41,z:6},exit:{x:42,z:29}},overlay=null}) {
+@@ -55,0 +56,6 @@
++    // Hive Spread: tint discovered floor purple (infested) or yellow (clean); a spread pulses.
++    const hive=typeof overlay==='function'?overlay():null;
++    if(hive){
++      for(const tint of hive.tints??[]){ctx.fillStyle=tint.color;for(let z=Math.max(tint.z,originZ);z<Math.min(tint.z+tint.h,endZ);z++)for(let x=Math.max(tint.x,originX);x<Math.min(tint.x+tint.w,endX);x++)if(map[z]?.[x]===0&&explored.has(z*width+x))ctx.fillRect((x-originX)*cell,(z-originZ)*cell,cell,cell);}
++      for(const pulse of hive.pulses??[]){const [px,pz]=pixel(pulse.x,pulse.z),t=pulse.age%1.6/1.6;ctx.strokeStyle=`rgba(200,90,255,${(1-t).toFixed(2)})`;ctx.lineWidth=expanded?3:4;ctx.beginPath();ctx.arc(px,pz,cell*(1.5+t*7),0,Math.PI*2);ctx.stroke();}
++    }
+@@ -74,0 +81,1 @@
++    if(hive){for(const nest of hive.nests??[])marker(nest,'#c04dff',expanded?7:8);if(hive.heart)marker(hive.heart,hive.heart.open?'#ff3b4e':'#8a2a52',expanded?9:10);}
+--- a/styles/action-rooms.css
++++ b/styles/action-rooms.css
+@@ -108,0 +109,10 @@
++
++/* Hive Spread: the room counter becomes a nest counter (purple nest, "3 left"), then a red Heart. */
++.action-rooms #horde-status[data-phase="hive"]{border-color:#b04dff!important}
++.action-rooms #horde-status[data-phase="hive"]::before{background:#c04dff none!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='13' rx='7' ry='5.5'/%3E%3Ccircle cx='4.5' cy='9' r='2.4'/%3E%3Ccircle cx='19.5' cy='9' r='2.4'/%3E%3Ccircle cx='6' cy='19' r='2'/%3E%3Ccircle cx='18' cy='19' r='2'/%3E%3Ccircle cx='12' cy='5' r='2.6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='13' rx='7' ry='5.5'/%3E%3Ccircle cx='4.5' cy='9' r='2.4'/%3E%3Ccircle cx='19.5' cy='9' r='2.4'/%3E%3Ccircle cx='6' cy='19' r='2'/%3E%3Ccircle cx='18' cy='19' r='2'/%3E%3Ccircle cx='12' cy='5' r='2.6'/%3E%3C/svg%3E") center/contain no-repeat}
++.action-rooms #horde-status[data-phase="heart"]{border-color:#ff3b4e!important;color:#ffd7dc!important;animation:hive-heart 1s ease-in-out infinite}
++.action-rooms #horde-status[data-phase="heart"]::before{background:#ff3b4e none!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z'/%3E%3C/svg%3E") center/contain no-repeat}
++@keyframes hive-heart{50%{box-shadow:4px 4px 0 #000,0 0 18px #ff3b4e}}
++.reduced-effects.action-rooms #horde-status[data-phase="heart"]{animation:none}
++/* On phones the counter sits top-centre, clear of the Use button and both thumbs. */
++body.touch-controls-enabled.hive-spread .hud #horde-status{top:calc(8px + env(safe-area-inset-top))!important;bottom:auto!important;left:50%!important;transform:translateX(-50%)!important}

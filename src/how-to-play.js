@@ -1,5 +1,5 @@
-import {formatKey,DEFAULT_BINDINGS} from './controls.js?v=hive-spread-r87';
-import {compatibleStorage} from './storage-compat.js?v=hive-spread-r87';
+import {formatKey,DEFAULT_BINDINGS} from './controls.js?v=gunswap-r95';
+import {compatibleStorage} from './storage-compat.js?v=gunswap-r95';
 /**
  * How to play: a picture manual the player can open any time (lobby "?" chip,
  * pause menu, in-run help), plus short first-time briefings that reuse its pages.
@@ -144,7 +144,7 @@ const touchControlTiles=()=>[
  [TILES.icon('grenade',1.6),'Hold grenade','slow-mo aim'],
  [TILES.icon('medkit',1.5),'Medkit','heal'],
  [TILES.icon('reload',1.5),'Auto reload','when empty'],
- [TILES.icon('tap',1.5),'Use','doors · machines'],
+ [TILES.icon('tap',1.5),'Use','doors · chests'],
  [TILES.icon('camera',1.5),'Lost?','camera shows the way'],
 ];
 function deskControlTiles(k){return [
@@ -154,7 +154,7 @@ function deskControlTiles(k){return [
  [TILES.keys(k('ability')),'Ability','dash · recharges'],
  [TILES.keys(k('grenade')),'Hold grenade','slow-mo aim'],
  [TILES.keys(k('medkit')),'Medkit','heal'],
- [TILES.keys(k('interact')),'Use','doors · machines'],
+ [TILES.keys(k('interact')),'Use','doors · chests'],
  [TILES.keys(k('map'),k('help')),'Map · Help',''],
 ];}
 function pageTiles(id,{touch,k}){
@@ -163,7 +163,7 @@ function pageTiles(id,{touch,k}){
   [TILES.nestHp(),'Shoot nests','they pop'],
   [TILES.goo(),'Goo','slows you'],
   [TILES.regrow(),'Goo creeps back','burn again'],
-  [TILES.machine(),'Fix machines','cracks the shield'],
+  [TILES.icon('grenade',1.6),'Grenades','burn nests fast'],
   [TILES.heartGuard(),'Heart guard','rushes out'],
   [TILES.burnHeal(),'Burn = heal','+ chest'],
  ];

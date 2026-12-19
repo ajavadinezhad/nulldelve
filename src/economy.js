@@ -1,7 +1,7 @@
 import {earnedKillXP,enemyXP,playerLevel} from './player-level.js';
-import {damageStep,damageBonus,reloadStep} from './weapon-tuning.js?v=gapfix-r82';
-import {cashReward,replayReward,normalizeRewardLedger,validEnemyRewardId} from './mission-salvage.js?v=gapfix-r82';
-import {normalizeAttachments} from './weapon-attachments.js?v=gapfix-r82';
+import {damageStep,damageBonus,reloadStep} from './weapon-tuning.js?v=gunswap-r95';
+import {cashReward,replayReward,normalizeRewardLedger,validEnemyRewardId} from './mission-salvage.js?v=gunswap-r95';
+import {normalizeAttachments} from './weapon-attachments.js?v=gunswap-r95';
 // Pure campaign economy. The game owns healing, shield absorption, and explosions;
 // this module owns credits, purchases, inventory, upgrades, and saved-state hygiene.
 const GUNS=['rifle','smg','shotgun','marksman','lmg','hush','scattergun','kestrel','mantis','jackal','vesper','lancet','orison','pistol'],UPGRADES=['damage','magazine','reload'];

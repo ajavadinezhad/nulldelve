@@ -1,0 +1,144 @@
+/* Visual pass (Dec 18): pictures instead of words. Loaded by src/visual-pass.js. */
+/* 1. Objective icon chip: bigger, framed, one picture per kind of goal. */
+.mission-guidance h2[data-cue]::before{width:26px!important;height:26px!important;flex:none;background-color:#0b0b0a!important;background-size:20px 20px!important;background-position:center!important;background-repeat:no-repeat!important;border:2px solid var(--hz-yellow,#ffc400);box-shadow:2px 2px 0 #000;margin-right:2px}
+.cue-icon,.pause-step-icon{display:inline-block;width:24px;height:24px;flex:none;background:center/18px 18px no-repeat #0b0b0a;border:2px solid var(--hz-yellow,#ffc400);box-shadow:2px 2px 0 #000;vertical-align:middle}
+/* Phone HUD: Boot Camp card used to be clipped under the "BOOT CAMP" toast. Stack them instead. */
+body.touch-controls-enabled .hud .hud-feedback:has(#tutorial:not([hidden])){overflow:visible!important}
+.hud-feedback #tutorial.bootcamp-toast{position:static!important;transform:none!important;align-self:center;max-width:100%!important}
+/* 2. Training demos */
+#tutorial .lesson-demo{display:block;flex:none;width:88px;height:50px;border:2px solid #000;outline:1px solid rgba(255,196,0,.5);background:#12110e}
+#tutorial.bootcamp-toast .lesson-demo{width:74px;height:42px}
+#tutorial.bootcamp-card .lesson-demo{grid-area:visual;width:112px;height:63px}
+body.touch-controls-enabled #tutorial:has(.lesson-demo):not(.bootcamp-card) .training-visual{display:none}
+#tutorial:not(.bootcamp-toast):not(.bootcamp-card):has(.lesson-demo){display:flex;align-items:center;gap:8px}
+.lesson-demo *{transform-box:view-box}
+.lesson-demo .d-thumb{animation:dThumb 2.4s ease-in-out infinite}
+.demo-aim .d-thumb{animation-name:dThumbAim}.demo-fire .d-thumb{animation-name:dThumbFire}
+.lesson-demo .d-walk{animation:dWalk 2.4s linear infinite}
+.lesson-demo .d-turn{animation:dTurn 2.4s ease-in-out infinite}
+.lesson-demo .d-shot{animation:dShot .6s linear infinite}
+.lesson-demo .d-hit,.lesson-demo .d-hit2{animation:dHit .6s steps(2) infinite}
+.lesson-demo .d-ammo{animation:dAmmo 2.4s ease-out infinite}
+.lesson-demo .d-mag{animation:dMag 2.4s ease-in-out infinite}
+.lesson-demo .d-press{animation:dPress 2.4s ease-in-out infinite;transform-origin:0 0}
+.lesson-demo .d-hold{animation:dHold 2.4s ease-in-out infinite}
+.lesson-demo .d-finger{animation:dTap 2.4s ease-in-out infinite}
+.lesson-demo .d-crate{animation:dCrate 2.8s ease-in-out infinite}
+.lesson-demo .d-pusher{animation:dPusher 2.8s ease-in-out infinite}
+.lesson-demo .d-plate{animation:dPlate 2.8s steps(1) infinite}
+.lesson-demo .d-pullcrate{animation:dPullCrate 2.8s ease-in-out infinite}
+.lesson-demo .d-puller{animation:dPuller 2.8s ease-in-out infinite}
+.lesson-demo .d-crate2{animation:dCrate2 2.8s ease-in-out infinite}
+.lesson-demo .d-bolt{animation:dBolt 2.8s steps(1) infinite}
+.lesson-demo .d-door{animation:dDoor 2.4s ease-in-out infinite}
+.lesson-demo .d-dash{animation:dDash 2.2s cubic-bezier(.2,.9,.2,1) infinite}
+.lesson-demo .d-trail{animation:dTrail 2.2s linear infinite}
+.lesson-demo .d-pickup{animation:dPickup 2.6s steps(1) infinite}
+.lesson-demo .d-walk2{animation:dWalk2 2.6s linear infinite}
+.demo-loot .d-hp{animation:dHpLoot 2.6s steps(1) infinite}
+.demo-medkit .d-hp{animation:dHpKit 2.4s ease-out infinite}
+.lesson-demo .d-heart{animation:dHeart 2.4s ease-in-out infinite;transform-origin:6px 8px}
+.lesson-demo .d-nade{offset-path:path('M30 40 Q56 0 80 34');offset-rotate:0deg;animation:dNade 2.4s linear infinite}
+.lesson-demo .d-boom{transform-box:fill-box;transform-origin:center;animation:dBoom 2.4s ease-out infinite}
+.lesson-demo .d-flag{animation:dFlag 2.4s ease-out infinite}
+.lesson-demo .d-check{stroke-dasharray:24;animation:dCheck 2.4s ease-out infinite}
+.lesson-demo .d-coin{animation:dBlink 1.2s steps(1) infinite}
+.lesson-demo .d-gun{animation:dGun 2.4s steps(1) infinite}
+.lesson-demo .d-c1{animation:dC1 2.4s ease-in infinite}.lesson-demo .d-c2{animation:dC2 2.4s ease-in infinite}.lesson-demo .d-c3{animation:dC3 2.4s ease-in infinite}
+.lesson-demo .d-walk3{animation:dWalk3 2.6s linear infinite}
+.lesson-demo .d-exit{animation:dBlink 1s steps(1) infinite}
+@keyframes dThumb{0%,100%{transform:translate(0,0)}25%{transform:translate(8px,0)}50%{transform:translate(8px,-6px)}75%{transform:translate(-6px,4px)}}
+@keyframes dThumbAim{0%,100%{transform:translate(6px,-6px)}50%{transform:translate(8px,4px)}}
+@keyframes dThumbFire{0%,100%{transform:translate(9px,0)}}
+@keyframes dWalk{0%{transform:translate(46px,28px)}100%{transform:translate(90px,28px)}}
+@keyframes dTurn{0%,100%{transform:rotate(-40deg)}50%{transform:rotate(30deg)}}
+@keyframes dShot{0%{transform:translate(54px,28px);opacity:1}100%{transform:translate(80px,28px);opacity:.3}}
+@keyframes dHit{0%{opacity:1}50%{opacity:.35}}
+@keyframes dAmmo{0%,30%{transform:scaleX(.08)}70%,100%{transform:scaleX(1)}}
+@keyframes dMag{0%{transform:translate(60px,46px);opacity:0}30%{transform:translate(60px,40px);opacity:1}60%,100%{transform:translate(60px,30px);opacity:1}}
+@keyframes dPress{0%,15%,45%,100%{transform:scale(1)}25%,35%{transform:scale(.82)}}
+@keyframes dHold{0%,10%,90%,100%{transform:scale(1)}20%,80%{transform:scale(.84)}}
+@keyframes dTap{0%,15%,45%,100%{transform:translate(0,0)}25%,35%{transform:translate(-2px,-3px) scale(.9)}}
+@keyframes dCrate{0%,10%{transform:translate(30px,28px)}70%,100%{transform:translate(78px,28px)}}
+@keyframes dPusher{0%,10%{transform:translate(17px,28px)}70%,100%{transform:translate(65px,28px)}}
+@keyframes dPlate{0%{fill:none;stroke:#ffc400}70%{fill:rgba(91,227,125,.5);stroke:#5be37d}}
+@keyframes dPullCrate{0%,25%{transform:translate(62px,28px)}80%,100%{transform:translate(42px,28px)}}
+@keyframes dPuller{0%,25%{transform:translate(76px,28px)}80%,100%{transform:translate(56px,28px)}}
+@keyframes dCrate2{0%,10%{transform:translate(22px,28px)}60%,100%{transform:translate(66px,28px)}}
+@keyframes dBolt{0%{opacity:.15}60%{opacity:1}}
+@keyframes dDoor{0%,30%{transform:translateY(0)}60%,90%{transform:translateY(-26px)}100%{transform:translateY(0)}}
+@keyframes dDash{0%,20%{transform:translate(26px,29px)}50%,100%{transform:translate(90px,29px)}}
+@keyframes dTrail{0%,20%{opacity:0}30%{opacity:.9}70%,100%{opacity:0}}
+@keyframes dPickup{0%{opacity:1}55%{opacity:0}}
+@keyframes dWalk2{0%{transform:translate(14px,30px)}55%,100%{transform:translate(60px,30px)}}
+@keyframes dHpLoot{0%{transform:scaleX(.35)}55%{transform:scaleX(.9)}}
+@keyframes dHpKit{0%,25%{transform:scaleX(.3)}70%,100%{transform:scaleX(1)}}
+@keyframes dHeart{0%,20%,60%,100%{transform:scale(1)}35%{transform:scale(1.35)}}
+@keyframes dNade{0%,15%{offset-distance:0%;opacity:1}60%{offset-distance:100%;opacity:1}61%,100%{offset-distance:100%;opacity:0}}
+@keyframes dBoom{0%,58%{transform:scale(0);opacity:0}62%{transform:scale(.6);opacity:1}85%,100%{transform:scale(1.3);opacity:0}}
+@keyframes dFlag{0%{transform:translateY(28px)}40%,100%{transform:translateY(0)}}
+@keyframes dCheck{0%,40%{stroke-dashoffset:24}70%,100%{stroke-dashoffset:0}}
+@keyframes dBlink{0%{opacity:1}50%{opacity:.35}}
+@keyframes dGun{0%{opacity:.25}50%{opacity:1}}
+@keyframes dC1{0%{transform:translate(8px,8px);opacity:1}60%{transform:translate(36px,22px);opacity:1}61%,100%{opacity:0;transform:translate(36px,22px)}}
+@keyframes dC2{0%{transform:translate(94px,10px);opacity:1}70%{transform:translate(60px,22px);opacity:1}71%,100%{opacity:0;transform:translate(60px,22px)}}
+@keyframes dC3{0%{transform:translate(90px,50px);opacity:1}80%{transform:translate(58px,36px);opacity:1}81%,100%{opacity:0;transform:translate(58px,36px)}}
+@keyframes dWalk3{0%{transform:translate(12px,28px)}70%,100%{transform:translate(82px,28px)}}
+@media (prefers-reduced-motion:reduce){.lesson-demo *{animation-play-state:paused!important;animation-delay:-1.4s!important}}
+/* 3. (beacon is a 3D object; no CSS) */
+/* 4. Armory gun stats as comparison bars, upgrade pips */
+.weapon-row-stats.weapon-bars{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px 14px}
+.weapon-bars .weapon-stat{display:grid!important;grid-template-columns:auto 1fr;align-items:center;gap:2px 6px;margin:0}
+.weapon-bars .weapon-stat dt{display:block!important;position:static!important;width:auto!important;height:auto!important;clip:auto!important;clip-path:none!important;font:600 10px/1 var(--hz-body,sans-serif)!important;letter-spacing:.12em;text-transform:uppercase;color:var(--hz-muted,#b5afa2)!important}
+.weapon-bars .weapon-stat dd{margin:0;text-align:right;font:600 13px/1 var(--hz-body,sans-serif)}
+.weapon-bars .stat-bar{grid-column:1/-1;display:block;height:7px;background:#2b2924;border:1px solid #000;position:relative}
+.weapon-bars .stat-bar b{position:absolute;inset:0 auto 0 0;background:var(--hz-yellow,#ffc400)}
+.weapon-bars .stat-bar s{position:absolute;top:-2px;bottom:-2px;width:2px;background:#f6f4ee;opacity:.75}
+.upgrade-pips{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+.upgrade-pips i{width:12px;height:7px;background:#2b2924;border:1px solid #000;transform:skewX(-18deg)}
+.upgrade-pips i.on{background:var(--hz-yellow,#ffc400)}
+.inline-upgrade .upgrade-level.pip-text,.supply-row-copy small.pip-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* 6. Supplies pictures */
+.supply-picture{display:block;width:120px;height:44px;flex:none}
+/* 5. Rank cartoons */
+.rank-preview{display:block;width:100%;max-width:200px;aspect-ratio:200/112;border:2px solid #000;background:#12110e;image-rendering:auto}
+.rank-option .rank-preview{width:128px;max-width:128px;flex:none}
+.rank-option.rank-locked .rank-preview{filter:grayscale(.6) brightness(.8)}
+.rank-card .rank-preview{margin:4px auto}
+.rank-option:has(.rank-preview) .rank-option-glyph{display:none}
+/* 7. Level select intel */
+.deck-intel{display:flex;flex-direction:column;gap:6px;padding:6px 8px;background:#0b0b0a;border:2px solid #000;box-shadow:3px 3px 0 #000}
+.deck-intel-goals,.deck-intel-foes{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.deck-intel b{font:600 10px/1 var(--hz-body,sans-serif);letter-spacing:.14em;color:var(--hz-muted,#b5afa2);min-width:62px}
+.deck-intel-arrow{width:8px;height:8px;border-top:2px solid #6d675b;border-right:2px solid #6d675b;transform:rotate(45deg);margin:0 1px}
+.deck-foe{position:relative;display:inline-flex;width:34px;height:30px;background:#1b1a16;border:1px solid #3a372f}
+.deck-foe svg{width:100%;height:100%}
+.deck-foe-new{border-color:var(--hz-yellow,#ffc400)}
+.deck-foe small{position:absolute;top:-7px;right:-6px;font:400 9px/1 var(--hz-display,Impact,sans-serif);background:var(--hz-yellow,#ffc400);color:#0b0b0a;padding:1px 2px}
+/* Pause: mission steps as an icon checklist */
+.pause-steps{display:flex;flex-direction:column;gap:5px;margin:6px 0 0;padding:0;list-style:none}
+.pause-steps li{display:flex;align-items:center;gap:8px;font:600 13px/1.2 var(--hz-body,sans-serif);color:#f6f4ee}
+.pause-steps li.done{color:#6d675b;text-decoration:line-through}
+.pause-steps li.done .pause-step-icon{border-color:#5be37d;opacity:.6}
+.pause-steps li.next .pause-step-icon{animation:dBlink 1s steps(1) infinite}
+.rank-option:has(.rank-preview){grid-template-columns:128px 1fr;padding:6px 10px 6px 6px}
+.rank-option .rank-preview{grid-row:1/3;align-self:center}
+.supply-row-copy .supply-picture{order:3;flex:0 0 auto;margin:2px 0 0;width:132px;height:48px}
+.deck-hero{position:relative}
+.deck-hero .deck-intel{position:absolute;top:8px;right:8px;z-index:3;padding:5px 7px;gap:5px;background:rgba(11,11,10,.88)}
+.deck-hero .deck-intel b{min-width:0;font-size:9px;width:54px}
+.deck-hero .cue-icon{width:22px;height:22px;background-size:15px 15px}
+.deck-hero .deck-intel-arrow{width:6px;height:6px;margin:0}
+.deck-hero .deck-foe{width:28px;height:25px}
+@media (max-height:420px){.deck-hero .deck-intel{top:6px;right:6px;padding:4px 5px}}
+.mission-guidance h2[data-cue="search"]::before,.cue-icon[data-cue="search"],.pause-step-icon[data-cue="search"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc400' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM15 15l5 5'/%3E%3C/svg%3E")}
+.mission-guidance h2[data-cue="exit"]::before,.cue-icon[data-cue="exit"],.pause-step-icon[data-cue="exit"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc400' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h9v16H4zM14 12h7M18 8l4 4-4 4'/%3E%3C/svg%3E")}
+.mission-guidance h2[data-cue="combat"]::before,.cue-icon[data-cue="combat"],.pause-step-icon[data-cue="combat"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc400' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8'/%3E%3C/svg%3E")}
+.mission-guidance h2[data-cue="power"]::before,.cue-icon[data-cue="power"],.pause-step-icon[data-cue="power"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc400' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 2L5 14h6l-1 8 8-12h-6z'/%3E%3C/svg%3E")}
+.mission-guidance h2[data-cue="fuse"]::before,.cue-icon[data-cue="fuse"],.pause-step-icon[data-cue="fuse"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc400' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3h8v4H8zM8 17h8v4H8zM9 7h6v10H9zM12 9v6'/%3E%3C/svg%3E")}
+.mission-guidance h2[data-cue="console"]::before,.cue-icon[data-cue="console"],.pause-step-icon[data-cue="console"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc400' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v11H3zM8 20h8M12 16v4M6 9h5M6 12h8'/%3E%3C/svg%3E")}
+.mission-guidance h2[data-cue="crate"]::before,.cue-icon[data-cue="crate"],.pause-step-icon[data-cue="crate"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc400' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8'/%3E%3C/svg%3E")}
+.mission-guidance h2[data-cue="intel"]::before,.cue-icon[data-cue="intel"],.pause-step-icon[data-cue="intel"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc400' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6zM15 3v4h4M9 11h7M9 15h7'/%3E%3C/svg%3E")}
+.mission-guidance h2[data-cue="cargo"]::before,.cue-icon[data-cue="cargo"],.pause-step-icon[data-cue="cargo"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc400' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h13v9H3zM16 9h3l2 3v3h-5M6.5 17.5a1.5 1.5 0 1 0 .1 0M17.5 17.5a1.5 1.5 0 1 0 .1 0'/%3E%3C/svg%3E")}
+.mission-guidance h2[data-cue="nest"]::before,.cue-icon[data-cue="nest"],.pause-step-icon[data-cue="nest"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc400' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 4v8l-7 4-7-4V7zM12 9l3 2v3l-3 2-3-2v-3z'/%3E%3C/svg%3E")}
+.mission-guidance h2[data-cue="hold"]::before,.cue-icon[data-cue="hold"],.pause-step-icon[data-cue="hold"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc400' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM9 12l2 2 4-4'/%3E%3C/svg%3E")}

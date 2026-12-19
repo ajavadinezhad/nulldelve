@@ -1,7 +1,7 @@
 /** Discovery-only navigation: local readable radar, or an expanded facility map.
  * No enemy positions or unexplored room layout is ever drawn.
  */
-export function createMinimap({canvas,map,width,height,explored,player,doors=[],roomDefs=[],landmarks=[],mission={intel:{x:41,z:6},exit:{x:42,z:29}}}) {
+export function createMinimap({canvas,map,width,height,explored,player,doors=[],roomDefs=[],landmarks=[],mission={intel:{x:41,z:6},exit:{x:42,z:29}},overlay=null}) {
   const ctx=canvas.getContext('2d');
   const localWidth=40,localHeight=30;
   const floorCount=map.reduce((total,row)=>total+row.filter(v=>v===0).length,0);
@@ -53,6 +53,12 @@ export function createMinimap({canvas,map,width,height,explored,player,doors=[],
       ctx.fillStyle=map[z][x]===0?(visible?'#6b665a':'#38352e'):(visible?'#d8d2c2':'#6e6a60');
       ctx.fillRect((x-originX)*cell,(z-originZ)*cell,cell,cell);
     }
+    // Hive Spread: tint discovered floor purple (infested) or yellow (clean); a spread pulses.
+    const hive=typeof overlay==='function'?overlay():null;
+    if(hive){
+      for(const tint of hive.tints??[]){ctx.fillStyle=tint.color;for(let z=Math.max(tint.z,originZ);z<Math.min(tint.z+tint.h,endZ);z++)for(let x=Math.max(tint.x,originX);x<Math.min(tint.x+tint.w,endX);x++)if(map[z]?.[x]===0&&explored.has(z*width+x))ctx.fillRect((x-originX)*cell,(z-originZ)*cell,cell,cell);}
+      for(const pulse of hive.pulses??[]){const [px,pz]=pixel(pulse.x,pulse.z),t=pulse.age%1.6/1.6;ctx.strokeStyle=`rgba(200,90,255,${(1-t).toFixed(2)})`;ctx.lineWidth=expanded?3:4;ctx.beginPath();ctx.arc(px,pz,cell*(1.5+t*7),0,Math.PI*2);ctx.stroke();}
+    }
     for(const door of doors){
       if(!inView(door.x,door.z))continue;
       const id=Math.round(door.z)*width+Math.round(door.x);
@@ -72,6 +78,7 @@ export function createMinimap({canvas,map,width,height,explored,player,doors=[],
       }
     }
     for(const landmark of (typeof landmarks==='function'?landmarks():landmarks)){const complete=landmark.complete?landmark.complete():landmark.active;marker(landmark,complete?'#7bd88f':landmark.kind==='plate'?'#ffc400':'#f6f4ee',expanded?5:5);if(expanded&&inView(landmark.x,landmark.z)&&explored.has(Math.round(landmark.z)*width+Math.round(landmark.x))){const [lx,lz]=pixel(landmark.x,landmark.z);ctx.font="12px 'Bebas Neue','Arial Narrow',sans-serif";ctx.textAlign='left';ctx.fillStyle='#e1eadc';ctx.fillText(landmark.kind==='glyph'?landmark.label.slice(0,1):landmark.kind==='clue'?'?':landmark.label??'E',lx+5,lz-5);}}
+    if(hive){for(const nest of hive.nests??[])marker(nest,'#c04dff',expanded?7:8);if(hive.heart)marker(hive.heart,hive.heart.open?'#ff3b4e':'#8a2a52',expanded?9:10);}
     if(!player.intel)marker(mission.intel,'#f6f4ee',expanded?7:8);
     marker(mission.exit,'#7bd88f',expanded?8:9);
     const [x,z]=pixel(player.x,player.z);

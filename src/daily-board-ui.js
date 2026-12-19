@@ -1,6 +1,8 @@
-import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=gapfix-r82';
-import {DAILY_TWISTS} from './daily-breach.js?v=gapfix-r82';
-import {avatarPath} from './player-identity.js?v=gapfix-r82';
+import {CAMPAIGN_OPERATIONS} from './campaign-operations.js?v=gunswap-r95';
+import {DAILY_TWISTS} from './daily-breach.js?v=gunswap-r95';
+import {avatarPath} from './player-identity.js?v=gunswap-r95';
+const STYLE_VERSION='daily-r95';
+if(typeof document!=='undefined'&&document.head&&document.querySelector&&!document.querySelector('link[data-daily-style]')){const link=document.createElement('link');link.rel='stylesheet';link.href=`./styles/daily.css?v=${STYLE_VERSION}`;link.dataset.dailyStyle='1';document.head.append(link);}
 const OFFLINE_COPY="Connect to see today's board.";
 const LINK_COPY='Link Google so your progress survives a lost phone.';
 function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
@@ -43,20 +45,44 @@ export function isOwnRow(entry,me){
  if(hasName(entry.username)&&hasName(me.username))return entry.username===me.username;
  return Number.isFinite(entry.rank)&&entry.rank===me.rank&&Number.isFinite(entry.elapsed_ms)&&entry.elapsed_ms===me.elapsed_ms;
 }
+const NOTE_ICONS={offline:'M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01M3 3l18 18',
+ empty:'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3',
+ loading:'M12 3a9 9 0 1 0 9 9',
+ error:'M12 3l10 18H2zM12 10v5M12 18h.01'};
+const LINK_ICON='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1';
+const CLOCK_ICON='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2';
+function boardNote(panel,kind,copy){const note=el('div','daily-board-note daily-note-'+kind);note.append(svgIcon(NOTE_ICONS[kind],'daily-note-icon'),el('p','',copy));panel.append(note);return note;}
+/** Hero for the Daily screen: the twist as a big picture, the operation, the reset timer and one big Play button. */
+export function renderDailyHero(container,{challenge,msLeft,status,onPlay}){
+ const operation=CAMPAIGN_OPERATIONS.find(item=>item.id===challenge?.operation),opIndex=CAMPAIGN_OPERATIONS.indexOf(operation),twist=DAILY_TWISTS.find(item=>item.id===challenge?.twist),done=status==='ranked-used';
+ const hero=el('section','daily-hero'+(done?' done':''));hero.setAttribute('aria-label','Today\'s Daily Breach');
+ const badge=el('div','daily-hero-badge');badge.append(svgIcon(TWIST_ICONS[twist?.id]??TWIST_ICONS['heavy-shells'],'daily-hero-icon'));
+ const copy=el('div','daily-hero-copy');
+ copy.append(el('span','daily-hero-kicker','Today\'s twist'),el('strong','daily-hero-twist',twist?.name??'Daily Breach'));
+ if(twist?.rule)copy.append(el('span','daily-hero-rule',twist.rule));
+ const chips=el('div','daily-hero-chips');
+ if(operation)chips.append(el('span','daily-chip daily-chip-op',`OP ${String(opIndex+1).padStart(2,'0')} · ${operation.name}`));
+ const timer=el('span','daily-chip daily-chip-timer');timer.append(svgIcon(CLOCK_ICON,'daily-chip-icon'),el('b','',formatResetIn(msLeft)));timer.setAttribute('aria-label',`Resets in ${formatResetIn(msLeft)}`);chips.append(timer);
+ chips.append(el('span','daily-chip daily-chip-status '+(done?'used':'ready'),done?'Ranked run used':'1 ranked run'));
+ copy.append(chips);
+ const play=action('',onPlay,'daily-hero-play');play.setAttribute('aria-label',done?'Practice Daily Breach':'Play Daily Breach');play.append(el('span','daily-hero-play-arrow'),el('span','daily-hero-play-label',done?'Practice':'Play'));
+ hero.append(badge,copy,play);container.append(hero);return hero;
+}
 /** Today's top 50 plus the player's own rank when outside it. */
 export function renderDailyBoard(container,{board,offline,anonymous,onLink,error}){
  const panel=el('section','daily-board');panel.setAttribute('aria-label',"Today's Daily Breach board");container.append(panel);
- if(offline){panel.append(el('p','daily-board-note',OFFLINE_COPY));return panel;}
- if(anonymous){const banner=el('div','daily-link-banner');banner.append(el('span','',LINK_COPY),action('Link',onLink,'menu-button secondary'));panel.append(banner);}
- if(error){panel.append(el('p','daily-board-note',error));return panel;}
- if(!board){panel.append(el('p','daily-board-note','Loading the board…'));return panel;}
+ const head=el('div','daily-board-head');head.append(svgIcon(NOTE_ICONS.empty,'daily-board-head-icon'),el('span','daily-board-head-title','Top times'));panel.append(head);
+ if(offline){boardNote(panel,'offline',OFFLINE_COPY);return panel;}
+ if(anonymous){const banner=el('div','daily-link-banner');banner.append(svgIcon(LINK_ICON,'daily-link-icon'),el('span','daily-link-copy',LINK_COPY),action('Link',onLink,'daily-link-button'));panel.append(banner);}
+ if(error){boardNote(panel,'error',error);return panel;}
+ if(!board){boardNote(panel,'loading','Loading the board…');return panel;}
  const top=Array.isArray(board.top)?board.top:[];
- if(!top.length&&!board.me){panel.append(el('p','daily-board-note','No ranked clears yet today.'));return panel;}
+ if(!top.length&&!board.me){boardNote(panel,'empty','No ranked clears yet today.');return panel;}
  const list=el('ol','daily-board-list');
- const row=(rank,username,displayName,avatar,ms,mine=false)=>{const item=el('li','daily-board-row'+(mine?' mine':''));const picture=el('img','daily-board-avatar');picture.src=avatarPath(avatar);picture.alt='';picture.width=28;picture.height=28;const who=el('span','daily-board-name');who.append(el('strong','',displayName??'Operator'));if(hasName(username))who.append(el('small','','@'+username));item.append(el('span','daily-board-rank',String(rank)),picture,who,el('span','daily-board-time',formatBoardTime(ms)));return item;};
+ const row=(rank,username,displayName,avatar,ms,mine=false)=>{const medal=rank===1?' gold':rank===2?' silver':rank===3?' bronze':'';const item=el('li','daily-board-row'+medal+(mine?' mine':''));const picture=el('img','daily-board-avatar');picture.src=avatarPath(avatar);picture.alt='';picture.width=36;picture.height=36;const who=el('span','daily-board-name');who.append(el('strong','',displayName??'Operator'));if(hasName(username))who.append(el('small','','@'+username));if(mine&&displayName!=='You')who.append(el('b','daily-board-you','You'));item.append(el('span','daily-board-rank',String(rank)),picture,who,el('span','daily-board-time',formatBoardTime(ms)));return item;};
  const me=board.me;
  for(const entry of top)list.append(row(entry.rank,entry.username,entry.display_name,entry.avatar,entry.elapsed_ms,isOwnRow(entry,me)));
  if(me&&!top.some(entry=>isOwnRow(entry,me)))list.append(row(me.rank,me.username,'You',null,me.elapsed_ms,true));
- if(!top.length)panel.append(el('p','daily-board-note','No ranked clears yet today.'));
+ if(!top.length)boardNote(panel,'empty','No ranked clears yet today.');
  panel.append(list);return panel;
 }

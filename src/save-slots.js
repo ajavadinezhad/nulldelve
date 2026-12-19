@@ -1,10 +1,10 @@
 import {earnedKillXP} from './player-level.js';
-import {createFieldSkills,normalizeFieldSkill,FIELD_SKILLS_KEY} from './field-skills.js?v=gapfix-r82';
-import {compatibleStorage,LEGACY_BACKUP_FORMAT} from './storage-compat.js?v=gapfix-r82';
-import {normalizeCampaignProfile,defaultCampaignProfile,CAMPAIGN_PROFILE_KEY} from './campaign-profile.js?v=gapfix-r82';
-import {createCampaignProgress,normalizeCampaignProgress,CAMPAIGN_PROGRESS_KEY} from './campaign-progress.js?v=gapfix-r82';
-import {validateSnapshot} from './snapshot-validation.js?v=gapfix-r82';
-import {normalizeSettings} from './controls.js?v=gapfix-r82';
+import {createFieldSkills,normalizeFieldSkill,FIELD_SKILLS_KEY} from './field-skills.js?v=gunswap-r95';
+import {compatibleStorage,LEGACY_BACKUP_FORMAT} from './storage-compat.js?v=gunswap-r95';
+import {normalizeCampaignProfile,defaultCampaignProfile,CAMPAIGN_PROFILE_KEY} from './campaign-profile.js?v=gunswap-r95';
+import {createCampaignProgress,normalizeCampaignProgress,CAMPAIGN_PROGRESS_KEY} from './campaign-progress.js?v=gunswap-r95';
+import {validateSnapshot} from './snapshot-validation.js?v=gunswap-r95';
+import {normalizeSettings} from './controls.js?v=gunswap-r95';
 const KEY='nulldelve.saves.v2';
 const VERSION=2;
 const CHECKPOINT_KEY='nulldelve.autosave.v1';
